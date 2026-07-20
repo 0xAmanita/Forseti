@@ -1,0 +1,52 @@
+# Set default behavior to automatic text handling
+* text=auto
+
+# Source code and configuration files (normalized to LF in repository)
+*.py text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.sql text eol=lf
+*.env text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf
+
+# Shell scripts (must use LF for Linux/WSL execution)
+*.sh text eol=lf
+*.bash text eol=lf
+*.zsh text eol=lf
+
+# Windows batch & PowerShell scripts (force CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files (preserve binary format without line ending conversion)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.7z binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+
+# Compiled files
+*.pyc binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
