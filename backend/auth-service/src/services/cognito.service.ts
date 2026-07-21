@@ -176,6 +176,36 @@ export class CognitoService {
   }
 
   /**
+   * Exchange a refresh token for a new access/ID token pair
+   */
+  static async refreshToken(refreshToken: string) {
+    try {
+      const command = new AdminInitiateAuthCommand({
+        UserPoolId: USER_POOL_ID,
+        ClientId: CLIENT_ID,
+        AuthFlow: AuthFlowType.REFRESH_TOKEN_AUTH,
+        AuthParameters: {
+          REFRESH_TOKEN: refreshToken,
+        },
+      });
+
+      const response = await client.send(command);
+
+      logger.info('Token refreshed');
+
+      return response.AuthenticationResult;
+    } catch (error: any) {
+      logger.error('Token refresh failed', error);
+
+      if (error.name === 'NotAuthorizedException' || error.name === 'UserNotFoundException') {
+        throw new AppError(401, ErrorCode.INVALID_CREDENTIALS, 'Invalid or expired refresh token');
+      }
+
+      throw error;
+    }
+  }
+
+  /**
    * Create a new user
    */
   static async createUser(
