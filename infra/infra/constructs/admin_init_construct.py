@@ -21,7 +21,10 @@ class AdminInitConstruct(Construct):
     """
     Custom resource to initialize the first admin user.
 
-    Creates an admin user with a temporary password on first deployment.
+    Creates an admin user with a temporary password on first deployment,
+    and writes the matching DynamoDB user profile (role, permissions) so
+    the admin can sign in through the app's normal login flow, which looks
+    up profiles by email in DynamoDB rather than Cognito alone.
     The password itself is generated and stored in Secrets Manager - it is
     never written to a CloudFormation output, Lambda log, or custom
     resource attribute.
@@ -32,6 +35,7 @@ class AdminInitConstruct(Construct):
         scope: Construct,
         construct_id: str,
         user_pool,
+        users_table,
         admin_email: str = "admin@company.com",
         **kwargs
     ) -> None:
@@ -63,17 +67,59 @@ class AdminInitConstruct(Construct):
             runtime=_lambda.Runtime.PYTHON_3_11,
             code=_lambda.Code.from_inline("""
 import json
+import uuid
+from datetime import datetime, timezone
+
 import boto3
+from boto3.dynamodb.conditions import Key
 import cfnresponse
 
 cognito = boto3.client('cognito-idp')
 secretsmanager = boto3.client('secretsmanager')
+dynamodb = boto3.resource('dynamodb')
 
 def get_admin_password(secret_arn):
     \"\"\"Fetch the pre-generated admin password from Secrets Manager.\"\"\"
     response = secretsmanager.get_secret_value(SecretId=secret_arn)
     secret_data = json.loads(response['SecretString'])
     return secret_data['password']
+
+def ensure_user_profile(users_table_name, admin_email):
+    \"\"\"
+    Backfill the DynamoDB user profile for the bootstrap admin if it's
+    missing. Cognito is the source of truth for the login identity, but the
+    app looks up user profiles (role, permissions) in DynamoDB by email, so
+    the admin can't sign in through the normal flow without this row.
+    \"\"\"
+    table = dynamodb.Table(users_table_name)
+
+    existing = table.query(
+        IndexName='EmailIndex',
+        KeyConditionExpression=Key('email').eq(admin_email),
+        Limit=1
+    )
+    if existing.get('Items'):
+        print(f"User profile already exists for {admin_email}")
+        return
+
+    now = datetime.now(timezone.utc).isoformat()
+    table.put_item(
+        Item={
+            'userId': str(uuid.uuid4()),
+            'email': admin_email,
+            'cognitoUsername': admin_email,
+            'firstName': 'System',
+            'lastName': 'Administrator',
+            'role': 'Admin',
+            'status': 'FORCE_CHANGE_PASSWORD',
+            'mfaEnabled': False,
+            'permissions': ['*'],
+            'createdAt': now,
+            'createdBy': 'system-bootstrap',
+        },
+        ConditionExpression='attribute_not_exists(userId)'
+    )
+    print(f"User profile created for {admin_email}")
 
 def handler(event, context):
     print(f"Event: {json.dumps(event)}")
@@ -82,6 +128,7 @@ def handler(event, context):
     user_pool_id = event['ResourceProperties']['UserPoolId']
     admin_email = event['ResourceProperties']['AdminEmail']
     secret_arn = event['ResourceProperties']['SecretArn']
+    users_table_name = event['ResourceProperties']['UsersTableName']
 
     try:
         if request_type == 'Create':
@@ -91,8 +138,10 @@ def handler(event, context):
                     UserPoolId=user_pool_id,
                     Username=admin_email
                 )
-                # User exists
+                # User exists in Cognito - still make sure the DynamoDB
+                # profile row exists (e.g. re-run after a partial failure).
                 print(f"Admin user {admin_email} already exists")
+                ensure_user_profile(users_table_name, admin_email)
                 cfnresponse.send(event, context, cfnresponse.SUCCESS, {
                     'AdminEmail': admin_email,
                     'Message': 'Admin user already exists'
@@ -136,6 +185,10 @@ def handler(event, context):
             except Exception as e:
                 print(f"Error adding to group (may not exist yet): {e}")
 
+            # Create the matching DynamoDB user profile so the admin can be
+            # looked up by email through the app's normal login flow.
+            ensure_user_profile(users_table_name, admin_email)
+
             print(f"Admin user created: {admin_email} (password stored in Secrets Manager: {secret_arn})")
 
             cfnresponse.send(event, context, cfnresponse.SUCCESS, {
@@ -144,7 +197,9 @@ def handler(event, context):
             })
 
         elif request_type == 'Update':
-            # No update action needed
+            # Backfill the DynamoDB profile in case this stack was deployed
+            # before user-profile provisioning existed.
+            ensure_user_profile(users_table_name, admin_email)
             cfnresponse.send(event, context, cfnresponse.SUCCESS, {
                 'Message': 'No update required'
             })
@@ -183,6 +238,9 @@ def handler(event, context):
         # Grant read-only access to the generated admin secret
         self.admin_secret.grant_read(admin_init_lambda)
 
+        # Grant read/write access to the users table for profile backfill
+        users_table.grant_read_write_data(admin_init_lambda)
+
         # Custom resource provider
         provider = cr.Provider(
             self, "AdminInitProvider",
@@ -197,10 +255,12 @@ def handler(event, context):
             properties={
                 "UserPoolId": user_pool.user_pool_id,
                 "AdminEmail": self.admin_email,
-                "SecretArn": self.admin_secret.secret_arn
+                "SecretArn": self.admin_secret.secret_arn,
+                "UsersTableName": users_table.table_name
             }
         )
 
-        # Make custom resource depend on user pool and the generated secret
+        # Make custom resource depend on user pool, the generated secret, and the users table
         self.custom_resource.node.add_dependency(user_pool)
         self.custom_resource.node.add_dependency(self.admin_secret)
+        self.custom_resource.node.add_dependency(users_table)
