@@ -5,6 +5,7 @@ Implements HonoJS-based Lambda with Cognito Authorizer
 
 from aws_cdk import (
     Duration,
+    Stack,
     aws_lambda as _lambda,
     aws_apigateway as apigateway,
     aws_logs as logs,
@@ -51,7 +52,7 @@ class AuthApiConstruct(Construct):
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "USERS_TABLE": users_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
-                "REGION": self.region,
+                "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production"
             },
@@ -69,6 +70,9 @@ class AuthApiConstruct(Construct):
                 effect=iam.Effect.ALLOW,
                 actions=[
                     "cognito-idp:AdminInitiateAuth",
+                    "cognito-idp:AdminRespondToAuthChallenge",
+                    "cognito-idp:AssociateSoftwareToken",
+                    "cognito-idp:VerifySoftwareToken",
                     "cognito-idp:AdminCreateUser",
                     "cognito-idp:AdminSetUserPassword",
                     "cognito-idp:AdminAddUserToGroup",
@@ -165,7 +169,21 @@ class AuthApiConstruct(Construct):
             "POST",
             integration
         )
-        
+
+        # MFA challenge routes (public - the user isn't fully authenticated
+        # yet, they're completing a Cognito auth challenge with a session token)
+        mfa_resource = auth_resource.add_resource("mfa")
+
+        mfa_resource.add_resource("verify").add_method(
+            "POST",
+            integration
+        )
+
+        mfa_resource.add_resource("setup").add_resource("verify").add_method(
+            "POST",
+            integration
+        )
+
         # Protected auth routes (require Cognito token)
         auth_resource.add_resource("logout").add_method(
             "POST",

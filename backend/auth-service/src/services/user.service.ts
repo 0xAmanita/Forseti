@@ -260,6 +260,32 @@ export class UserService {
   }
 
   /**
+   * Update MFA enrollment status
+   */
+  static async setMfaEnabled(userId: string, mfaEnabled: boolean): Promise<void> {
+    try {
+      const command = new UpdateCommand({
+        TableName: USERS_TABLE,
+        Key: { userId },
+        UpdateExpression: 'SET #mfaEnabled = :mfaEnabled',
+        ExpressionAttributeNames: {
+          '#mfaEnabled': 'mfaEnabled',
+        },
+        ExpressionAttributeValues: {
+          ':mfaEnabled': mfaEnabled,
+        },
+      });
+
+      await docClient.send(command);
+
+      logger.info('User MFA status updated', { userId, mfaEnabled });
+    } catch (error: any) {
+      logger.error('Failed to update MFA status', error, { userId });
+      throw error;
+    }
+  }
+
+  /**
    * Mark invitation as accepted
    */
   static async markInvitationAccepted(userId: string): Promise<void> {

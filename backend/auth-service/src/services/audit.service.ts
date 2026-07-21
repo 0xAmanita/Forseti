@@ -234,6 +234,13 @@ export class AuditService {
   }
 
   /**
+   * Log MFA enrollment
+   */
+  static async logMfaEnabled(userId: string, email: string): Promise<void> {
+    await this.logAuthEvent('USER_MFA_ENABLED', userId, email, true);
+  }
+
+  /**
    * Log permission denied
    */
   static async logPermissionDenied(

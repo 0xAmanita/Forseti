@@ -156,9 +156,10 @@ export interface ListUsersResponse {
 
 // Cognito Challenge Types
 export interface CognitoChallenge {
-  challengeName: 'NEW_PASSWORD_REQUIRED' | 'SOFTWARE_TOKEN_MFA' | 'SMS_MFA';
+  challengeName: 'NEW_PASSWORD_REQUIRED' | 'MFA_SETUP' | 'SOFTWARE_TOKEN_MFA' | 'SMS_MFA';
   session: string;
   challengeParameters?: Record<string, any>;
+  secretCode?: string;
 }
 
 // Permission Types

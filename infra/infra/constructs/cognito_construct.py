@@ -14,18 +14,27 @@ from constructs import Construct
 class CognitoConstruct(Construct):
     """
     AWS Cognito User Pool for authentication with RBAC groups.
-    
+
     Features:
     - Email-based sign-in (no username)
     - Strong password policy (12+ chars, complexity)
-    - Optional MFA (TOTP)
+    - Mandatory MFA (TOTP)
+    - Configurable token/session validity
     - Custom attributes (employee_id, department, created_by)
     - 4 RBAC groups: Admin, Accountant, Encoder, ReadOnly
     - Advanced security mode for bot detection
     - Device tracking
     """
-    
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        access_token_validity_minutes: int = 60,
+        id_token_validity_minutes: int = 60,
+        refresh_token_validity_days: int = 30,
+        **kwargs,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         
         # User Pool
@@ -77,7 +86,7 @@ class CognitoConstruct(Construct):
                 require_symbols=True,
                 temp_password_validity=Duration.days(3)
             ),
-            mfa=cognito.Mfa.OPTIONAL,  # Users can enable TOTP MFA
+            mfa=cognito.Mfa.REQUIRED,  # TOTP MFA is mandatory for all users
             mfa_second_factor=cognito.MfaSecondFactor(
                 sms=False,
                 otp=True  # TOTP only
@@ -119,9 +128,9 @@ class CognitoConstruct(Construct):
                 custom=True
             ),
             generate_secret=False,  # Public client (web app)
-            access_token_validity=Duration.hours(1),
-            id_token_validity=Duration.hours(1),
-            refresh_token_validity=Duration.days(30),
+            access_token_validity=Duration.minutes(access_token_validity_minutes),
+            id_token_validity=Duration.minutes(id_token_validity_minutes),
+            refresh_token_validity=Duration.days(refresh_token_validity_days),
             prevent_user_existence_errors=True,
             supported_identity_providers=[
                 cognito.UserPoolClientIdentityProvider.COGNITO

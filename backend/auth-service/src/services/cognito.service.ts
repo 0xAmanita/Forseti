@@ -6,6 +6,9 @@
 import {
   CognitoIdentityProviderClient,
   AdminInitiateAuthCommand,
+  AdminRespondToAuthChallengeCommand,
+  AssociateSoftwareTokenCommand,
+  VerifySoftwareTokenCommand,
   AdminCreateUserCommand,
   AdminSetUserPasswordCommand,
   AdminAddUserToGroupCommand,
@@ -19,6 +22,7 @@ import {
   GlobalSignOutCommand,
   ListUsersCommand,
   AuthFlowType,
+  ChallengeNameType,
   MessageActionType,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { config } from '../utils/config';
@@ -34,7 +38,11 @@ const CLIENT_ID = config.get('CLIENT_ID');
 
 export class CognitoService {
   /**
-   * Sign in user with email and password
+   * Sign in user with email and password.
+   *
+   * Returns the full AdminInitiateAuth response - callers must check
+   * `ChallengeName`/`Session` (NEW_PASSWORD_REQUIRED, MFA_SETUP,
+   * SOFTWARE_TOKEN_MFA) before assuming `AuthenticationResult` is present.
    */
   static async signIn(email: string, password: string) {
     try {
@@ -49,13 +57,13 @@ export class CognitoService {
       });
 
       const response = await client.send(command);
-      
-      logger.info('User signed in successfully', { email });
-      
-      return response.AuthenticationResult;
+
+      logger.info('User authenticated', { email, challengeName: response.ChallengeName });
+
+      return response;
     } catch (error: any) {
       logger.error('Sign in failed', error, { email });
-      
+
       if (error.name === 'NotAuthorizedException') {
         throw new AppError(
           401,
@@ -63,7 +71,7 @@ export class CognitoService {
           'Invalid email or password'
         );
       }
-      
+
       if (error.name === 'UserNotFoundException') {
         throw new AppError(
           401,
@@ -71,7 +79,7 @@ export class CognitoService {
           'Invalid email or password'
         );
       }
-      
+
       if (error.name === 'UserNotConfirmedException') {
         throw new AppError(
           401,
@@ -79,7 +87,90 @@ export class CognitoService {
           'User account is not confirmed'
         );
       }
-      
+
+      throw error;
+    }
+  }
+
+  /**
+   * Begin TOTP MFA enrollment for a user mid-authentication (MFA_SETUP challenge)
+   */
+  static async associateSoftwareToken(session: string) {
+    try {
+      const command = new AssociateSoftwareTokenCommand({ Session: session });
+      return await client.send(command);
+    } catch (error: any) {
+      logger.error('Failed to associate software token', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Verify a TOTP code to complete MFA enrollment
+   */
+  static async verifySoftwareToken(session: string, userCode: string) {
+    try {
+      const command = new VerifySoftwareTokenCommand({
+        Session: session,
+        UserCode: userCode,
+        FriendlyDeviceName: 'Authenticator App',
+      });
+      return await client.send(command);
+    } catch (error: any) {
+      logger.error('Failed to verify software token', error);
+
+      if (error.name === 'EnableSoftwareTokenMFAException' || error.name === 'CodeMismatchException') {
+        throw new AppError(400, ErrorCode.INVALID_INPUT, 'Invalid MFA code');
+      }
+
+      throw error;
+    }
+  }
+
+  /**
+   * Complete authentication after MFA_SETUP has been verified
+   */
+  static async respondToMfaSetupChallenge(email: string, session: string) {
+    try {
+      const command = new AdminRespondToAuthChallengeCommand({
+        UserPoolId: USER_POOL_ID,
+        ClientId: CLIENT_ID,
+        ChallengeName: ChallengeNameType.MFA_SETUP,
+        Session: session,
+        ChallengeResponses: {
+          USERNAME: email,
+        },
+      });
+      return await client.send(command);
+    } catch (error: any) {
+      logger.error('Failed to complete MFA setup challenge', error, { email });
+      throw error;
+    }
+  }
+
+  /**
+   * Submit a TOTP code to satisfy a SOFTWARE_TOKEN_MFA login challenge
+   */
+  static async respondToMfaChallenge(email: string, session: string, code: string) {
+    try {
+      const command = new AdminRespondToAuthChallengeCommand({
+        UserPoolId: USER_POOL_ID,
+        ClientId: CLIENT_ID,
+        ChallengeName: ChallengeNameType.SOFTWARE_TOKEN_MFA,
+        Session: session,
+        ChallengeResponses: {
+          USERNAME: email,
+          SOFTWARE_TOKEN_MFA_CODE: code,
+        },
+      });
+      return await client.send(command);
+    } catch (error: any) {
+      logger.error('MFA challenge failed', error, { email });
+
+      if (error.name === 'CodeMismatchException' || error.name === 'NotAuthorizedException') {
+        throw new AppError(401, ErrorCode.INVALID_CREDENTIALS, 'Invalid MFA code');
+      }
+
       throw error;
     }
   }

@@ -83,7 +83,7 @@ export class EmailService {
               </ul>
             </div>
             
-            <p>Once you've signed in, you can optionally enable Multi-Factor Authentication (MFA) for additional security.</p>
+            <p>After signing in for the first time, you will be required to set up Multi-Factor Authentication (MFA) using an authenticator app before you can access the system.</p>
             
             <p>If you did not expect this email or have any questions, please contact your administrator.</p>
           </div>
@@ -116,7 +116,7 @@ Password Requirements:
 - Include uppercase and lowercase letters
 - Include numbers and special characters
 
-Once signed in, you can optionally enable Multi-Factor Authentication for additional security.
+After signing in for the first time, you will be required to set up Multi-Factor Authentication (MFA) using an authenticator app before you can access the system.
 
 If you did not expect this email, please contact your administrator.
 
