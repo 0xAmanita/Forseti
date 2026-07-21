@@ -14,7 +14,7 @@ import {
   assertValidEmail,
   assertValidPassword,
 } from '../utils/validators';
-import { AppError, ErrorCode, ApiResponse, LoginResponse, User } from '../types';
+import { AppError, ErrorCode, ApiResponse, LoginResponse, RefreshTokenResponse, User } from '../types';
 
 const auth = new Hono();
 
@@ -361,16 +361,36 @@ auth.post('/refresh', async (c) => {
 
     validateRequiredFields(body, ['refreshToken']);
 
-    // TODO: Implement refresh token logic using Cognito
-    // This requires AdminInitiateAuth with REFRESH_TOKEN_AUTH flow
+    const tokens = await CognitoService.refreshToken(refreshToken);
 
-    return c.json({
-      success: false,
-      error: 'Refresh token endpoint not yet implemented',
-      code: ErrorCode.SERVICE_UNAVAILABLE,
-    }, 503);
+    if (!tokens?.AccessToken || !tokens?.IdToken) {
+      throw new AppError(401, ErrorCode.INVALID_CREDENTIALS, 'Invalid or expired refresh token');
+    }
+
+    const response: ApiResponse<RefreshTokenResponse> = {
+      success: true,
+      data: {
+        accessToken: tokens.AccessToken,
+        idToken: tokens.IdToken,
+        expiresIn: tokens.ExpiresIn || 3600,
+      },
+    };
+
+    return c.json(response, 200);
   } catch (error: any) {
     logger.error('Token refresh failed', error);
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      );
+    }
 
     return c.json(
       {
