@@ -2,16 +2,16 @@ name: CD
 
 on:
   push:
-    branches: [main]
+    branches: [dev, prod]
 
 permissions:
-  id-token: write 
+  id-token: write   
   contents: read
 
 jobs:
-  deploy-dev:
+  deploy:
     runs-on: ubuntu-latest
-    environment: dev  
+    environment: ${{ github.ref_name == 'prod' && 'prod' || 'dev' }}
     defaults:
       run:
         working-directory: infra
@@ -57,5 +57,5 @@ jobs:
       - name: Upload deployment outputs
         uses: actions/upload-artifact@v4
         with:
-          name: cdk-outputs
+          name: cdk-outputs-${{ github.ref_name }}
           path: infra/cdk-outputs.json
