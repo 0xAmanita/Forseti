@@ -65,6 +65,7 @@ class InfraStack(Stack):
         admin_init = AdminInitConstruct(
             self, "AdminInit",
             user_pool=cognito.user_pool,
+            users_table=database.users_table,
             admin_email="admin@company.com"  # Change this to actual admin email
         )
         # Ensure admin group is created before initializing admin user
