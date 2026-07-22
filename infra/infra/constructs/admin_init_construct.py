@@ -60,6 +60,14 @@ class AdminInitConstruct(Construct):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
+        # Admin Init Lambda Log Group
+        admin_init_log_group = logs.LogGroup(
+            self, "AdminInitLogGroup",
+            log_group_name="/aws/lambda/ph-tax-admin-init",
+            retention=logs.RetentionDays.ONE_WEEK,
+            removal_policy=RemovalPolicy.DESTROY
+        )
+
         # Lambda function to handle custom resource
         admin_init_lambda = _lambda.Function(
             self, "AdminInitLambda",
@@ -218,7 +226,7 @@ def handler(event, context):
 """),
             handler="index.handler",
             timeout=Duration.seconds(60),
-            log_retention=logs.RetentionDays.ONE_WEEK
+            log_group=admin_init_log_group
         )
 
         # Grant Cognito permissions
@@ -241,11 +249,19 @@ def handler(event, context):
         # Grant read/write access to the users table for profile backfill
         users_table.grant_read_write_data(admin_init_lambda)
 
+        # Custom resource provider log group
+        provider_log_group = logs.LogGroup(
+            self, "AdminInitProviderLogGroup",
+            log_group_name="/aws/lambda/ph-tax-admin-init-provider",
+            retention=logs.RetentionDays.ONE_WEEK,
+            removal_policy=RemovalPolicy.DESTROY
+        )
+
         # Custom resource provider
         provider = cr.Provider(
             self, "AdminInitProvider",
             on_event_handler=admin_init_lambda,
-            log_retention=logs.RetentionDays.ONE_WEEK
+            log_group=provider_log_group
         )
         
         # Custom resource

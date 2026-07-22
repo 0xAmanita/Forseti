@@ -92,7 +92,7 @@ class CognitoConstruct(Construct):
                 otp=True  # TOTP only
             ),
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
-            advanced_security_mode=cognito.AdvancedSecurityMode.ENFORCED,
+            standard_threat_protection_mode=cognito.StandardThreatProtectionMode.FULL_FUNCTION,
             device_tracking=cognito.DeviceTracking(
                 challenge_required_on_new_device=True,
                 device_only_remembered_on_user_prompt=True

@@ -5,6 +5,7 @@ Implements HonoJS-based Lambda with Cognito Authorizer
 
 from aws_cdk import (
     Duration,
+    RemovalPolicy,
     Stack,
     aws_lambda as _lambda,
     aws_apigateway as apigateway,
@@ -38,6 +39,14 @@ class AuthApiConstruct(Construct):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         
+        # Auth Lambda Log Group
+        auth_lambda_log_group = logs.LogGroup(
+            self, "AuthLambdaLogGroup",
+            log_group_name="/aws/lambda/ph-tax-auth-service",
+            retention=logs.RetentionDays.ONE_MONTH,
+            removal_policy=RemovalPolicy.DESTROY
+        )
+        
         # Auth Lambda (HonoJS)
         self.auth_lambda = _lambda.Function(
             self, "AuthLambda",
@@ -56,7 +65,7 @@ class AuthApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production"
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=auth_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE  # Enable X-Ray tracing
         )
         
@@ -135,7 +144,6 @@ class AuthApiConstruct(Construct):
                 data_trace_enabled=True,
                 metrics_enabled=True
             ),
-            cloud_watch_role=True
         )
         
         # Lambda integration
@@ -189,7 +197,6 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # User management routes (protected)
@@ -200,7 +207,6 @@ class AuthApiConstruct(Construct):
             "GET",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # POST /users - Create user (Admin only)
@@ -208,7 +214,6 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # User-specific routes
@@ -219,7 +224,6 @@ class AuthApiConstruct(Construct):
             "GET",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # PATCH /users/{userId} - Update user (Admin only)
@@ -227,7 +231,6 @@ class AuthApiConstruct(Construct):
             "PATCH",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # POST /users/{userId}/deactivate - Deactivate user (Admin only)
@@ -235,7 +238,6 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # POST /users/{userId}/reactivate - Reactivate user (Admin only)
@@ -243,7 +245,6 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
         
         # POST /users/{userId}/reset-password - Reset password (Admin only)
@@ -251,5 +252,4 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
         )
