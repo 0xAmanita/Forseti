@@ -48,7 +48,7 @@ class AdminInitConstruct(Construct):
         # matching the Cognito password policy (12+ chars, mixed case, digit, symbol).
         self.admin_secret = secretsmanager.Secret(
             self, "AdminCredentialsSecret",
-            secret_name="ph-tax-app/admin-credentials",
+            secret_name="ph-tax-app/admin-credentials-v2",
             description="Initial admin user credentials for PH Tax App (change password after first login)",
             generate_secret_string=secretsmanager.SecretStringGenerator(
                 secret_string_template=json.dumps({"username": admin_email}),
