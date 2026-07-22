@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     # environment: ${{ github.ref_name == 'prod' && 'prod' || 'dev' }}
     # commented out before prod is ready
-    environment: dev
     defaults:
       run:
         working-directory: infra

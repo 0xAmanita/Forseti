@@ -13,7 +13,7 @@ permissions:
 jobs:
   build-test-synth:
     runs-on: ubuntu-latest
-    environment: dev
+    # environment: dev
     defaults:
       run:
         working-directory: infra
