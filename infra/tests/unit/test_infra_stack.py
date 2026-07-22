@@ -13,5 +13,6 @@
 #         "VisibilityTimeout": 300
 #     })
 
+
 def test_placeholder():
     assert True
