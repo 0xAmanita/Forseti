@@ -2,7 +2,9 @@ name: CD
 
 on:
   push:
-    branches: [dev, prod]
+    # branches: [dev, prod]
+    # commented out before prod is ready
+    branches: [dev]
 
 permissions:
   id-token: write   
@@ -11,7 +13,9 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'prod' && 'prod' || 'dev' }}
+    # environment: ${{ github.ref_name == 'prod' && 'prod' || 'dev' }}
+    # commented out before prod is ready
+    environment: dev
     defaults:
       run:
         working-directory: infra

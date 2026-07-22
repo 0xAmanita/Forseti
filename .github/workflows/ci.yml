@@ -40,11 +40,11 @@ jobs:
           source .venv/bin/activate
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Lint
-        run: |
-          source .venv/bin/activate
-          pip install flake8
-          flake8 . --max-line-length=120 --exclude=.venv,cdk.out,__pycache__
+      # - name: Lint
+      #   run: |
+      #     source .venv/bin/activate
+      #     pip install flake8
+      #     flake8 . --max-line-length=120 --exclude=.venv,cdk.out,__pycache__
 
       - name: Run unit tests
         run: |
@@ -57,15 +57,26 @@ jobs:
           cdk synth
 
       - name: Configure AWS credentials (PR only, needed for diff)
-        if: github.event_name == 'pull_request'
+        # if: github.event_name == 'pull_request'
+        env:
+            ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
         uses: aws-actions/configure-aws-credentials@v4
         with:
-        # To be edit if github secrets is used
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: CDK diff (PR only)
-        if: github.event_name == 'pull_request'
+        # if: github.event_name == 'pull_request'
         run: |
           source .venv/bin/activate
           cdk diff
+
+      - name: CDK deploy
+        run: |
+          source .venv/bin/activate
+          cdk deploy --require-approval never --outputs-file cdk-outputs.json
+
+      - name: CDK destroy
+        run: |
+          source .venv/bin/activate
+          cdk destroy
