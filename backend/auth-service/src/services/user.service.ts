@@ -21,8 +21,6 @@ import {
   User,
   UserRole,
   UserStatus,
-  AppError,
-  ErrorCode,
   CreateUserRequest,
   UpdateUserRequest,
 } from '../types';

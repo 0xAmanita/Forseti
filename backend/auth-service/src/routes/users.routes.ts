@@ -4,13 +4,12 @@
  */
 
 import { Hono } from 'hono';
-import { v4 as uuidv4 } from 'uuid';
 import { CognitoService } from '../services/cognito.service';
 import { UserService } from '../services/user.service';
 import { AuditService } from '../services/audit.service';
 import { EmailService } from '../services/email.service';
 import { requireAuth } from '../middleware/auth.middleware';
-import { adminOnly, adminOrAccountant } from '../middleware/rbac.middleware';
+import { adminOnly } from '../middleware/rbac.middleware';
 import { logger } from '../utils/logger';
 import {
   validateRequiredFields,
@@ -18,15 +17,15 @@ import {
   assertValidRole,
   sanitizeString,
 } from '../utils/validators';
-import { AppError, ErrorCode, CreateUserRequest, UpdateUserRequest, ContextUser } from '../types';
+import { AppError, ErrorCode, CreateUserRequest, UpdateUserRequest, ContextUser, AppEnv } from '../types';
 
-const users = new Hono();
+const users = new Hono<AppEnv>();
 
 /**
  * GET /users
- * List all users (Admin, Accountant)
+ * List all users (Admin only)
  */
-users.get('/', requireAuth, adminOrAccountant, async (c) => {
+users.get('/', requireAuth, adminOnly, async (c) => {
   try {
     const role = c.req.query('role');
     const status = c.req.query('status');
@@ -200,11 +199,11 @@ users.post('/', requireAuth, adminOnly, async (c) => {
 
 /**
  * GET /users/:userId
- * Get user details (Admin, Accountant)
+ * Get user details (Admin only)
  */
-users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
+users.get('/:userId', requireAuth, adminOnly, async (c) => {
   try {
-    const userId = c.req.param('userId');
+    const userId = c.req.param('userId') as string;
 
     const user = await UserService.getUserById(userId);
 
@@ -247,7 +246,7 @@ users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
  */
 users.patch('/:userId', requireAuth, adminOnly, async (c) => {
   try {
-    const userId = c.req.param('userId');
+    const userId = c.req.param('userId') as string;
     const body = await c.req.json() as UpdateUserRequest;
     const currentUser = c.get('user') as ContextUser;
 
@@ -343,7 +342,7 @@ users.patch('/:userId', requireAuth, adminOnly, async (c) => {
  */
 users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
   try {
-    const userId = c.req.param('userId');
+    const userId = c.req.param('userId') as string;
     const body = await c.req.json();
     const reason = body.reason || 'No reason provided';
     const currentUser = c.get('user') as ContextUser;
@@ -427,7 +426,7 @@ users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
  */
 users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
   try {
-    const userId = c.req.param('userId');
+    const userId = c.req.param('userId') as string;
     const currentUser = c.get('user') as ContextUser;
 
     // Get user
@@ -487,7 +486,7 @@ users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
  */
 users.post('/:userId/reset-password', requireAuth, adminOnly, async (c) => {
   try {
-    const userId = c.req.param('userId');
+    const userId = c.req.param('userId') as string;
     const currentUser = c.get('user') as ContextUser;
 
     // Get user
