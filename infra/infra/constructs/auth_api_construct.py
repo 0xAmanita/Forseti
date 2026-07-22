@@ -140,8 +140,6 @@ class AuthApiConstruct(Construct):
                 stage_name="prod",
                 throttling_rate_limit=100,
                 throttling_burst_limit=200,
-                logging_level=apigateway.MethodLoggingLevel.INFO,
-                data_trace_enabled=True,
                 metrics_enabled=True
             ),
         )
