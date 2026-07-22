@@ -4,7 +4,6 @@
  */
 
 import { Hono } from 'hono';
-import { v4 as uuidv4 } from 'uuid';
 import { CognitoService } from '../services/cognito.service';
 import { UserService } from '../services/user.service';
 import { AuditService } from '../services/audit.service';
@@ -18,9 +17,9 @@ import {
   assertValidRole,
   sanitizeString,
 } from '../utils/validators';
-import { AppError, ErrorCode, CreateUserRequest, UpdateUserRequest, ContextUser } from '../types';
+import { AppError, ErrorCode, CreateUserRequest, UpdateUserRequest, ContextUser, HonoVariables } from '../types';
 
-const users = new Hono();
+const users = new Hono<{ Variables: HonoVariables }>();
 
 /**
  * GET /users
@@ -59,7 +58,7 @@ users.get('/', requireAuth, adminOrAccountant, async (c) => {
         error: 'Failed to list users',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -183,7 +182,7 @@ users.post('/', requireAuth, adminOnly, async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any as any
       );
     }
 
@@ -193,7 +192,7 @@ users.post('/', requireAuth, adminOnly, async (c) => {
         error: 'Failed to create user',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -205,6 +204,10 @@ users.post('/', requireAuth, adminOnly, async (c) => {
 users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
   try {
     const userId = c.req.param('userId');
+    
+    if (!userId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, 'User ID is required');
+    }
 
     const user = await UserService.getUserById(userId);
 
@@ -226,7 +229,7 @@ users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -236,7 +239,7 @@ users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
         error: 'Failed to get user',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -248,6 +251,11 @@ users.get('/:userId', requireAuth, adminOrAccountant, async (c) => {
 users.patch('/:userId', requireAuth, adminOnly, async (c) => {
   try {
     const userId = c.req.param('userId');
+    
+    if (!userId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, 'User ID is required');
+    }
+    
     const body = await c.req.json() as UpdateUserRequest;
     const currentUser = c.get('user') as ContextUser;
 
@@ -322,7 +330,7 @@ users.patch('/:userId', requireAuth, adminOnly, async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any as any
       );
     }
 
@@ -332,7 +340,7 @@ users.patch('/:userId', requireAuth, adminOnly, async (c) => {
         error: 'Failed to update user',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -344,6 +352,11 @@ users.patch('/:userId', requireAuth, adminOnly, async (c) => {
 users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
   try {
     const userId = c.req.param('userId');
+    
+    if (!userId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, 'User ID is required');
+    }
+    
     const body = await c.req.json();
     const reason = body.reason || 'No reason provided';
     const currentUser = c.get('user') as ContextUser;
@@ -406,7 +419,7 @@ users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -416,7 +429,7 @@ users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
         error: 'Failed to deactivate user',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -428,6 +441,11 @@ users.post('/:userId/deactivate', requireAuth, adminOnly, async (c) => {
 users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
   try {
     const userId = c.req.param('userId');
+    
+    if (!userId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, 'User ID is required');
+    }
+    
     const currentUser = c.get('user') as ContextUser;
 
     // Get user
@@ -466,7 +484,7 @@ users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -476,7 +494,7 @@ users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
         error: 'Failed to reactivate user',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -488,6 +506,11 @@ users.post('/:userId/reactivate', requireAuth, adminOnly, async (c) => {
 users.post('/:userId/reset-password', requireAuth, adminOnly, async (c) => {
   try {
     const userId = c.req.param('userId');
+    
+    if (!userId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, 'User ID is required');
+    }
+    
     const currentUser = c.get('user') as ContextUser;
 
     // Get user
@@ -526,7 +549,7 @@ users.post('/:userId/reset-password', requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -536,7 +559,7 @@ users.post('/:userId/reset-password', requireAuth, adminOnly, async (c) => {
         error: 'Failed to reset password',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });

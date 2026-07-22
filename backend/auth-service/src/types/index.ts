@@ -269,3 +269,13 @@ export interface ContextUser {
   role: UserRole;
   permissions: Permission[];
 }
+
+// Hono Context Variables
+export type HonoVariables = {
+  user: ContextUser;
+  userId: string;
+  email: string;
+  role: UserRole;
+  groups: string[];
+  permissions: Permission[];
+};

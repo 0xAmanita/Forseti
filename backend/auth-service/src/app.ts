@@ -10,10 +10,10 @@ import { auditMiddleware } from './middleware/audit.middleware';
 import authRoutes from './routes/auth.routes';
 import usersRoutes from './routes/users.routes';
 import { logger } from './utils/logger';
-import { ErrorCode, AppError } from './types';
+import { ErrorCode, AppError, HonoVariables } from './types';
 
-// Create Hono app
-const app = new Hono();
+// Create Hono app with typed context variables
+const app = new Hono<{ Variables: HonoVariables }>();
 
 // Global middleware
 app.use('*', honoLogger());
@@ -87,7 +87,7 @@ app.onError((err, c) => {
         code: err.code,
         details: err.details,
       },
-      err.statusCode
+      err.statusCode as any
     );
   }
 
@@ -98,7 +98,7 @@ app.onError((err, c) => {
       error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error',
       code: ErrorCode.INTERNAL_ERROR,
     },
-    500
+    500 as const
   );
 });
 

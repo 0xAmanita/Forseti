@@ -7,13 +7,13 @@ import { Context, Next } from 'hono';
 import { logger } from '../utils/logger';
 import { hasPermission, hasAnyPermission } from '../utils/permissions';
 import { AuditService } from '../services/audit.service';
-import { UserRole, Permission, ErrorCode, ContextUser } from '../types';
+import { UserRole, Permission, ErrorCode, ContextUser, HonoVariables } from '../types';
 
 /**
  * Require specific role(s)
  */
 export const requireRole = (...allowedRoles: UserRole[]) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -23,7 +23,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
           error: 'Authentication required',
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const
       );
     }
 
@@ -52,11 +52,11 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
           code: ErrorCode.FORBIDDEN,
           details: { required: allowedRoles },
         },
-        403
+        403 as const
       );
     }
 
-    await next();
+    return await next();
   };
 };
 
@@ -64,7 +64,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
  * Require specific permission
  */
 export const requirePermission = (permission: Permission) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -74,7 +74,7 @@ export const requirePermission = (permission: Permission) => {
           error: 'Authentication required',
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const
       );
     }
 
@@ -101,11 +101,11 @@ export const requirePermission = (permission: Permission) => {
           code: ErrorCode.FORBIDDEN,
           details: { required: permission },
         },
-        403
+        403 as const
       );
     }
 
-    await next();
+    return await next();
   };
 };
 
@@ -113,7 +113,7 @@ export const requirePermission = (permission: Permission) => {
  * Require any of the specified permissions
  */
 export const requireAnyPermission = (...permissions: Permission[]) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -123,7 +123,7 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
           error: 'Authentication required',
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const
       );
     }
 
@@ -150,11 +150,11 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
           code: ErrorCode.FORBIDDEN,
           details: { required: permissions },
         },
-        403
+        403 as const
       );
     }
 
-    await next();
+    return await next();
   };
 };
 
