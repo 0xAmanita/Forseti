@@ -9,11 +9,14 @@ import { logger as honoLogger } from 'hono/logger';
 import { auditMiddleware } from './middleware/audit.middleware';
 import authRoutes from './routes/auth.routes';
 import usersRoutes from './routes/users.routes';
+import periodsRoutes from './routes/periods.routes';
+import reportsRoutes from './routes/reports.routes';
+import invoicesRoutes from './routes/invoices.routes';
 import { logger } from './utils/logger';
-import { ErrorCode, AppError } from './types';
+import { ErrorCode, AppError, AppEnv } from './types';
 
 // Create Hono app
-const app = new Hono();
+const app = new Hono<AppEnv>();
 
 // Global middleware
 app.use('*', honoLogger());
@@ -58,6 +61,9 @@ app.get('/health', (c) => {
 // API routes
 app.route('/auth', authRoutes);
 app.route('/users', usersRoutes);
+app.route('/periods', periodsRoutes);
+app.route('/reports', reportsRoutes);
+app.route('/invoices', invoicesRoutes);
 
 // 404 handler
 app.notFound((c) => {
