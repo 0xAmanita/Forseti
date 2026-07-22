@@ -142,6 +142,7 @@ class CognitoConstruct(Construct):
                 email_verified=True
             ).with_custom_attributes("employee_id", "department", "created_by"),
             write_attributes=cognito.ClientAttributes().with_standard_attributes(
+                email=True,
                 given_name=True,
                 family_name=True
             )
