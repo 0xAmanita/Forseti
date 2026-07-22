@@ -7,13 +7,13 @@ import { Context, Next } from 'hono';
 import { logger } from '../utils/logger';
 import { hasPermission, hasAnyPermission } from '../utils/permissions';
 import { AuditService } from '../services/audit.service';
-import { UserRole, Permission, ErrorCode, ContextUser } from '../types';
+import { UserRole, Permission, ErrorCode, ContextUser, AppEnv } from '../types';
 
 /**
  * Require specific role(s)
  */
 export const requireRole = (...allowedRoles: UserRole[]) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<AppEnv>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -56,7 +56,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
       );
     }
 
-    await next();
+    return next();
   };
 };
 
@@ -64,7 +64,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
  * Require specific permission
  */
 export const requirePermission = (permission: Permission) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<AppEnv>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -105,7 +105,7 @@ export const requirePermission = (permission: Permission) => {
       );
     }
 
-    await next();
+    return next();
   };
 };
 
@@ -113,7 +113,7 @@ export const requirePermission = (permission: Permission) => {
  * Require any of the specified permissions
  */
 export const requireAnyPermission = (...permissions: Permission[]) => {
-  return async (c: Context, next: Next) => {
+  return async (c: Context<AppEnv>, next: Next) => {
     const user = c.get('user') as ContextUser;
 
     if (!user) {
@@ -154,7 +154,7 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
       );
     }
 
-    await next();
+    return next();
   };
 };
 
@@ -162,8 +162,3 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
  * Admin only middleware
  */
 export const adminOnly = requireRole('Admin');
-
-/**
- * Admin or Accountant only
- */
-export const adminOrAccountant = requireRole('Admin', 'Accountant');

@@ -14,9 +14,9 @@ import {
   assertValidEmail,
   assertValidPassword,
 } from '../utils/validators';
-import { AppError, ErrorCode, ApiResponse, LoginResponse, RefreshTokenResponse, User } from '../types';
+import { AppError, ErrorCode, ApiResponse, LoginResponse, RefreshTokenResponse, User, AppEnv } from '../types';
 
-const auth = new Hono();
+const auth = new Hono<AppEnv>();
 
 /**
  * Build the client-facing challenge payload for a Cognito auth response

@@ -7,7 +7,7 @@ import { Context, Next } from 'hono';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { config } from '../utils/config';
 import { logger } from '../utils/logger';
-import { ErrorCode, JWTPayload, ContextUser, UserRole } from '../types';
+import { ErrorCode, JWTPayload, ContextUser, UserRole, AppEnv } from '../types';
 import { getPermissionsForRole } from '../utils/permissions';
 
 // Create JWT verifier
@@ -20,7 +20,7 @@ const verifier = CognitoJwtVerifier.create({
 /**
  * Authentication middleware - validates JWT token
  */
-export const requireAuth = async (c: Context, next: Next) => {
+export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
   const authHeader = c.req.header('Authorization');
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -69,7 +69,7 @@ export const requireAuth = async (c: Context, next: Next) => {
 
     logger.debug('User authenticated', { userId, email, role });
 
-    await next();
+    return next();
   } catch (error: any) {
     logger.error('Token verification failed', error);
 
@@ -87,7 +87,7 @@ export const requireAuth = async (c: Context, next: Next) => {
 /**
  * Optional authentication - doesn't fail if no token
  */
-export const optionalAuth = async (c: Context, next: Next) => {
+export const optionalAuth = async (c: Context<AppEnv>, next: Next) => {
   const authHeader = c.req.header('Authorization');
 
   if (authHeader && authHeader.startsWith('Bearer ')) {

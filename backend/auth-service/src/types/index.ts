@@ -3,6 +3,8 @@
  * Authentication and User Management Types
  */
 
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+
 // User Roles
 export type UserRole = 'Admin' | 'Accountant' | 'Encoder' | 'ReadOnly';
 
@@ -186,7 +188,6 @@ export type Permission =
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   Admin: ['*'],
   Accountant: [
-    'users:read',
     'invoices:read',
     'invoices:write',
     'invoices:delete',
@@ -250,7 +251,7 @@ export enum ErrorCode {
 // Custom Error Class
 export class AppError extends Error {
   constructor(
-    public statusCode: number,
+    public statusCode: ContentfulStatusCode,
     public code: ErrorCode,
     message: string,
     public details?: Record<string, any>
@@ -268,4 +269,18 @@ export interface ContextUser {
   groups: string[];
   role: UserRole;
   permissions: Permission[];
+}
+
+// Hono Context Variables (set by auth/rbac middleware)
+export interface AppVariables {
+  user: ContextUser;
+  userId: string;
+  email: string;
+  role: UserRole;
+  groups: string[];
+  permissions: Permission[];
+}
+
+export interface AppEnv {
+  Variables: AppVariables;
 }

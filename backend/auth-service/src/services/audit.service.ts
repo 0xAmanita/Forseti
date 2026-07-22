@@ -297,7 +297,8 @@ export class AuditService {
     userId?: string,
     email?: string,
     durationMs?: number,
-    ipAddress?: string
+    ipAddress?: string,
+    userAgent?: string
   ): Promise<void> {
     // Only log state-changing operations
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
@@ -318,6 +319,7 @@ export class AuditService {
         statusCode,
         durationMs,
         ipAddress,
+        userAgent,
       },
     });
   }
