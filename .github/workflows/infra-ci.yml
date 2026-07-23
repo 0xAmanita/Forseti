@@ -5,11 +5,13 @@ on:
     branches: [dev, prod]
     paths:
       - "infra/**"
+      - "backend/**"
 
   push:
     branches-ignore: [dev, prod]
     paths:
       - "infra/**"
+      - "backend/**"
 
 permissions:
   id-token: write  
