@@ -9,12 +9,6 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": [
-    "auth-service/src/**/*.ts",
-    "shared/src/**/*.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["auth-service/src/**/*.ts", "shared/src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -1,8 +1,8 @@
 export interface TinValidationResult {
-  valid: boolean;
-  missing: boolean;
-  normalized?: string;
-  message: string;
+  valid: boolean
+  missing: boolean
+  normalized?: string
+  message: string
 }
 
 export function validateTIN(
@@ -14,11 +14,11 @@ export function validateTIN(
       valid: false,
       missing: true,
       message: "TIN is required.",
-    };
+    }
   }
 
   // Remove hyphens and whitespace
-  const normalized = tin.replace(/-/g, "").replace(/\s+/g, "");
+  const normalized = tin.replace(/-/g, "").replace(/\s+/g, "")
 
   // Digits only
   if (!/^\d+$/.test(normalized)) {
@@ -27,7 +27,7 @@ export function validateTIN(
       missing: false,
       normalized,
       message: "TIN must contain digits only.",
-    };
+    }
   }
 
   // Length must be 9 or 12
@@ -37,7 +37,7 @@ export function validateTIN(
       missing: false,
       normalized,
       message: "TIN must contain 9 or 12 digits.",
-    };
+    }
   }
 
   // Reject placeholder TINs
@@ -47,7 +47,7 @@ export function validateTIN(
       missing: false,
       normalized,
       message: "TIN cannot contain all zeros.",
-    };
+    }
   }
 
   return {
@@ -55,5 +55,5 @@ export function validateTIN(
     missing: false,
     normalized,
     message: "Valid TIN.",
-  };
+  }
 }
