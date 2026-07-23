@@ -9,18 +9,13 @@ import aws_cdk as cdk
 from aws_cdk import Stack
 from constructs import Construct
 
-# Import authentication constructs
-from .constructs import CognitoConstruct, DatabaseConstruct, AuthApiConstruct, AdminInitConstruct
+from infra.constructs.cognito_construct import CognitoConstruct
+from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.auth_api_construct import AuthApiConstruct
+from infra.constructs.admin_init_construct import AdminInitConstruct
 
 
 class InfraStack(Stack):
-    """
-    Main infrastructure stack for PH Tax Invoicing App.
-
-    Includes:
-    - Authentication infrastructure (Cognito, DynamoDB, Lambda, API Gateway)
-    """
-
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
@@ -32,7 +27,9 @@ class InfraStack(Stack):
         # (cdk.json "context", or `cdk deploy -c key=value`) with environment
         # variables as a fallback for pipelines that don't pass context flags.
         access_token_validity_minutes = self._resolve_int_setting(
-            "cognitoAccessTokenValidityMinutes", "COGNITO_ACCESS_TOKEN_VALIDITY_MINUTES", 60
+            "cognitoAccessTokenValidityMinutes",
+            "COGNITO_ACCESS_TOKEN_VALIDITY_MINUTES",
+            60,
         )
         id_token_validity_minutes = self._resolve_int_setting(
             "cognitoIdTokenValidityMinutes", "COGNITO_ID_TOKEN_VALIDITY_MINUTES", 60
@@ -43,82 +40,92 @@ class InfraStack(Stack):
 
         # 1. Cognito User Pool with RBAC groups
         cognito = CognitoConstruct(
-            self, "Cognito",
+            self,
+            "Cognito",
             access_token_validity_minutes=access_token_validity_minutes,
             id_token_validity_minutes=id_token_validity_minutes,
             refresh_token_validity_days=refresh_token_validity_days,
         )
-        
+
         # 2. DynamoDB tables for users and audit logs
         database = DatabaseConstruct(self, "Database")
-        
+
         # 3. Auth API with Lambda and API Gateway
         auth_api = AuthApiConstruct(
-            self, "AuthApi",
+            self,
+            "AuthApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             users_table=database.users_table,
-            audit_log_table=database.audit_log_table
+            audit_log_table=database.audit_log_table,
         )
-        
+
         # 4. Initialize first admin user
         admin_init = AdminInitConstruct(
-            self, "AdminInit",
+            self,
+            "AdminInit",
             user_pool=cognito.user_pool,
             users_table=database.users_table,
-            admin_email="admin@company.com"  # Change this to actual admin email
+            admin_email="admin@company.com",  # Change this to actual admin email
         )
         # Ensure admin group is created before initializing admin user
         admin_init.custom_resource.node.add_dependency(cognito.admin_group)
-        
+
         # ====================================================================
         # CLOUDFORMATION OUTPUTS
         # ====================================================================
-        
+
         # Authentication outputs
         cdk.CfnOutput(
-            self, "UserPoolId",
+            self,
+            "UserPoolId",
             value=cognito.user_pool.user_pool_id,
-            description="Cognito User Pool ID"
+            description="Cognito User Pool ID",
         )
-        
+
         cdk.CfnOutput(
-            self, "UserPoolClientId",
+            self,
+            "UserPoolClientId",
             value=cognito.user_pool_client.user_pool_client_id,
-            description="Cognito User Pool Client ID"
+            description="Cognito User Pool Client ID",
         )
-        
+
         cdk.CfnOutput(
-            self, "AuthApiUrl",
+            self,
+            "AuthApiUrl",
             value=auth_api.api.url,
-            description="Authentication API Gateway URL"
+            description="Authentication API Gateway URL",
         )
-        
+
         cdk.CfnOutput(
-            self, "UsersTableName",
+            self,
+            "UsersTableName",
             value=database.users_table.table_name,
-            description="Users DynamoDB Table Name"
+            description="Users DynamoDB Table Name",
         )
-        
+
         cdk.CfnOutput(
-            self, "AuditLogTableName",
+            self,
+            "AuditLogTableName",
             value=database.audit_log_table.table_name,
-            description="Audit Log DynamoDB Table Name"
+            description="Audit Log DynamoDB Table Name",
         )
-        
+
         cdk.CfnOutput(
-            self, "AdminEmail",
+            self,
+            "AdminEmail",
             value=admin_init.admin_email,
-            description="Initial Admin User Email"
+            description="Initial Admin User Email",
         )
-        
+
         cdk.CfnOutput(
-            self, "AdminCredentialsSecretArn",
+            self,
+            "AdminCredentialsSecretArn",
             value=admin_init.admin_secret.secret_arn,
             description=(
                 "Secrets Manager ARN holding the initial admin temporary password. "
                 "Retrieve it via `aws secretsmanager get-secret-value` (never printed to CFN outputs/logs)."
-            )
+            ),
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:

@@ -1,0 +1,48 @@
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [dev, prod]
+    paths:
+      - "backend/**"
+
+  push:
+    branches-ignore: [dev, prod]
+    paths:
+      - "backend/**"
+
+permissions:
+  contents: read
+
+jobs:
+# Will add tests later
+  lint-test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint
+        run: |
+          source .venv/bin/activate
+          ruff format --check .
+          ruff check .
+
+      - name: Unit tests
+        run: |
+          source .venv/bin/activate
+          pytest -v

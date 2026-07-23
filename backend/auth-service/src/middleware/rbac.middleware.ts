@@ -3,34 +3,40 @@
  * Role-based and permission-based access control
  */
 
-import { Context, Next } from 'hono';
-import { logger } from '../utils/logger';
-import { hasPermission, hasAnyPermission } from '../utils/permissions';
-import { AuditService } from '../services/audit.service';
-import { UserRole, Permission, ErrorCode, ContextUser, AppEnv } from '../types';
+import { Context, Next } from "hono";
+import { logger } from "../utils/logger";
+import { hasPermission, hasAnyPermission } from "../utils/permissions";
+import { AuditService } from "../services/audit.service";
+import {
+  UserRole,
+  Permission,
+  ErrorCode,
+  ContextUser,
+  HonoVariables,
+} from "../types";
 
 /**
  * Require specific role(s)
  */
 export const requireRole = (...allowedRoles: UserRole[]) => {
-  return async (c: Context<AppEnv>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
+    const user = c.get("user") as ContextUser;
 
     if (!user) {
       return c.json(
         {
           success: false,
-          error: 'Authentication required',
+          error: "Authentication required",
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const,
       );
     }
 
     const hasRole = allowedRoles.some((role) => user.groups.includes(role));
 
     if (!hasRole) {
-      logger.warn('Role check failed', {
+      logger.warn("Role check failed", {
         userId: user.userId,
         userRole: user.role,
         requiredRoles: allowedRoles,
@@ -41,22 +47,22 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
         user.userId,
         user.email,
         user.role,
-        `Access with roles: ${allowedRoles.join(', ')}`,
-        c.req.path
+        `Access with roles: ${allowedRoles.join(", ")}`,
+        c.req.path,
       );
 
       return c.json(
         {
           success: false,
-          error: 'Insufficient permissions',
+          error: "Insufficient permissions",
           code: ErrorCode.FORBIDDEN,
           details: { required: allowedRoles },
         },
-        403
+        403 as const,
       );
     }
 
-    return next();
+    return await next();
   };
 };
 
@@ -64,22 +70,22 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
  * Require specific permission
  */
 export const requirePermission = (permission: Permission) => {
-  return async (c: Context<AppEnv>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
+    const user = c.get("user") as ContextUser;
 
     if (!user) {
       return c.json(
         {
           success: false,
-          error: 'Authentication required',
+          error: "Authentication required",
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const,
       );
     }
 
     if (!hasPermission(user.role, permission)) {
-      logger.warn('Permission check failed', {
+      logger.warn("Permission check failed", {
         userId: user.userId,
         userRole: user.role,
         requiredPermission: permission,
@@ -91,21 +97,21 @@ export const requirePermission = (permission: Permission) => {
         user.email,
         user.role,
         permission,
-        c.req.path
+        c.req.path,
       );
 
       return c.json(
         {
           success: false,
-          error: 'Insufficient permissions',
+          error: "Insufficient permissions",
           code: ErrorCode.FORBIDDEN,
           details: { required: permission },
         },
-        403
+        403 as const,
       );
     }
 
-    return next();
+    return await next();
   };
 };
 
@@ -113,22 +119,22 @@ export const requirePermission = (permission: Permission) => {
  * Require any of the specified permissions
  */
 export const requireAnyPermission = (...permissions: Permission[]) => {
-  return async (c: Context<AppEnv>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
+    const user = c.get("user") as ContextUser;
 
     if (!user) {
       return c.json(
         {
           success: false,
-          error: 'Authentication required',
+          error: "Authentication required",
           code: ErrorCode.UNAUTHORIZED,
         },
-        401
+        401 as const,
       );
     }
 
     if (!hasAnyPermission(user.role, permissions)) {
-      logger.warn('Permission check failed', {
+      logger.warn("Permission check failed", {
         userId: user.userId,
         userRole: user.role,
         requiredPermissions: permissions,
@@ -139,26 +145,26 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
         user.userId,
         user.email,
         user.role,
-        `Any of: ${permissions.join(', ')}`,
-        c.req.path
+        `Any of: ${permissions.join(", ")}`,
+        c.req.path,
       );
 
       return c.json(
         {
           success: false,
-          error: 'Insufficient permissions',
+          error: "Insufficient permissions",
           code: ErrorCode.FORBIDDEN,
           details: { required: permissions },
         },
-        403
+        403 as const,
       );
     }
 
-    return next();
+    return await next();
   };
 };
 
 /**
  * Admin only middleware
  */
-export const adminOnly = requireRole('Admin');
+export const adminOnly = requireRole("Admin");

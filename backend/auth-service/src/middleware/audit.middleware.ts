@@ -5,12 +5,12 @@
 
 import { Context, Next } from 'hono';
 import { AuditService } from '../services/audit.service';
-import { ContextUser, AppEnv } from '../types';
+import { ContextUser, HonoVariables } from '../types';
 
 /**
  * Audit middleware - logs API calls for state-changing operations
  */
-export const auditMiddleware = async (c: Context<AppEnv>, next: Next) => {
+export const auditMiddleware = async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
   const startTime = Date.now();
   const method = c.req.method;
   const path = c.req.path;
@@ -22,7 +22,6 @@ export const auditMiddleware = async (c: Context<AppEnv>, next: Next) => {
 
   // Get request metadata
   const ipAddress = c.req.header('x-forwarded-for') || c.req.header('x-real-ip');
-  const userAgent = c.req.header('user-agent');
 
   await next();
 

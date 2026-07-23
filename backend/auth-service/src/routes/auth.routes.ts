@@ -14,9 +14,9 @@ import {
   assertValidEmail,
   assertValidPassword,
 } from '../utils/validators';
-import { AppError, ErrorCode, ApiResponse, LoginResponse, RefreshTokenResponse, User, AppEnv } from '../types';
+import { AppError, ErrorCode, ApiResponse, LoginResponse, RefreshTokenResponse, User, HonoVariables } from '../types';
 
-const auth = new Hono<AppEnv>();
+const auth = new Hono<{ Variables: HonoVariables }>();
 
 /**
  * Build the client-facing challenge payload for a Cognito auth response
@@ -127,7 +127,7 @@ auth.post('/login', async (c) => {
     // Handle challenge responses (MFA_SETUP, SOFTWARE_TOKEN_MFA, NEW_PASSWORD_REQUIRED)
     const challengeResponse = await buildChallengeResponse(authResult);
     if (challengeResponse) {
-      return c.json(challengeResponse, 200);
+      return c.json(challengeResponse, 200 as const);
     }
 
     const tokens = authResult.AuthenticationResult;
@@ -153,7 +153,7 @@ auth.post('/login', async (c) => {
 
     logger.info('User signed in successfully', { userId: user.userId, email });
 
-    return c.json(buildLoginResponse(tokens, user), 200);
+    return c.json(buildLoginResponse(tokens, user), 200 as const);
   } catch (error: any) {
     logger.error('Login failed', error);
 
@@ -165,7 +165,7 @@ auth.post('/login', async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -175,7 +175,7 @@ auth.post('/login', async (c) => {
         error: 'Login failed',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -237,7 +237,7 @@ auth.post('/mfa/setup/verify', async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -247,7 +247,7 @@ auth.post('/mfa/setup/verify', async (c) => {
         error: 'MFA setup verification failed',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -286,7 +286,7 @@ auth.post('/mfa/verify', async (c) => {
 
     logger.info('User signed in successfully with MFA', { userId: user.userId, email });
 
-    return c.json(buildLoginResponse(tokens, user), 200);
+    return c.json(buildLoginResponse(tokens, user), 200 as const);
   } catch (error: any) {
     logger.error('MFA verification failed', error);
 
@@ -298,7 +298,7 @@ auth.post('/mfa/verify', async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -308,7 +308,7 @@ auth.post('/mfa/verify', async (c) => {
         error: 'MFA verification failed',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -345,7 +345,7 @@ auth.post('/logout', requireAuth, async (c) => {
         error: 'Logout failed',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -376,7 +376,7 @@ auth.post('/refresh', async (c) => {
       },
     };
 
-    return c.json(response, 200);
+    return c.json(response, 200 as const);
   } catch (error: any) {
     logger.error('Token refresh failed', error);
 
@@ -388,7 +388,7 @@ auth.post('/refresh', async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -398,7 +398,7 @@ auth.post('/refresh', async (c) => {
         error: 'Token refresh failed',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });
@@ -462,7 +462,7 @@ auth.post('/accept-invitation', async (c) => {
 
     const challengeResponse = await buildChallengeResponse(authResult);
     if (challengeResponse) {
-      return c.json(challengeResponse, 200);
+      return c.json(challengeResponse, 200 as const);
     }
 
     const tokens = authResult.AuthenticationResult;
@@ -485,7 +485,7 @@ auth.post('/accept-invitation', async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode
+        error.statusCode as any
       );
     }
 
@@ -495,7 +495,7 @@ auth.post('/accept-invitation', async (c) => {
         error: 'Failed to accept invitation',
         code: ErrorCode.INTERNAL_ERROR,
       },
-      500
+      500 as const
     );
   }
 });

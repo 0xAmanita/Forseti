@@ -13,10 +13,10 @@ import periodsRoutes from './routes/periods.routes';
 import reportsRoutes from './routes/reports.routes';
 import invoicesRoutes from './routes/invoices.routes';
 import { logger } from './utils/logger';
-import { ErrorCode, AppError, AppEnv } from './types';
+import { ErrorCode, AppError, HonoVariables } from './types';
 
-// Create Hono app
-const app = new Hono<AppEnv>();
+// Create Hono app with typed context variables
+const app = new Hono<{ Variables: HonoVariables }>();
 
 // Global middleware
 app.use('*', honoLogger());
@@ -93,7 +93,7 @@ app.onError((err, c) => {
         code: err.code,
         details: err.details,
       },
-      err.statusCode
+      err.statusCode as any
     );
   }
 
@@ -104,7 +104,7 @@ app.onError((err, c) => {
       error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error',
       code: ErrorCode.INTERNAL_ERROR,
     },
-    500
+    500 as const
   );
 });
 

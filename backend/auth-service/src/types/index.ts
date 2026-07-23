@@ -271,16 +271,12 @@ export interface ContextUser {
   permissions: Permission[];
 }
 
-// Hono Context Variables (set by auth/rbac middleware)
-export interface AppVariables {
+// Hono Context Variables
+export type HonoVariables = {
   user: ContextUser;
   userId: string;
   email: string;
   role: UserRole;
   groups: string[];
   permissions: Permission[];
-}
-
-export interface AppEnv {
-  Variables: AppVariables;
-}
+};
