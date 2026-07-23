@@ -254,39 +254,6 @@ class AuthApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO
         )
 
-        # Period routes (protected) - the period-closing module itself hasn't
-        # been built yet; this stands up the 'periods:lock' RBAC surface ahead of it.
-        periods_resource = self.api.root.add_resource("periods")
-        period_id_resource = periods_resource.add_resource("{periodId}")
-
-        # POST /periods/{periodId}/lock - Lock a period (Admin, Accountant)
-        period_id_resource.add_resource("lock").add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
-        )
-
-        # Report routes (protected) - the reporting module itself hasn't
-        # been built yet; this stands up the 'reports:export' RBAC surface ahead of it.
-        reports_resource = self.api.root.add_resource("reports")
-
-        # POST /reports/tax - Generate a tax report (Admin, Accountant)
-        reports_resource.add_resource("tax").add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
-        )
-
-        # Invoice routes (protected) - the invoicing module itself hasn't
-        # been built yet; this stands up the 'invoices:write' RBAC surface ahead of it.
-        invoices_resource = self.api.root.add_resource("invoices")
-
-        # POST /invoices - Create an invoice record (Admin, Accountant, Encoder)
-        invoices_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO
-        )
+        # Period management will be added in a future module
+        # Report generation will be added in a future module
+        # Invoice management will be added in a future module
