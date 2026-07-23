@@ -9,10 +9,10 @@ import aws_cdk as cdk
 from aws_cdk import Stack
 from constructs import Construct
 
+from infra.constructs.admin_init_construct import AdminInitConstruct
+from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
-from infra.constructs.auth_api_construct import AuthApiConstruct
-from infra.constructs.admin_init_construct import AdminInitConstruct
 
 
 class InfraStack(Stack):
