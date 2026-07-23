@@ -36,47 +36,30 @@ class CognitoConstruct(Construct):
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-        
+
         # User Pool
         self.user_pool = cognito.UserPool(
-            self, "PHTaxUserPool",
+            self,
+            "PHTaxUserPool",
             user_pool_name="ph-tax-app-users",
             self_sign_up_enabled=False,  # Admin-created users only
-            sign_in_aliases=cognito.SignInAliases(
-                email=True,
-                username=False
-            ),
+            sign_in_aliases=cognito.SignInAliases(email=True, username=False),
             auto_verify=cognito.AutoVerifiedAttrs(email=True),
             standard_attributes=cognito.StandardAttributes(
-                email=cognito.StandardAttribute(
-                    required=True,
-                    mutable=True
-                ),
-                given_name=cognito.StandardAttribute(
-                    required=True,
-                    mutable=True
-                ),
-                family_name=cognito.StandardAttribute(
-                    required=True,
-                    mutable=True
-                )
+                email=cognito.StandardAttribute(required=True, mutable=True),
+                given_name=cognito.StandardAttribute(required=True, mutable=True),
+                family_name=cognito.StandardAttribute(required=True, mutable=True),
             ),
             custom_attributes={
                 "employee_id": cognito.StringAttribute(
-                    min_len=1,
-                    max_len=50,
-                    mutable=False
+                    min_len=1, max_len=50, mutable=False
                 ),
                 "department": cognito.StringAttribute(
-                    min_len=1,
-                    max_len=100,
-                    mutable=True
+                    min_len=1, max_len=100, mutable=True
                 ),
                 "created_by": cognito.StringAttribute(
-                    min_len=1,
-                    max_len=255,
-                    mutable=False
-                )
+                    min_len=1, max_len=255, mutable=False
+                ),
             },
             password_policy=cognito.PasswordPolicy(
                 min_length=12,
@@ -84,18 +67,18 @@ class CognitoConstruct(Construct):
                 require_uppercase=True,
                 require_digits=True,
                 require_symbols=True,
-                temp_password_validity=Duration.days(3)
+                temp_password_validity=Duration.days(3),
             ),
             mfa=cognito.Mfa.REQUIRED,  # TOTP MFA is mandatory for all users
             mfa_second_factor=cognito.MfaSecondFactor(
                 sms=False,
-                otp=True  # TOTP only
+                otp=True,  # TOTP only
             ),
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
             standard_threat_protection_mode=cognito.StandardThreatProtectionMode.FULL_FUNCTION,
             device_tracking=cognito.DeviceTracking(
                 challenge_required_on_new_device=True,
-                device_only_remembered_on_user_prompt=True
+                device_only_remembered_on_user_prompt=True,
             ),
             removal_policy=RemovalPolicy.RETAIN,  # Protect user data
             user_invitation=cognito.UserInvitationConfig(
@@ -108,24 +91,21 @@ class CognitoConstruct(Construct):
                     "Please sign in and change your password immediately.\n\n"
                     "---\n"
                     "PH Tax App Team"
-                )
+                ),
             ),
             user_verification=cognito.UserVerificationConfig(
                 email_subject="Verify your PH Tax App email",
                 email_body="Your verification code is {####}",
-                email_style=cognito.VerificationEmailStyle.CODE
-            )
+                email_style=cognito.VerificationEmailStyle.CODE,
+            ),
         )
-        
+
         # User Pool Client
         self.user_pool_client = self.user_pool.add_client(
             "PHTaxAppClient",
             user_pool_client_name="ph-tax-web-app",
             auth_flows=cognito.AuthFlow(
-                user_password=True,
-                user_srp=True,
-                admin_user_password=True,
-                custom=True
+                user_password=True, user_srp=True, admin_user_password=True, custom=True
             ),
             generate_secret=False,  # Public client (web app)
             access_token_validity=Duration.minutes(access_token_validity_minutes),
@@ -135,48 +115,49 @@ class CognitoConstruct(Construct):
             supported_identity_providers=[
                 cognito.UserPoolClientIdentityProvider.COGNITO
             ],
-            read_attributes=cognito.ClientAttributes().with_standard_attributes(
-                email=True,
-                given_name=True,
-                family_name=True,
-                email_verified=True
-            ).with_custom_attributes("employee_id", "department", "created_by"),
-            write_attributes=cognito.ClientAttributes().with_standard_attributes(
-                email=True,
-                given_name=True,
-                family_name=True
+            read_attributes=cognito.ClientAttributes()
+            .with_standard_attributes(
+                email=True, given_name=True, family_name=True, email_verified=True
             )
+            .with_custom_attributes("employee_id", "department", "created_by"),
+            write_attributes=cognito.ClientAttributes().with_standard_attributes(
+                email=True, given_name=True, family_name=True
+            ),
         )
-        
+
         # Cognito Groups (RBAC Roles)
         self.admin_group = cognito.CfnUserPoolGroup(
-            self, "AdminGroup",
+            self,
+            "AdminGroup",
             user_pool_id=self.user_pool.user_pool_id,
             group_name="Admin",
             description="System administrators with full access to all resources and user management",
-            precedence=1
+            precedence=1,
         )
-        
+
         self.accountant_group = cognito.CfnUserPoolGroup(
-            self, "AccountantGroup",
+            self,
+            "AccountantGroup",
             user_pool_id=self.user_pool.user_pool_id,
             group_name="Accountant",
             description="Accountants who can view all data, prepare returns, and lock periods",
-            precedence=2
+            precedence=2,
         )
-        
+
         self.encoder_group = cognito.CfnUserPoolGroup(
-            self, "EncoderGroup",
+            self,
+            "EncoderGroup",
             user_pool_id=self.user_pool.user_pool_id,
             group_name="Encoder",
             description="Data entry staff with limited access to create and edit transactions",
-            precedence=3
+            precedence=3,
         )
-        
+
         self.readonly_group = cognito.CfnUserPoolGroup(
-            self, "ReadOnlyGroup",
+            self,
+            "ReadOnlyGroup",
             user_pool_id=self.user_pool.user_pool_id,
             group_name="ReadOnly",
             description="View-only access for observers and auditors",
-            precedence=4
+            precedence=4,
         )

@@ -9,8 +9,8 @@ from .auth_api_construct import AuthApiConstruct
 from .admin_init_construct import AdminInitConstruct
 
 __all__ = [
-    'CognitoConstruct',
-    'DatabaseConstruct',
-    'AuthApiConstruct',
-    'AdminInitConstruct',
+    "CognitoConstruct",
+    "DatabaseConstruct",
+    "AuthApiConstruct",
+    "AdminInitConstruct",
 ]

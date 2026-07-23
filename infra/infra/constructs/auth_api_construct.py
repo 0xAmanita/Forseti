@@ -18,7 +18,7 @@ from constructs import Construct
 class AuthApiConstruct(Construct):
     """
     API Gateway and Lambda for authentication and user management.
-    
+
     Features:
     - HonoJS Lambda function (Node.js 20.x)
     - Cognito authorizer for protected routes
@@ -26,7 +26,7 @@ class AuthApiConstruct(Construct):
     - Protected routes (logout, user management)
     - IAM permissions for Cognito and DynamoDB
     """
-    
+
     def __init__(
         self,
         scope: Construct,
@@ -35,21 +35,23 @@ class AuthApiConstruct(Construct):
         user_pool_client,
         users_table,
         audit_log_table,
-        **kwargs
+        **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-        
+
         # Auth Lambda Log Group
         auth_lambda_log_group = logs.LogGroup(
-            self, "AuthLambdaLogGroup",
+            self,
+            "AuthLambdaLogGroup",
             log_group_name="/aws/lambda/ph-tax-auth-service",
             retention=logs.RetentionDays.ONE_MONTH,
-            removal_policy=RemovalPolicy.DESTROY
+            removal_policy=RemovalPolicy.DESTROY,
         )
-        
+
         # Auth Lambda (HonoJS)
         self.auth_lambda = _lambda.Function(
-            self, "AuthLambda",
+            self,
+            "AuthLambda",
             function_name="ph-tax-auth-service",
             runtime=_lambda.Runtime.NODEJS_20_X,
             code=_lambda.Code.from_asset("../backend/auth-service/dist"),
@@ -63,16 +65,16 @@ class AuthApiConstruct(Construct):
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
-                "NODE_ENV": "production"
+                "NODE_ENV": "production",
             },
             log_group=auth_lambda_log_group,
-            tracing=_lambda.Tracing.ACTIVE  # Enable X-Ray tracing
+            tracing=_lambda.Tracing.ACTIVE,  # Enable X-Ray tracing
         )
-        
+
         # Grant DynamoDB permissions
         users_table.grant_read_write_data(self.auth_lambda)
         audit_log_table.grant_write_data(self.auth_lambda)
-        
+
         # Grant Cognito permissions
         self.auth_lambda.add_to_role_policy(
             iam.PolicyStatement(
@@ -93,36 +95,35 @@ class AuthApiConstruct(Construct):
                     "cognito-idp:AdminResetUserPassword",
                     "cognito-idp:AdminListGroupsForUser",
                     "cognito-idp:ListUsers",
-                    "cognito-idp:GlobalSignOut"
+                    "cognito-idp:GlobalSignOut",
                 ],
-                resources=[user_pool.user_pool_arn]
+                resources=[user_pool.user_pool_arn],
             )
         )
-        
+
         # Grant SES permissions for sending emails
         self.auth_lambda.add_to_role_policy(
             iam.PolicyStatement(
                 effect=iam.Effect.ALLOW,
-                actions=[
-                    "ses:SendEmail",
-                    "ses:SendRawEmail"
-                ],
-                resources=["*"]  # SES doesn't support resource-level permissions
+                actions=["ses:SendEmail", "ses:SendRawEmail"],
+                resources=["*"],  # SES doesn't support resource-level permissions
             )
         )
-        
+
         # Cognito Authorizer
         authorizer = apigateway.CognitoUserPoolsAuthorizer(
-            self, "CognitoAuthorizer",
+            self,
+            "CognitoAuthorizer",
             cognito_user_pools=[user_pool],
             identity_source="method.request.header.Authorization",
             results_cache_ttl=Duration.minutes(5),
-            authorizer_name="ph-tax-cognito-authorizer"
+            authorizer_name="ph-tax-cognito-authorizer",
         )
-        
+
         # API Gateway
         self.api = apigateway.RestApi(
-            self, "AuthApi",
+            self,
+            "AuthApi",
             rest_api_name="ph-tax-auth-api",
             description="Authentication and User Management API for PH Tax App",
             default_cors_preflight_options=apigateway.CorsOptions(
@@ -132,62 +133,44 @@ class AuthApiConstruct(Construct):
                     "Content-Type",
                     "Authorization",
                     "X-Requested-With",
-                    "X-Api-Key"
+                    "X-Api-Key",
                 ],
-                allow_credentials=True
+                allow_credentials=True,
             ),
             deploy_options=apigateway.StageOptions(
                 stage_name="prod",
                 throttling_rate_limit=100,
                 throttling_burst_limit=200,
-                metrics_enabled=True
+                metrics_enabled=True,
             ),
         )
-        
+
         # Lambda integration
         integration = apigateway.LambdaIntegration(
-            self.auth_lambda,
-            proxy=True,
-            allow_test_invoke=True
+            self.auth_lambda, proxy=True, allow_test_invoke=True
         )
-        
+
         # Health check (public)
-        self.api.root.add_resource("health").add_method(
-            "GET",
-            integration
-        )
-        
+        self.api.root.add_resource("health").add_method("GET", integration)
+
         # Auth routes
         auth_resource = self.api.root.add_resource("auth")
-        
+
         # Public auth routes (no authorization required)
-        auth_resource.add_resource("login").add_method(
-            "POST",
-            integration
-        )
-        
-        auth_resource.add_resource("refresh").add_method(
-            "POST",
-            integration
-        )
-        
-        auth_resource.add_resource("accept-invitation").add_method(
-            "POST",
-            integration
-        )
+        auth_resource.add_resource("login").add_method("POST", integration)
+
+        auth_resource.add_resource("refresh").add_method("POST", integration)
+
+        auth_resource.add_resource("accept-invitation").add_method("POST", integration)
 
         # MFA challenge routes (public - the user isn't fully authenticated
         # yet, they're completing a Cognito auth challenge with a session token)
         mfa_resource = auth_resource.add_resource("mfa")
 
-        mfa_resource.add_resource("verify").add_method(
-            "POST",
-            integration
-        )
+        mfa_resource.add_resource("verify").add_method("POST", integration)
 
         mfa_resource.add_resource("setup").add_resource("verify").add_method(
-            "POST",
-            integration
+            "POST", integration
         )
 
         # Protected auth routes (require Cognito token)
@@ -196,55 +179,55 @@ class AuthApiConstruct(Construct):
             integration,
             authorizer=authorizer,
         )
-        
+
         # User management routes (protected)
         users_resource = self.api.root.add_resource("users")
-        
+
         # GET /users - List users (Admin, Accountant)
         users_resource.add_method(
             "GET",
             integration,
             authorizer=authorizer,
         )
-        
+
         # POST /users - Create user (Admin only)
         users_resource.add_method(
             "POST",
             integration,
             authorizer=authorizer,
         )
-        
+
         # User-specific routes
         user_id_resource = users_resource.add_resource("{userId}")
-        
+
         # GET /users/{userId} - Get user details
         user_id_resource.add_method(
             "GET",
             integration,
             authorizer=authorizer,
         )
-        
+
         # PATCH /users/{userId} - Update user (Admin only)
         user_id_resource.add_method(
             "PATCH",
             integration,
             authorizer=authorizer,
         )
-        
+
         # POST /users/{userId}/deactivate - Deactivate user (Admin only)
         user_id_resource.add_resource("deactivate").add_method(
             "POST",
             integration,
             authorizer=authorizer,
         )
-        
+
         # POST /users/{userId}/reactivate - Reactivate user (Admin only)
         user_id_resource.add_resource("reactivate").add_method(
             "POST",
             integration,
             authorizer=authorizer,
         )
-        
+
         # POST /users/{userId}/reset-password - Reset password (Admin only)
         user_id_resource.add_resource("reset-password").add_method(
             "POST",

@@ -37,7 +37,7 @@ class AdminInitConstruct(Construct):
         user_pool,
         users_table,
         admin_email: str = "admin@company.com",
-        **kwargs
+        **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
@@ -47,7 +47,8 @@ class AdminInitConstruct(Construct):
         # password value itself (CDK/CloudFormation never sees the plaintext),
         # matching the Cognito password policy (12+ chars, mixed case, digit, symbol).
         self.admin_secret = secretsmanager.Secret(
-            self, "AdminCredentialsSecret",
+            self,
+            "AdminCredentialsSecret",
             description="Initial admin user credentials for PH Tax App (change password after first login)",
             generate_secret_string=secretsmanager.SecretStringGenerator(
                 secret_string_template=json.dumps({"username": admin_email}),
@@ -61,15 +62,17 @@ class AdminInitConstruct(Construct):
 
         # Admin Init Lambda Log Group
         admin_init_log_group = logs.LogGroup(
-            self, "AdminInitLogGroup",
+            self,
+            "AdminInitLogGroup",
             log_group_name="/aws/lambda/ph-tax-admin-init",
             retention=logs.RetentionDays.ONE_WEEK,
-            removal_policy=RemovalPolicy.DESTROY
+            removal_policy=RemovalPolicy.DESTROY,
         )
 
         # Lambda function to handle custom resource
         admin_init_lambda = _lambda.Function(
-            self, "AdminInitLambda",
+            self,
+            "AdminInitLambda",
             function_name="ph-tax-admin-init",
             runtime=_lambda.Runtime.PYTHON_3_11,
             code=_lambda.Code.from_inline("""
@@ -225,7 +228,7 @@ def handler(event, context):
 """),
             handler="index.handler",
             timeout=Duration.seconds(60),
-            log_group=admin_init_log_group
+            log_group=admin_init_log_group,
         )
 
         # Grant Cognito permissions
@@ -236,9 +239,9 @@ def handler(event, context):
                     "cognito-idp:AdminCreateUser",
                     "cognito-idp:AdminSetUserPassword",
                     "cognito-idp:AdminAddUserToGroup",
-                    "cognito-idp:AdminGetUser"
+                    "cognito-idp:AdminGetUser",
                 ],
-                resources=[user_pool.user_pool_arn]
+                resources=[user_pool.user_pool_arn],
             )
         )
 
@@ -250,29 +253,32 @@ def handler(event, context):
 
         # Custom resource provider log group
         provider_log_group = logs.LogGroup(
-            self, "AdminInitProviderLogGroup",
+            self,
+            "AdminInitProviderLogGroup",
             log_group_name="/aws/lambda/ph-tax-admin-init-provider",
             retention=logs.RetentionDays.ONE_WEEK,
-            removal_policy=RemovalPolicy.DESTROY
+            removal_policy=RemovalPolicy.DESTROY,
         )
 
         # Custom resource provider
         provider = cr.Provider(
-            self, "AdminInitProvider",
+            self,
+            "AdminInitProvider",
             on_event_handler=admin_init_lambda,
-            log_group=provider_log_group
+            log_group=provider_log_group,
         )
-        
+
         # Custom resource
         self.custom_resource = CustomResource(
-            self, "AdminInitResource",
+            self,
+            "AdminInitResource",
             service_token=provider.service_token,
             properties={
                 "UserPoolId": user_pool.user_pool_id,
                 "AdminEmail": self.admin_email,
                 "SecretArn": self.admin_secret.secret_arn,
-                "UsersTableName": users_table.table_name
-            }
+                "UsersTableName": users_table.table_name,
+            },
         )
 
         # Make custom resource depend on user pool, the generated secret, and the users table
