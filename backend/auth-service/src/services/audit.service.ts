@@ -3,42 +3,42 @@
  * Immutable event logging to DynamoDB
  */
 
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
-import { v4 as uuidv4 } from 'uuid';
-import { config } from '../utils/config';
-import { logger } from '../utils/logger';
-import { getCurrentTimestamp } from '../utils/validators';
-import { AuditLogEntry, AuditEventType } from '../types';
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
+import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb"
+import { v4 as uuidv4 } from "uuid"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
+import { getCurrentTimestamp } from "../utils/validators"
+import { AuditLogEntry, AuditEventType } from "../types"
 
-const client = new DynamoDBClient({ region: config.get('REGION') });
-const docClient = DynamoDBDocumentClient.from(client);
+const client = new DynamoDBClient({ region: config.get("REGION") })
+const docClient = DynamoDBDocumentClient.from(client)
 
-const AUDIT_LOG_TABLE = config.get('AUDIT_LOG_TABLE');
+const AUDIT_LOG_TABLE = config.get("AUDIT_LOG_TABLE")
 
 export class AuditService {
   /**
    * Log an audit event
    */
   static async log(entry: Partial<AuditLogEntry>): Promise<void> {
-    const now = new Date();
-    const timestamp = getCurrentTimestamp();
+    const now = new Date()
+    const timestamp = getCurrentTimestamp()
 
     const logEntry: AuditLogEntry = {
       eventId: uuidv4(),
       timestamp,
       success: true,
       ...entry,
-      entityId: entry.entityId || 'system',
-      eventType: entry.eventType || 'API_CALL',
-      actorId: entry.actorId || 'system',
-      actorEmail: entry.actorEmail || 'system',
-      action: entry.action || 'unknown',
-      resource: entry.resource || 'unknown',
-    };
+      entityId: entry.entityId || "system",
+      eventType: entry.eventType || "API_CALL",
+      actorId: entry.actorId || "system",
+      actorEmail: entry.actorEmail || "system",
+      action: entry.action || "unknown",
+      resource: entry.resource || "unknown",
+    }
 
     // Calculate TTL (10 years from now)
-    const ttl = Math.floor(now.getTime() / 1000) + 10 * 365 * 24 * 60 * 60;
+    const ttl = Math.floor(now.getTime() / 1000) + 10 * 365 * 24 * 60 * 60
 
     try {
       const command = new PutCommand({
@@ -47,14 +47,19 @@ export class AuditService {
           ...logEntry,
           ttl,
         },
-      });
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.debug('Audit log created', { eventType: logEntry.eventType, eventId: logEntry.eventId });
+      logger.debug("Audit log created", {
+        eventType: logEntry.eventType,
+        eventId: logEntry.eventId,
+      })
     } catch (error: any) {
       // Never fail request due to audit logging
-      logger.error('Failed to create audit log', error, { eventType: entry.eventType });
+      logger.error("Failed to create audit log", error, {
+        eventType: entry.eventType,
+      })
     }
   }
 
@@ -74,10 +79,10 @@ export class AuditService {
       actorId: userId,
       actorEmail: email,
       action: eventType,
-      resource: 'Authentication',
+      resource: "Authentication",
       success,
       metadata,
-    });
+    })
   }
 
   /**
@@ -89,17 +94,17 @@ export class AuditService {
     ipAddress?: string,
     userAgent?: string
   ): Promise<void> {
-    await this.logAuthEvent('USER_SIGN_IN', userId, email, true, {
+    await this.logAuthEvent("USER_SIGN_IN", userId, email, true, {
       ipAddress,
       userAgent,
-    });
+    })
   }
 
   /**
    * Log user sign-out
    */
   static async logSignOut(userId: string, email: string): Promise<void> {
-    await this.logAuthEvent('USER_SIGN_OUT', userId, email, true);
+    await this.logAuthEvent("USER_SIGN_OUT", userId, email, true)
   }
 
   /**
@@ -112,15 +117,15 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: email,
-      eventType: 'USER_SIGN_IN',
-      actorId: 'anonymous',
+      eventType: "USER_SIGN_IN",
+      actorId: "anonymous",
       actorEmail: email,
-      action: 'SIGN_IN_FAILED',
-      resource: 'Authentication',
+      action: "SIGN_IN_FAILED",
+      resource: "Authentication",
       success: false,
       errorMessage: reason,
       metadata: { ipAddress },
-    });
+    })
   }
 
   /**
@@ -135,17 +140,17 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'USER_CREATED',
+      eventType: "USER_CREATED",
       actorId: createdBy,
       actorEmail: createdByEmail,
-      action: 'CREATE_USER',
-      resource: 'User',
+      action: "CREATE_USER",
+      resource: "User",
       afterState: {
         userId,
         email,
         role,
       },
-    });
+    })
   }
 
   /**
@@ -161,15 +166,15 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'USER_UPDATED',
+      eventType: "USER_UPDATED",
       actorId,
       actorEmail,
       actorRole,
-      action: 'UPDATE_USER',
-      resource: 'User',
+      action: "UPDATE_USER",
+      resource: "User",
       beforeState,
       afterState,
-    });
+    })
   }
 
   /**
@@ -184,13 +189,13 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'USER_DEACTIVATED',
+      eventType: "USER_DEACTIVATED",
       actorId,
       actorEmail,
-      action: 'DEACTIVATE_USER',
-      resource: 'User',
+      action: "DEACTIVATE_USER",
+      resource: "User",
       metadata: { reason, targetEmail: email },
-    });
+    })
   }
 
   /**
@@ -204,13 +209,13 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'USER_REACTIVATED',
+      eventType: "USER_REACTIVATED",
       actorId,
       actorEmail,
-      action: 'REACTIVATE_USER',
-      resource: 'User',
+      action: "REACTIVATE_USER",
+      resource: "User",
       metadata: { targetEmail: email },
-    });
+    })
   }
 
   /**
@@ -224,20 +229,20 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'USER_PASSWORD_RESET',
+      eventType: "USER_PASSWORD_RESET",
       actorId,
       actorEmail,
-      action: 'RESET_PASSWORD',
-      resource: 'User',
+      action: "RESET_PASSWORD",
+      resource: "User",
       metadata: { targetEmail: email },
-    });
+    })
   }
 
   /**
    * Log MFA enrollment
    */
   static async logMfaEnabled(userId: string, email: string): Promise<void> {
-    await this.logAuthEvent('USER_MFA_ENABLED', userId, email, true);
+    await this.logAuthEvent("USER_MFA_ENABLED", userId, email, true)
   }
 
   /**
@@ -252,15 +257,15 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'PERMISSION_DENIED',
+      eventType: "PERMISSION_DENIED",
       actorId: userId,
       actorEmail: email,
       actorRole: role,
       action: attemptedAction,
       resource,
       success: false,
-      errorMessage: 'Insufficient permissions',
-    });
+      errorMessage: "Insufficient permissions",
+    })
   }
 
   /**
@@ -276,15 +281,15 @@ export class AuditService {
   ): Promise<void> {
     await this.log({
       entityId: userId,
-      eventType: 'ROLE_CHANGED',
+      eventType: "ROLE_CHANGED",
       actorId,
       actorEmail,
-      action: 'CHANGE_ROLE',
-      resource: 'User',
+      action: "CHANGE_ROLE",
+      resource: "User",
       beforeState: { role: oldRole },
       afterState: { role: newRole },
       metadata: { targetEmail: email },
-    });
+    })
   }
 
   /**
@@ -300,17 +305,17 @@ export class AuditService {
     ipAddress?: string
   ): Promise<void> {
     // Only log state-changing operations
-    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-      return;
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      return
     }
 
     await this.log({
-      entityId: userId || 'anonymous',
-      eventType: 'API_CALL',
-      actorId: userId || 'anonymous',
-      actorEmail: email || 'anonymous',
+      entityId: userId || "anonymous",
+      eventType: "API_CALL",
+      actorId: userId || "anonymous",
+      actorEmail: email || "anonymous",
       action: `${method} ${path}`,
-      resource: 'API',
+      resource: "API",
       success: statusCode < 400,
       metadata: {
         method,
@@ -319,6 +324,6 @@ export class AuditService {
         durationMs,
         ipAddress,
       },
-    });
+    })
   }
 }

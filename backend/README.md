@@ -1,0 +1,1 @@
+### Add services later at package.json per added service in the backend dir it will automatically run npm run build and npm run format for build and format checks. Added linting for code quality but ommited checking for any types.

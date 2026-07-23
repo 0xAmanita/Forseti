@@ -110,9 +110,11 @@ Optional:
 ### Protected Endpoints
 
 **Authentication:**
+
 - `POST /auth/logout` - Sign out (requires auth)
 
 **User Management (Admin only):**
+
 - `GET /users` - List users (Admin, Accountant)
 - `POST /users` - Create user (Admin)
 - `GET /users/:userId` - Get user details (Admin, Accountant)
@@ -154,11 +156,13 @@ npm test
 ## RBAC Permissions
 
 ### Admin
+
 - Full access to all resources
 - User management
 - System configuration
 
 ### Accountant
+
 - View all data
 - Create/edit invoices and purchases
 - Prepare returns and lock periods
@@ -166,17 +170,20 @@ npm test
 - Cannot manage users
 
 ### Encoder
+
 - Create/edit invoices and purchases
 - View reports
 - Cannot delete or lock periods
 
 ### ReadOnly
+
 - View-only access to all data
 - Cannot modify anything
 
 ## Troubleshooting
 
 ### Build fails
+
 ```bash
 # Clean and rebuild
 rm -rf node_modules dist
@@ -185,11 +192,13 @@ npm run build
 ```
 
 ### Type errors
+
 ```bash
 npm run type-check
 ```
 
 ### Lambda errors
+
 Check CloudWatch Logs for the Lambda function.
 
 ## License

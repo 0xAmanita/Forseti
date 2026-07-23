@@ -3,7 +3,7 @@
  * DynamoDB operations for user profiles
  */
 
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import {
   DynamoDBDocumentClient,
   PutCommand,
@@ -11,24 +11,24 @@ import {
   UpdateCommand,
   QueryCommand,
   ScanCommand,
-} from '@aws-sdk/lib-dynamodb';
-import { v4 as uuidv4 } from 'uuid';
-import { config } from '../utils/config';
-import { logger } from '../utils/logger';
-import { getCurrentTimestamp } from '../utils/validators';
-import { getPermissionsForRole } from '../utils/permissions';
+} from "@aws-sdk/lib-dynamodb"
+import { v4 as uuidv4 } from "uuid"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
+import { getCurrentTimestamp } from "../utils/validators"
+import { getPermissionsForRole } from "../utils/permissions"
 import {
   User,
   UserRole,
   UserStatus,
   CreateUserRequest,
   UpdateUserRequest,
-} from '../types';
+} from "../types"
 
-const client = new DynamoDBClient({ region: config.get('REGION') });
-const docClient = DynamoDBDocumentClient.from(client);
+const client = new DynamoDBClient({ region: config.get("REGION") })
+const docClient = DynamoDBDocumentClient.from(client)
 
-const USERS_TABLE = config.get('USERS_TABLE');
+const USERS_TABLE = config.get("USERS_TABLE")
 
 export class UserService {
   /**
@@ -39,8 +39,8 @@ export class UserService {
     cognitoUsername: string,
     createdBy: string
   ): Promise<User> {
-    const now = getCurrentTimestamp();
-    const userId = uuidv4();
+    const now = getCurrentTimestamp()
+    const userId = uuidv4()
 
     const user: User = {
       userId,
@@ -51,29 +51,34 @@ export class UserService {
       role: data.role,
       department: data.department,
       employeeId: data.employeeId,
-      status: 'FORCE_CHANGE_PASSWORD',
+      status: "FORCE_CHANGE_PASSWORD",
       mfaEnabled: false,
       permissions: getPermissionsForRole(data.role),
       createdAt: now,
       createdBy,
       invitationSentAt: now,
-    };
+    }
 
     try {
       const command = new PutCommand({
         TableName: USERS_TABLE,
         Item: user,
-        ConditionExpression: 'attribute_not_exists(userId)',
-      });
+        ConditionExpression: "attribute_not_exists(userId)",
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.info('User profile created in DynamoDB', { userId, email: data.email });
+      logger.info("User profile created in DynamoDB", {
+        userId,
+        email: data.email,
+      })
 
-      return user;
+      return user
     } catch (error: any) {
-      logger.error('Failed to create user profile', error, { email: data.email });
-      throw error;
+      logger.error("Failed to create user profile", error, {
+        email: data.email,
+      })
+      throw error
     }
   }
 
@@ -85,14 +90,14 @@ export class UserService {
       const command = new GetCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-      });
+      })
 
-      const response = await docClient.send(command);
+      const response = await docClient.send(command)
 
-      return (response.Item as User) || null;
+      return (response.Item as User) || null
     } catch (error: any) {
-      logger.error('Failed to get user by ID', error, { userId });
-      throw error;
+      logger.error("Failed to get user by ID", error, { userId })
+      throw error
     }
   }
 
@@ -103,20 +108,20 @@ export class UserService {
     try {
       const command = new QueryCommand({
         TableName: USERS_TABLE,
-        IndexName: 'EmailIndex',
-        KeyConditionExpression: 'email = :email',
+        IndexName: "EmailIndex",
+        KeyConditionExpression: "email = :email",
         ExpressionAttributeValues: {
-          ':email': email,
+          ":email": email,
         },
         Limit: 1,
-      });
+      })
 
-      const response = await docClient.send(command);
+      const response = await docClient.send(command)
 
-      return (response.Items?.[0] as User) || null;
+      return (response.Items?.[0] as User) || null
     } catch (error: any) {
-      logger.error('Failed to get user by email', error, { email });
-      throw error;
+      logger.error("Failed to get user by email", error, { email })
+      throw error
     }
   }
 
@@ -128,68 +133,70 @@ export class UserService {
     data: UpdateUserRequest,
     updatedBy: string
   ): Promise<User> {
-    const now = getCurrentTimestamp();
+    const now = getCurrentTimestamp()
 
     try {
       // Build update expression dynamically
-      const updateExpressions: string[] = [];
-      const expressionAttributeNames: Record<string, string> = {};
-      const expressionAttributeValues: Record<string, any> = {};
+      const updateExpressions: string[] = []
+      const expressionAttributeNames: Record<string, string> = {}
+      const expressionAttributeValues: Record<string, any> = {}
 
       if (data.firstName !== undefined) {
-        updateExpressions.push('#firstName = :firstName');
-        expressionAttributeNames['#firstName'] = 'firstName';
-        expressionAttributeValues[':firstName'] = data.firstName;
+        updateExpressions.push("#firstName = :firstName")
+        expressionAttributeNames["#firstName"] = "firstName"
+        expressionAttributeValues[":firstName"] = data.firstName
       }
 
       if (data.lastName !== undefined) {
-        updateExpressions.push('#lastName = :lastName');
-        expressionAttributeNames['#lastName'] = 'lastName';
-        expressionAttributeValues[':lastName'] = data.lastName;
+        updateExpressions.push("#lastName = :lastName")
+        expressionAttributeNames["#lastName"] = "lastName"
+        expressionAttributeValues[":lastName"] = data.lastName
       }
 
       if (data.role !== undefined) {
-        updateExpressions.push('#role = :role');
-        expressionAttributeNames['#role'] = 'role';
-        expressionAttributeValues[':role'] = data.role;
+        updateExpressions.push("#role = :role")
+        expressionAttributeNames["#role"] = "role"
+        expressionAttributeValues[":role"] = data.role
 
         // Update permissions when role changes
-        updateExpressions.push('#permissions = :permissions');
-        expressionAttributeNames['#permissions'] = 'permissions';
-        expressionAttributeValues[':permissions'] = getPermissionsForRole(data.role);
+        updateExpressions.push("#permissions = :permissions")
+        expressionAttributeNames["#permissions"] = "permissions"
+        expressionAttributeValues[":permissions"] = getPermissionsForRole(
+          data.role
+        )
       }
 
       if (data.department !== undefined) {
-        updateExpressions.push('#department = :department');
-        expressionAttributeNames['#department'] = 'department';
-        expressionAttributeValues[':department'] = data.department;
+        updateExpressions.push("#department = :department")
+        expressionAttributeNames["#department"] = "department"
+        expressionAttributeValues[":department"] = data.department
       }
 
       // Always update metadata
-      updateExpressions.push('#updatedAt = :updatedAt');
-      updateExpressions.push('#updatedBy = :updatedBy');
-      expressionAttributeNames['#updatedAt'] = 'updatedAt';
-      expressionAttributeNames['#updatedBy'] = 'updatedBy';
-      expressionAttributeValues[':updatedAt'] = now;
-      expressionAttributeValues[':updatedBy'] = updatedBy;
+      updateExpressions.push("#updatedAt = :updatedAt")
+      updateExpressions.push("#updatedBy = :updatedBy")
+      expressionAttributeNames["#updatedAt"] = "updatedAt"
+      expressionAttributeNames["#updatedBy"] = "updatedBy"
+      expressionAttributeValues[":updatedAt"] = now
+      expressionAttributeValues[":updatedBy"] = updatedBy
 
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-        UpdateExpression: `SET ${updateExpressions.join(', ')}`,
+        UpdateExpression: `SET ${updateExpressions.join(", ")}`,
         ExpressionAttributeNames: expressionAttributeNames,
         ExpressionAttributeValues: expressionAttributeValues,
-        ReturnValues: 'ALL_NEW',
-      });
+        ReturnValues: "ALL_NEW",
+      })
 
-      const response = await docClient.send(command);
+      const response = await docClient.send(command)
 
-      logger.info('User profile updated', { userId, updatedBy });
+      logger.info("User profile updated", { userId, updatedBy })
 
-      return response.Attributes as User;
+      return response.Attributes as User
     } catch (error: any) {
-      logger.error('Failed to update user profile', error, { userId });
-      throw error;
+      logger.error("Failed to update user profile", error, { userId })
+      throw error
     }
   }
 
@@ -201,31 +208,32 @@ export class UserService {
     status: UserStatus,
     updatedBy: string
   ): Promise<void> {
-    const now = getCurrentTimestamp();
+    const now = getCurrentTimestamp()
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-        UpdateExpression: 'SET #status = :status, #updatedAt = :updatedAt, #updatedBy = :updatedBy',
+        UpdateExpression:
+          "SET #status = :status, #updatedAt = :updatedAt, #updatedBy = :updatedBy",
         ExpressionAttributeNames: {
-          '#status': 'status',
-          '#updatedAt': 'updatedAt',
-          '#updatedBy': 'updatedBy',
+          "#status": "status",
+          "#updatedAt": "updatedAt",
+          "#updatedBy": "updatedBy",
         },
         ExpressionAttributeValues: {
-          ':status': status,
-          ':updatedAt': now,
-          ':updatedBy': updatedBy,
+          ":status": status,
+          ":updatedAt": now,
+          ":updatedBy": updatedBy,
         },
-      });
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.info('User status updated', { userId, status });
+      logger.info("User status updated", { userId, status })
     } catch (error: any) {
-      logger.error('Failed to update user status', error, { userId, status });
-      throw error;
+      logger.error("Failed to update user status", error, { userId, status })
+      throw error
     }
   }
 
@@ -233,26 +241,26 @@ export class UserService {
    * Update last sign-in timestamp
    */
   static async updateLastSignIn(userId: string): Promise<void> {
-    const now = getCurrentTimestamp();
+    const now = getCurrentTimestamp()
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-        UpdateExpression: 'SET #lastSignIn = :lastSignIn',
+        UpdateExpression: "SET #lastSignIn = :lastSignIn",
         ExpressionAttributeNames: {
-          '#lastSignIn': 'lastSignIn',
+          "#lastSignIn": "lastSignIn",
         },
         ExpressionAttributeValues: {
-          ':lastSignIn': now,
+          ":lastSignIn": now,
         },
-      });
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.debug('User last sign-in updated', { userId });
+      logger.debug("User last sign-in updated", { userId })
     } catch (error: any) {
-      logger.error('Failed to update last sign-in', error, { userId });
+      logger.error("Failed to update last sign-in", error, { userId })
       // Don't throw, this is not critical
     }
   }
@@ -260,26 +268,29 @@ export class UserService {
   /**
    * Update MFA enrollment status
    */
-  static async setMfaEnabled(userId: string, mfaEnabled: boolean): Promise<void> {
+  static async setMfaEnabled(
+    userId: string,
+    mfaEnabled: boolean
+  ): Promise<void> {
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-        UpdateExpression: 'SET #mfaEnabled = :mfaEnabled',
+        UpdateExpression: "SET #mfaEnabled = :mfaEnabled",
         ExpressionAttributeNames: {
-          '#mfaEnabled': 'mfaEnabled',
+          "#mfaEnabled": "mfaEnabled",
         },
         ExpressionAttributeValues: {
-          ':mfaEnabled': mfaEnabled,
+          ":mfaEnabled": mfaEnabled,
         },
-      });
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.info('User MFA status updated', { userId, mfaEnabled });
+      logger.info("User MFA status updated", { userId, mfaEnabled })
     } catch (error: any) {
-      logger.error('Failed to update MFA status', error, { userId });
-      throw error;
+      logger.error("Failed to update MFA status", error, { userId })
+      throw error
     }
   }
 
@@ -287,30 +298,30 @@ export class UserService {
    * Mark invitation as accepted
    */
   static async markInvitationAccepted(userId: string): Promise<void> {
-    const now = getCurrentTimestamp();
+    const now = getCurrentTimestamp()
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
         UpdateExpression:
-          'SET #invitationAcceptedAt = :invitationAcceptedAt, #status = :status',
+          "SET #invitationAcceptedAt = :invitationAcceptedAt, #status = :status",
         ExpressionAttributeNames: {
-          '#invitationAcceptedAt': 'invitationAcceptedAt',
-          '#status': 'status',
+          "#invitationAcceptedAt": "invitationAcceptedAt",
+          "#status": "status",
         },
         ExpressionAttributeValues: {
-          ':invitationAcceptedAt': now,
-          ':status': 'CONFIRMED',
+          ":invitationAcceptedAt": now,
+          ":status": "CONFIRMED",
         },
-      });
+      })
 
-      await docClient.send(command);
+      await docClient.send(command)
 
-      logger.info('Invitation marked as accepted', { userId });
+      logger.info("Invitation marked as accepted", { userId })
     } catch (error: any) {
-      logger.error('Failed to mark invitation as accepted', error, { userId });
-      throw error;
+      logger.error("Failed to mark invitation as accepted", error, { userId })
+      throw error
     }
   }
 
@@ -318,55 +329,55 @@ export class UserService {
    * List users with filters
    */
   static async listUsers(filters?: {
-    role?: UserRole;
-    status?: UserStatus;
-    limit?: number;
+    role?: UserRole
+    status?: UserStatus
+    limit?: number
   }): Promise<User[]> {
     try {
-      let command;
+      let command
 
       if (filters?.role) {
         // Query by role using GSI
         command = new QueryCommand({
           TableName: USERS_TABLE,
-          IndexName: 'RoleIndex',
-          KeyConditionExpression: '#role = :role',
+          IndexName: "RoleIndex",
+          KeyConditionExpression: "#role = :role",
           ExpressionAttributeNames: {
-            '#role': 'role',
+            "#role": "role",
           },
           ExpressionAttributeValues: {
-            ':role': filters.role,
+            ":role": filters.role,
           },
           Limit: filters.limit || 100,
-        });
+        })
       } else if (filters?.status) {
         // Query by status using GSI
         command = new QueryCommand({
           TableName: USERS_TABLE,
-          IndexName: 'StatusIndex',
-          KeyConditionExpression: '#status = :status',
+          IndexName: "StatusIndex",
+          KeyConditionExpression: "#status = :status",
           ExpressionAttributeNames: {
-            '#status': 'status',
+            "#status": "status",
           },
           ExpressionAttributeValues: {
-            ':status': filters.status,
+            ":status": filters.status,
           },
           Limit: filters.limit || 100,
-        });
+        })
       } else {
         // Scan all users
         command = new ScanCommand({
           TableName: USERS_TABLE,
           Limit: filters?.limit || 100,
-        });
+        })
       }
 
-      const response = await docClient.send(command);
+      const response = await docClient.send(command)
 
-      return (response.Items as User[]) || [];
+      return (response.Items as User[]) || []
     } catch (error: any) {
-      logger.error('Failed to list users', error);
-      throw error;
+      logger.error("Failed to list users", error)
+      throw error
     }
   }
 
@@ -375,11 +386,11 @@ export class UserService {
    */
   static async countUsersByRole(role: UserRole): Promise<number> {
     try {
-      const users = await this.listUsers({ role });
-      return users.length;
+      const users = await this.listUsers({ role })
+      return users.length
     } catch (error: any) {
-      logger.error('Failed to count users by role', error, { role });
-      return 0;
+      logger.error("Failed to count users by role", error, { role })
+      return 0
     }
   }
 
@@ -387,7 +398,7 @@ export class UserService {
    * Check if email exists
    */
   static async emailExists(email: string): Promise<boolean> {
-    const user = await this.getUserByEmail(email);
-    return user !== null;
+    const user = await this.getUserByEmail(email)
+    return user !== null
   }
 }
