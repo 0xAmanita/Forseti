@@ -30,19 +30,28 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Build TypeScript services
+        run: npm run build
+
+      - name: Install Python dependencies
         run: |
           python -m venv .venv
           source .venv/bin/activate
           pip install -r requirements.txt -r requirements-dev.txt
           
-      - name: Lint
+      - name: Python Lint
         run: |
           source .venv/bin/activate
           ruff format --check .
           ruff check .
 
-      - name: Unit tests
+      - name: Python Unit tests
         run: |
           source .venv/bin/activate
           pytest -v

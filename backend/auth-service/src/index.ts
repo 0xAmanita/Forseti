@@ -3,16 +3,16 @@
  * Exports Hono app as AWS Lambda handler
  */
 
-import { handle } from 'hono/aws-lambda';
-import app from './app';
-import { logger } from './utils/logger';
+import { handle } from "hono/aws-lambda"
+import app from "./app"
+import { logger } from "./utils/logger"
 
 // Log startup
-logger.info('Auth service Lambda initialized', {
+logger.info("Auth service Lambda initialized", {
   nodeVersion: process.version,
   env: process.env.NODE_ENV,
   region: process.env.REGION,
-});
+})
 
 // Export Lambda handler
-export const handler = handle(app);
+export const handler = handle(app)

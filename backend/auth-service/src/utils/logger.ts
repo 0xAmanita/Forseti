@@ -3,16 +3,16 @@
  * Structured logging for Lambda
  */
 
-import { config } from './config';
+import { config } from "./config"
 
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+type LogLevel = "debug" | "info" | "warn" | "error"
 
 interface LogContext {
-  [key: string]: any;
+  [key: string]: any
 }
 
 class Logger {
-  private isDevelopment = config.isDevelopment();
+  private isDevelopment = config.isDevelopment()
 
   private log(level: LogLevel, message: string, context?: LogContext): void {
     const logEntry = {
@@ -20,42 +20,42 @@ class Logger {
       level: level.toUpperCase(),
       message,
       ...context,
-    };
+    }
 
     if (this.isDevelopment) {
       // Pretty print in development
-      console[level === 'error' ? 'error' : 'log'](
+      console[level === "error" ? "error" : "log"](
         `[${logEntry.level}] ${logEntry.message}`,
-        context ? context : ''
-      );
+        context ? context : ""
+      )
     } else {
       // JSON format in production for CloudWatch
-      console.log(JSON.stringify(logEntry));
+      console.log(JSON.stringify(logEntry))
     }
   }
 
   debug(message: string, context?: LogContext): void {
     if (this.isDevelopment) {
-      this.log('debug', message, context);
+      this.log("debug", message, context)
     }
   }
 
   info(message: string, context?: LogContext): void {
-    this.log('info', message, context);
+    this.log("info", message, context)
   }
 
   warn(message: string, context?: LogContext): void {
-    this.log('warn', message, context);
+    this.log("warn", message, context)
   }
 
   error(message: string, error?: Error | any, context?: LogContext): void {
-    this.log('error', message, {
+    this.log("error", message, {
       ...context,
       error: error?.message,
       stack: error?.stack,
       ...error,
-    });
+    })
   }
 }
 
-export const logger = new Logger();
+export const logger = new Logger()

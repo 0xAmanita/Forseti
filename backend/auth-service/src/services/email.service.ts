@@ -3,14 +3,14 @@
  * AWS SES for sending emails
  */
 
-import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
-import { config } from '../utils/config';
-import { logger } from '../utils/logger';
+import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
 
-const client = new SESClient({ region: config.get('REGION') });
+const client = new SESClient({ region: config.get("REGION") })
 
-const FROM_EMAIL = process.env.SES_FROM_EMAIL || 'noreply@example.com';
-const APP_URL = process.env.APP_URL || 'https://app.example.com';
+const FROM_EMAIL = process.env.SES_FROM_EMAIL || "noreply@example.com"
+const APP_URL = process.env.APP_URL || "https://app.example.com"
 
 export class EmailService {
   /**
@@ -22,10 +22,10 @@ export class EmailService {
     role: string,
     invitationToken: string
   ): Promise<void> {
-    const invitationUrl = `${APP_URL}/accept-invite?token=${invitationToken}`;
+    const invitationUrl = `${APP_URL}/accept-invite?token=${invitationToken}`
 
-    const subject = 'Welcome to PH Tax App - Account Created';
-    
+    const subject = "Welcome to PH Tax App - Account Created"
+
     const htmlBody = `
       <!DOCTYPE html>
       <html>
@@ -95,7 +95,7 @@ export class EmailService {
         </div>
       </body>
       </html>
-    `;
+    `
 
     const textBody = `
 Welcome to PH Tax App, ${firstName}!
@@ -123,7 +123,7 @@ If you did not expect this email, please contact your administrator.
 ---
 PH Tax App
 Powered by AWS Cognito
-    `;
+    `
 
     try {
       const command = new SendEmailCommand({
@@ -134,26 +134,26 @@ Powered by AWS Cognito
         Message: {
           Subject: {
             Data: subject,
-            Charset: 'UTF-8',
+            Charset: "UTF-8",
           },
           Body: {
             Html: {
               Data: htmlBody,
-              Charset: 'UTF-8',
+              Charset: "UTF-8",
             },
             Text: {
               Data: textBody,
-              Charset: 'UTF-8',
+              Charset: "UTF-8",
             },
           },
         },
-      });
+      })
 
-      await client.send(command);
+      await client.send(command)
 
-      logger.info('Invitation email sent', { toEmail });
+      logger.info("Invitation email sent", { toEmail })
     } catch (error: any) {
-      logger.error('Failed to send invitation email', error, { toEmail });
+      logger.error("Failed to send invitation email", error, { toEmail })
       // Don't throw - email failure shouldn't block user creation
     }
   }
@@ -165,7 +165,7 @@ Powered by AWS Cognito
     toEmail: string,
     firstName: string
   ): Promise<void> {
-    const subject = 'PH Tax App - Password Reset';
+    const subject = "PH Tax App - Password Reset"
 
     const htmlBody = `
       <!DOCTYPE html>
@@ -202,7 +202,7 @@ Powered by AWS Cognito
         </div>
       </body>
       </html>
-    `;
+    `
 
     const textBody = `
 Password Reset
@@ -215,7 +215,7 @@ If you did not request this password reset, please contact your administrator im
 
 ---
 PH Tax App
-    `;
+    `
 
     try {
       const command = new SendEmailCommand({
@@ -226,26 +226,26 @@ PH Tax App
         Message: {
           Subject: {
             Data: subject,
-            Charset: 'UTF-8',
+            Charset: "UTF-8",
           },
           Body: {
             Html: {
               Data: htmlBody,
-              Charset: 'UTF-8',
+              Charset: "UTF-8",
             },
             Text: {
               Data: textBody,
-              Charset: 'UTF-8',
+              Charset: "UTF-8",
             },
           },
         },
-      });
+      })
 
-      await client.send(command);
+      await client.send(command)
 
-      logger.info('Password reset email sent', { toEmail });
+      logger.info("Password reset email sent", { toEmail })
     } catch (error: any) {
-      logger.error('Failed to send password reset email', error, { toEmail });
+      logger.error("Failed to send password reset email", error, { toEmail })
     }
   }
 }

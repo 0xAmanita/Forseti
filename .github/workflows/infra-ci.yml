@@ -42,27 +42,10 @@ jobs:
         run: npm install -g aws-cdk
 
       - name: Build backend Lambda assets
-        working-directory: .
+        working-directory: backend
         run: |
-          set -e
-
-          for dir in backend/*; do
-            if [ -f "$dir/package.json" ]; then
-              echo "Building $dir"
-
-              cd "$dir"
-
-              npm install
-
-              if npm pkg get scripts.build | grep -vq "null"; then
-                npm run build
-              else
-                echo "No build script found. Skipping."
-              fi
-
-              cd - > /dev/null
-            fi
-          done
+          npm install
+          npm run build
 
       - name: Create venv and install dependencies
         run: |
@@ -70,13 +53,13 @@ jobs:
           source .venv/bin/activate
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Lint
+      - name: Python Lint
         run: |
           source .venv/bin/activate
           ruff format --check .
           ruff check .
 
-      - name: Run unit tests
+      - name: Run python unit tests
         run: |
           source .venv/bin/activate
           pytest -v

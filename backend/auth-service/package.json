@@ -10,7 +10,13 @@
     "test": "vitest",
     "type-check": "tsc --noEmit"
   },
-  "keywords": ["aws", "lambda", "hono", "authentication", "cognito"],
+  "keywords": [
+    "aws",
+    "lambda",
+    "hono",
+    "authentication",
+    "cognito"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
