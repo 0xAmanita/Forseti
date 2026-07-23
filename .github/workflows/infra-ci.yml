@@ -5,11 +5,13 @@ on:
     branches: [dev, prod]
     paths:
       - "infra/**"
+      - "backend/**"
 
   push:
     branches-ignore: [dev, prod]
     paths:
       - "infra/**"
+      - "backend/**"
 
 permissions:
   id-token: write  
@@ -39,19 +41,25 @@ jobs:
       - name: Install CDK CLI
         run: npm install -g aws-cdk
 
+      - name: Build backend Lambda assets
+        working-directory: backend
+        run: |
+          npm install
+          npm run build
+
       - name: Create venv and install dependencies
         run: |
           python -m venv .venv
           source .venv/bin/activate
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Lint
+      - name: Python Lint
         run: |
           source .venv/bin/activate
           ruff format --check .
           ruff check .
 
-      - name: Run unit tests
+      - name: Run python unit tests
         run: |
           source .venv/bin/activate
           pytest -v

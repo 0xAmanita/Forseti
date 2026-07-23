@@ -1,7 +1,7 @@
 {
   "name": "ph-tax-auth-service",
   "version": "1.0.0",
-  "description": "Authentication service for Philippine Tax Invoicing App",
+  "description": "Authentication service for Philippine Tax Invoicing App ",
   "main": "dist/index.js",
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --external:@aws-sdk/* --sourcemap",
@@ -10,7 +10,13 @@
     "test": "vitest",
     "type-check": "tsc --noEmit"
   },
-  "keywords": ["aws", "lambda", "hono", "authentication", "cognito"],
+  "keywords": [
+    "aws",
+    "lambda",
+    "hono",
+    "authentication",
+    "cognito"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {

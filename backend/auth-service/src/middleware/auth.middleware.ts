@@ -40,14 +40,14 @@ export const requireAuth = async (
         code: ErrorCode.UNAUTHORIZED,
       },
       401 as const,
-    );
+    )
   }
 
-  const token = authHeader.substring(7);
+  const token = authHeader.substring(7)
 
   try {
     // Verify JWT token
-    const payload = (await verifier.verify(token)) as unknown as JWTPayload;
+    const payload = (await verifier.verify(token)) as unknown as JWTPayload
 
     // Extract user information
     const userId = payload.sub;
@@ -58,7 +58,7 @@ export const requireAuth = async (
     const role = (groups[0] as UserRole) || "ReadOnly";
 
     // Get permissions for role
-    const permissions = getPermissionsForRole(role);
+    const permissions = getPermissionsForRole(role)
 
     // Attach user info to context
     const contextUser: ContextUser = {
@@ -67,7 +67,7 @@ export const requireAuth = async (
       groups,
       role,
       permissions,
-    };
+    }
 
     c.set("user", contextUser);
     c.set("userId", userId);
@@ -78,7 +78,7 @@ export const requireAuth = async (
 
     logger.debug("User authenticated", { userId, email, role });
 
-    return await next();
+    return await next()
   } catch (error: any) {
     logger.error("Token verification failed", error);
 
@@ -86,12 +86,13 @@ export const requireAuth = async (
       {
         success: false,
         error: "Invalid or expired token",
+        error: "Invalid or expired token",
         code: ErrorCode.UNAUTHORIZED,
       },
       401 as const,
-    );
+    )
   }
-};
+}
 
 /**
  * Optional authentication - doesn't fail if no token
@@ -106,7 +107,7 @@ export const optionalAuth = async (
     const token = authHeader.substring(7);
 
     try {
-      const payload = (await verifier.verify(token)) as unknown as JWTPayload;
+      const payload = (await verifier.verify(token)) as unknown as JWTPayload
 
       const userId = payload.sub;
       const email = payload.email;
@@ -120,7 +121,7 @@ export const optionalAuth = async (
         groups,
         role,
         permissions,
-      };
+      }
 
       c.set("user", contextUser);
       c.set("userId", userId);
@@ -134,5 +135,5 @@ export const optionalAuth = async (
     }
   }
 
-  await next();
-};
+  await next()
+}
