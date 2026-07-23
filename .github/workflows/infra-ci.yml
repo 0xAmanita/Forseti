@@ -1,0 +1,77 @@
+name: Infrastructure CI
+
+on:
+  pull_request:
+    branches: [dev, prod]
+    paths:
+      - "infra/**"
+
+  push:
+    branches-ignore: [dev, prod]
+    paths:
+      - "infra/**"
+
+permissions:
+  id-token: write  
+  contents: read
+
+jobs:
+  build-test-synth:
+    runs-on: ubuntu-latest
+    # environment: dev
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (required by the CDK CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: Create venv and install dependencies
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint
+        run: |
+          source .venv/bin/activate
+          ruff format --check .
+          ruff check .
+
+      - name: Run unit tests
+        run: |
+          source .venv/bin/activate
+          pytest -v
+
+      - name: CDK synth
+        run: |
+          source .venv/bin/activate
+          cdk synth
+
+      - name: Configure AWS credentials (PR only, needed for diff)
+        if: github.event_name == 'pull_request'
+        env:
+            ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: CDK diff (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          source .venv/bin/activate
+          cdk diff
