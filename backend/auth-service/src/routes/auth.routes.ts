@@ -225,50 +225,69 @@ auth.post("/login", async (c) => {
  * submitting a new permanent password. With MFA mandatory, this almost
  * always hands back an MFA_SETUP challenge rather than tokens directly.
  */
-auth.post('/new-password', async (c) => {
+auth.post("/new-password", async (c) => {
   try {
-    const body = await c.req.json();
-    const { email, session, newPassword, confirmPassword } = body;
+    const body = await c.req.json()
+    const { email, session, newPassword, confirmPassword } = body
 
-    validateRequiredFields(body, ['email', 'session', 'newPassword', 'confirmPassword']);
-    assertValidEmail(email);
-    assertValidPassword(newPassword);
+    validateRequiredFields(body, [
+      "email",
+      "session",
+      "newPassword",
+      "confirmPassword",
+    ])
+    assertValidEmail(email)
+    assertValidPassword(newPassword)
 
     if (newPassword !== confirmPassword) {
       throw new AppError(
         400,
         ErrorCode.INVALID_INPUT,
-        'Passwords do not match',
-        { field: 'confirmPassword' }
-      );
+        "Passwords do not match",
+        { field: "confirmPassword" }
+      )
     }
 
-    const authResult = await CognitoService.respondToNewPasswordChallenge(email, session, newPassword);
+    const authResult = await CognitoService.respondToNewPasswordChallenge(
+      email,
+      session,
+      newPassword
+    )
 
-    const challengeResponse = await buildChallengeResponse(authResult);
+    const challengeResponse = await buildChallengeResponse(authResult)
     if (challengeResponse) {
-      return c.json(challengeResponse, 200 as const);
+      return c.json(challengeResponse, 200 as const)
     }
 
-    const tokens = authResult.AuthenticationResult;
+    const tokens = authResult.AuthenticationResult
 
     if (!tokens?.AccessToken) {
-      throw new AppError(500, ErrorCode.INTERNAL_ERROR, 'Failed to complete password change');
+      throw new AppError(
+        500,
+        ErrorCode.INTERNAL_ERROR,
+        "Failed to complete password change"
+      )
     }
 
-    const user = await UserService.getUserByEmail(email);
+    const user = await UserService.getUserByEmail(email)
 
     if (!user) {
-      throw new AppError(404, ErrorCode.NOT_FOUND, 'User profile not found');
+      throw new AppError(404, ErrorCode.NOT_FOUND, "User profile not found")
     }
 
-    await UserService.updateLastSignIn(user.userId);
+    await UserService.updateLastSignIn(user.userId)
 
-    logger.info('User completed new password challenge and signed in', { userId: user.userId, email });
+    logger.info("User completed new password challenge and signed in", {
+      userId: user.userId,
+      email,
+    })
 
-    return c.json(buildLoginResponse(tokens, user, 'Password changed and login successful'), 200);
+    return c.json(
+      buildLoginResponse(tokens, user, "Password changed and login successful"),
+      200
+    )
   } catch (error: any) {
-    logger.error('New password challenge failed', error);
+    logger.error("New password challenge failed", error)
 
     if (error instanceof AppError) {
       return c.json(
@@ -279,19 +298,19 @@ auth.post('/new-password', async (c) => {
           details: error.details,
         },
         error.statusCode as any
-      );
+      )
     }
 
     return c.json(
       {
         success: false,
-        error: 'Failed to complete password change',
+        error: "Failed to complete password change",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
-    );
+    )
   }
-});
+})
 
 /**
  * POST /auth/mfa/setup/verify

@@ -3,14 +3,14 @@
  * CRUD operations for users (Admin only)
  */
 
-import { Hono } from 'hono';
-import { CognitoService } from '../services/cognito.service';
-import { UserService } from '../services/user.service';
-import { AuditService } from '../services/audit.service';
-import { EmailService } from '../services/email.service';
-import { requireAuth } from '../middleware/auth.middleware';
-import { adminOnly } from '../middleware/rbac.middleware';
-import { logger } from '../utils/logger';
+import { Hono } from "hono"
+import { CognitoService } from "../services/cognito.service"
+import { UserService } from "../services/user.service"
+import { AuditService } from "../services/audit.service"
+import { EmailService } from "../services/email.service"
+import { requireAuth } from "../middleware/auth.middleware"
+import { adminOnly } from "../middleware/rbac.middleware"
+import { logger } from "../utils/logger"
 import {
   validateRequiredFields,
   assertValidEmail,
@@ -32,7 +32,7 @@ const users = new Hono<{ Variables: HonoVariables }>()
  * GET /users
  * List all users (Admin only)
  */
-users.get('/', requireAuth, adminOnly, async (c) => {
+users.get("/", requireAuth, adminOnly, async (c) => {
   try {
     const role = c.req.query("role")
     const status = c.req.query("status")
@@ -216,7 +216,7 @@ users.post("/", requireAuth, adminOnly, async (c) => {
  * GET /users/:userId
  * Get user details (Admin only)
  */
-users.get('/:userId', requireAuth, adminOnly, async (c) => {
+users.get("/:userId", requireAuth, adminOnly, async (c) => {
   try {
     const userId = c.req.param("userId")
 

@@ -3,7 +3,7 @@
  * Authentication and User Management Types
  */
 
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 // User Roles
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
@@ -189,18 +189,18 @@ export type Permission =
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   Admin: ["*"],
   Accountant: [
-    'invoices:read',
-    'invoices:write',
-    'invoices:delete',
-    'purchases:read',
-    'purchases:write',
-    'purchases:delete',
-    'returns:read',
-    'returns:prepare',
-    'periods:lock',
-    'reports:read',
-    'reports:export',
-    'audit:read',
+    "invoices:read",
+    "invoices:write",
+    "invoices:delete",
+    "purchases:read",
+    "purchases:write",
+    "purchases:delete",
+    "returns:read",
+    "returns:prepare",
+    "periods:lock",
+    "reports:read",
+    "reports:export",
+    "audit:read",
   ],
   Encoder: [
     "invoices:read",

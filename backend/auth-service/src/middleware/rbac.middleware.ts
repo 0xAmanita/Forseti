@@ -3,18 +3,24 @@
  * Role-based and permission-based access control
  */
 
-import { Context, Next } from 'hono';
-import { logger } from '../utils/logger';
-import { hasPermission, hasAnyPermission } from '../utils/permissions';
-import { AuditService } from '../services/audit.service';
-import { UserRole, Permission, ErrorCode, ContextUser, HonoVariables } from '../types';
+import { Context, Next } from "hono"
+import { logger } from "../utils/logger"
+import { hasPermission, hasAnyPermission } from "../utils/permissions"
+import { AuditService } from "../services/audit.service"
+import {
+  UserRole,
+  Permission,
+  ErrorCode,
+  ContextUser,
+  HonoVariables,
+} from "../types"
 
 /**
  * Require specific role(s)
  */
 export const requireRole = (...allowedRoles: UserRole[]) => {
   return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+    const user = c.get("user") as ContextUser
 
     if (!user) {
       return c.json(
@@ -24,7 +30,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
           code: ErrorCode.UNAUTHORIZED,
         },
         401 as const
-      );
+      )
     }
 
     const hasRole = allowedRoles.some((role) => user.groups.includes(role))
@@ -41,9 +47,9 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
         user.userId,
         user.email,
         user.role,
-        `Access with roles: ${allowedRoles.join(', ')}`,
+        `Access with roles: ${allowedRoles.join(", ")}`,
         c.req.path
-      );
+      )
 
       return c.json(
         {
@@ -53,7 +59,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
           details: { required: allowedRoles },
         },
         403 as const
-      );
+      )
     }
 
     return await next()
@@ -65,7 +71,7 @@ export const requireRole = (...allowedRoles: UserRole[]) => {
  */
 export const requirePermission = (permission: Permission) => {
   return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+    const user = c.get("user") as ContextUser
 
     if (!user) {
       return c.json(
@@ -75,7 +81,7 @@ export const requirePermission = (permission: Permission) => {
           code: ErrorCode.UNAUTHORIZED,
         },
         401 as const
-      );
+      )
     }
 
     if (!hasPermission(user.role, permission)) {
@@ -92,7 +98,7 @@ export const requirePermission = (permission: Permission) => {
         user.role,
         permission,
         c.req.path
-      );
+      )
 
       return c.json(
         {
@@ -102,7 +108,7 @@ export const requirePermission = (permission: Permission) => {
           details: { required: permission },
         },
         403 as const
-      );
+      )
     }
 
     return await next()
@@ -114,7 +120,7 @@ export const requirePermission = (permission: Permission) => {
  */
 export const requireAnyPermission = (...permissions: Permission[]) => {
   return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
-    const user = c.get('user') as ContextUser;
+    const user = c.get("user") as ContextUser
 
     if (!user) {
       return c.json(
@@ -124,7 +130,7 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
           code: ErrorCode.UNAUTHORIZED,
         },
         401 as const
-      );
+      )
     }
 
     if (!hasAnyPermission(user.role, permissions)) {
@@ -139,9 +145,9 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
         user.userId,
         user.email,
         user.role,
-        `Any of: ${permissions.join(', ')}`,
+        `Any of: ${permissions.join(", ")}`,
         c.req.path
-      );
+      )
 
       return c.json(
         {
@@ -151,7 +157,7 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
           details: { required: permissions },
         },
         403 as const
-      );
+      )
     }
 
     return await next()
@@ -161,4 +167,4 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
 /**
  * Admin only middleware
  */
-export const adminOnly = requireRole("Admin");
+export const adminOnly = requireRole("Admin")
