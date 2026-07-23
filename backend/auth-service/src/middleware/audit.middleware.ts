@@ -22,6 +22,7 @@ export const auditMiddleware = async (c: Context<{ Variables: HonoVariables }>, 
 
   // Get request metadata
   const ipAddress = c.req.header('x-forwarded-for') || c.req.header('x-real-ip');
+  const userAgent = c.req.header('user-agent');
 
   await next();
 

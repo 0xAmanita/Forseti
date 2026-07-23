@@ -5,9 +5,9 @@
 import { Hono } from 'hono';
 import { requireAuth } from '../middleware/auth.middleware';
 import { requirePermission } from '../middleware/rbac.middleware';
-import { AppEnv } from '../types';
+import { HonoVariables } from '../types';
 
-const periods = new Hono<AppEnv>();
+const periods = new Hono<{ Variables: HonoVariables }>();
 
 /**
  * POST /periods/:periodId/lock

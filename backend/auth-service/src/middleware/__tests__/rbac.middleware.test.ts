@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Context } from 'hono';
 import { requireRole, requirePermission, requireAnyPermission, adminOnly } from '../rbac.middleware';
-import { AppEnv, ContextUser } from '../../types';
+import { HonoVariables, ContextUser } from '../../types';
 
 vi.mock('../../utils/logger', () => ({
   logger: { warn: vi.fn(), debug: vi.fn(), info: vi.fn(), error: vi.fn() },

@@ -19,7 +19,7 @@ import { getPermissionsForRole } from "../utils/permissions";
 // Create JWT verifier
 const verifier = CognitoJwtVerifier.create({
   userPoolId: config.get("USER_POOL_ID"),
-  tokenUse: "access",
+  tokenUse: "id",
   clientId: config.get("CLIENT_ID"),
 });
 
