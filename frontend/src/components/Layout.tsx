@@ -1,0 +1,29 @@
+import { NavLink } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#0f172a' }}>
+      <nav style={{
+        background: '#1e293b', borderBottom: '1px solid #334155', padding: '0 24px',
+        display: 'flex', alignItems: 'center', height: 56, gap: 24,
+      }}>
+        <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>PH Tax App</span>
+        <NavLink to="/" end style={linkStyle}>Dashboard</NavLink>
+        {user?.role === 'Admin' && <NavLink to="/users" style={linkStyle}>Users</NavLink>}
+        <div style={{ marginLeft: 'auto', color: '#94a3b8', fontSize: 13 }}>
+          {user?.email} ({user?.role})
+        </div>
+      </nav>
+      <main style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+const linkStyle: React.CSSProperties = {
+  color: '#94a3b8', textDecoration: 'none', fontSize: 14, padding: '4px 0',
+};
