@@ -32,6 +32,19 @@ const mockInvoices = new Map<string, Invoice>()
 const invoices = new Hono<{ Variables: HonoVariables }>()
 
 /**
+ * GET /invoices
+ * List all mock invoices (requires 'invoices:read').
+ */
+invoices.get("/", requireAuth, requirePermission("invoices:read"), async (c) => {
+  const list = Array.from(mockInvoices.values())
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return c.json({
+    success: true,
+    data: list,
+  })
+})
+
+/**
  * GET /invoices/:id
  * Retrieve details of a specific invoice.
  */

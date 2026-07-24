@@ -90,6 +90,8 @@ export const api = {
     return request(`/audit-log${params}`);
   },
 
+  listInvoices: () => request('/invoices'),
+
   createInvoice: (data: { invoiceNumber: string; taxpayerName: string; tin: string; amount: number }) =>
     request('/invoices', {
       method: 'POST',

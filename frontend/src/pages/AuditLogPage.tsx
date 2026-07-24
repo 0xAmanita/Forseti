@@ -83,8 +83,20 @@ export default function AuditLogPage() {
     }
   };
 
+  const fetchInvoices = async () => {
+    try {
+      const res = await api.listInvoices();
+      if (res.success && res.data) {
+        setInvoicesList(res.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch invoices', err);
+    }
+  };
+
   useEffect(() => {
     fetchAuditLogs();
+    fetchInvoices();
   }, [filters]);
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
