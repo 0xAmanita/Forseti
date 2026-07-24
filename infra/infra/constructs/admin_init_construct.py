@@ -4,14 +4,25 @@ Creates the first admin user on stack deployment
 """
 
 import json
+
 from aws_cdk import (
+    CustomResource,
     Duration,
     RemovalPolicy,
-    CustomResource,
-    aws_lambda as _lambda,
+)
+from aws_cdk import (
     aws_iam as iam,
+)
+from aws_cdk import (
+    aws_lambda as _lambda,
+)
+from aws_cdk import (
     aws_logs as logs,
+)
+from aws_cdk import (
     aws_secretsmanager as secretsmanager,
+)
+from aws_cdk import (
     custom_resources as cr,
 )
 from constructs import Construct

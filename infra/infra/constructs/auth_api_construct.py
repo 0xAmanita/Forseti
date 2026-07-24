@@ -5,12 +5,19 @@ Implements HonoJS-based Lambda with Cognito Authorizer
 
 from aws_cdk import (
     Duration,
-    RemovalPolicy,
     Stack,
-    aws_lambda as _lambda,
+)
+from aws_cdk import (
     aws_apigateway as apigateway,
-    aws_logs as logs,
+)
+from aws_cdk import (
     aws_iam as iam,
+)
+from aws_cdk import (
+    aws_lambda as _lambda,
+)
+from aws_cdk import (
+    aws_logs as logs,
 )
 from constructs import Construct
 
@@ -39,15 +46,6 @@ class AuthApiConstruct(Construct):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # Auth Lambda Log Group
-        auth_lambda_log_group = logs.LogGroup(
-            self,
-            "AuthLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-auth-service",
-            retention=logs.RetentionDays.ONE_MONTH,
-            removal_policy=RemovalPolicy.DESTROY,
-        )
-
         # Auth Lambda (HonoJS)
         self.auth_lambda = _lambda.Function(
             self,
@@ -67,7 +65,7 @@ class AuthApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_group=auth_lambda_log_group,
+            log_retention=logs.RetentionDays.ONE_MONTH,
             tracing=_lambda.Tracing.ACTIVE,  # Enable X-Ray tracing
         )
 
@@ -141,8 +139,11 @@ class AuthApiConstruct(Construct):
                 stage_name="prod",
                 throttling_rate_limit=100,
                 throttling_burst_limit=200,
+                logging_level=apigateway.MethodLoggingLevel.INFO,
+                data_trace_enabled=True,
                 metrics_enabled=True,
             ),
+            cloud_watch_role=True,
         )
 
         # Lambda integration
@@ -178,16 +179,18 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # User management routes (protected)
         users_resource = self.api.root.add_resource("users")
 
-        # GET /users - List users (Admin, Accountant)
+        # GET /users - List users (Admin only)
         users_resource.add_method(
             "GET",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # POST /users - Create user (Admin only)
@@ -195,6 +198,7 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # User-specific routes
@@ -205,6 +209,7 @@ class AuthApiConstruct(Construct):
             "GET",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # PATCH /users/{userId} - Update user (Admin only)
@@ -212,6 +217,7 @@ class AuthApiConstruct(Construct):
             "PATCH",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # POST /users/{userId}/deactivate - Deactivate user (Admin only)
@@ -219,6 +225,7 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # POST /users/{userId}/reactivate - Reactivate user (Admin only)
@@ -226,6 +233,7 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
         # POST /users/{userId}/reset-password - Reset password (Admin only)
@@ -233,4 +241,9 @@ class AuthApiConstruct(Construct):
             "POST",
             integration,
             authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # Period management will be added in a future module
+        # Report generation will be added in a future module
+        # Invoice management will be added in a future module

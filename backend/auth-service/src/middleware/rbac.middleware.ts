@@ -168,8 +168,3 @@ export const requireAnyPermission = (...permissions: Permission[]) => {
  * Admin only middleware
  */
 export const adminOnly = requireRole("Admin")
-
-/**
- * Admin or Accountant only
- */
-export const adminOrAccountant = requireRole("Admin", "Accountant")

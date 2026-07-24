@@ -6,6 +6,8 @@ Implements AWS Cognito User Pool with RBAC groups
 from aws_cdk import (
     Duration,
     RemovalPolicy,
+)
+from aws_cdk import (
     aws_cognito as cognito,
 )
 from constructs import Construct
