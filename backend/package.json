@@ -2,7 +2,8 @@
   "name": "backend",
   "private": true,
   "workspaces": [
-    "auth-service"
+    "auth-service",
+    "audit-service"
   ],
   "scripts": {
     "format": "prettier --write .",
