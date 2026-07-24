@@ -2,6 +2,7 @@
   "name": "backend",
   "private": true,
   "workspaces": [
+    "shared",
     "auth-service"
   ],
   "scripts": {
