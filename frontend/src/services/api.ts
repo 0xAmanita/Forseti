@@ -81,4 +81,36 @@ export const api = {
 
   resetPassword: (userId: string) =>
     request(`/users/${userId}/reset-password`, { method: 'POST' }),
+
+  listAuditLogs: (filters?: Record<string, string>) => {
+    const cleanFilters = Object.fromEntries(
+      Object.entries(filters || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const params = Object.keys(cleanFilters).length ? '?' + new URLSearchParams(cleanFilters).toString() : '';
+    return request(`/audit-log${params}`);
+  },
+
+  createInvoice: (data: { invoiceNumber: string; taxpayerName: string; tin: string; amount: number }) =>
+    request('/invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateInvoice: (invoiceId: string, data: { taxpayerName?: string; tin?: string; amount?: number }) =>
+    request(`/invoices/${invoiceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  voidInvoice: (invoiceId: string) =>
+    request(`/invoices/${invoiceId}/void`, { method: 'POST' }),
+
+  lockInvoice: (invoiceId: string) =>
+    request(`/invoices/${invoiceId}/lock`, { method: 'POST' }),
+
+  adjustInvoice: (invoiceId: string, adjustmentAmount: number) =>
+    request(`/invoices/${invoiceId}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify({ adjustmentAmount }),
+    }),
 };
