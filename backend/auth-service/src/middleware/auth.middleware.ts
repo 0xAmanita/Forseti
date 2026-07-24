@@ -86,7 +86,6 @@ export const requireAuth = async (
       {
         success: false,
         error: "Invalid or expired token",
-        error: "Invalid or expired token",
         code: ErrorCode.UNAUTHORIZED,
       },
       401 as const
