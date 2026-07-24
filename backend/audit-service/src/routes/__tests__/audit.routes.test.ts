@@ -28,7 +28,7 @@ vi.mock("../../../../auth-service/src/utils/config", () => ({
 // Mock logger
 vi.mock("../../../../auth-service/src/utils/logger", () => ({
   logger: {
-    error: vi.fn((...args) => console.error("TEST LOGGER ERROR:", ...args)),
+    error: vi.fn(),
     warn: vi.fn(),
     debug: vi.fn(),
     info: vi.fn(),
