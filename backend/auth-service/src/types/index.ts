@@ -3,6 +3,8 @@
  * Authentication and User Management Types
  */
 
+import type { ContentfulStatusCode } from "hono/utils/http-status"
+
 // User Roles
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
@@ -187,7 +189,6 @@ export type Permission =
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   Admin: ["*"],
   Accountant: [
-    "users:read",
     "invoices:read",
     "invoices:write",
     "invoices:delete",
@@ -246,7 +247,7 @@ export enum ErrorCode {
 // Custom Error Class
 export class AppError extends Error {
   constructor(
-    public statusCode: number,
+    public statusCode: ContentfulStatusCode,
     public code: ErrorCode,
     message: string,
     public details?: Record<string, any>

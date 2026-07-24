@@ -155,6 +155,55 @@ export class CognitoService {
   }
 
   /**
+   * Submit a new password to satisfy a NEW_PASSWORD_REQUIRED login challenge
+   * (e.g. first sign-in with a temporary/admin-set password)
+   */
+  static async respondToNewPasswordChallenge(
+    email: string,
+    session: string,
+    newPassword: string
+  ) {
+    try {
+      const command = new AdminRespondToAuthChallengeCommand({
+        UserPoolId: USER_POOL_ID,
+        ClientId: CLIENT_ID,
+        ChallengeName: ChallengeNameType.NEW_PASSWORD_REQUIRED,
+        Session: session,
+        ChallengeResponses: {
+          USERNAME: email,
+          NEW_PASSWORD: newPassword,
+        },
+      })
+      return await client.send(command)
+    } catch (error: any) {
+      logger.error("Failed to complete new password challenge", error, {
+        email,
+      })
+
+      if (error.name === "InvalidPasswordException") {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Password does not meet requirements"
+        )
+      }
+
+      if (
+        error.name === "NotAuthorizedException" ||
+        error.name === "CodeMismatchException"
+      ) {
+        throw new AppError(
+          401,
+          ErrorCode.INVALID_CREDENTIALS,
+          "Invalid or expired session"
+        )
+      }
+
+      throw error
+    }
+  }
+
+  /**
    * Submit a TOTP code to satisfy a SOFTWARE_TOKEN_MFA login challenge
    */
   static async respondToMfaChallenge(

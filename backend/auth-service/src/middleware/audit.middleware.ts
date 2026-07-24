@@ -25,6 +25,7 @@ export const auditMiddleware = async (
 
   // Get request metadata
   const ipAddress = c.req.header("x-forwarded-for") || c.req.header("x-real-ip")
+  const userAgent = c.req.header("user-agent")
 
   await next()
 
@@ -41,7 +42,8 @@ export const auditMiddleware = async (
       userId,
       email,
       duration,
-      ipAddress
+      ipAddress,
+      userAgent
     )
   }
 }
