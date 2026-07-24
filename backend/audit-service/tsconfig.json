@@ -4,8 +4,6 @@
     "module": "ES2022",
     "lib": ["ES2022"],
     "moduleResolution": "node",
-    "rootDir": "./src",
-    "outDir": "./dist",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -21,6 +19,6 @@
     "allowSyntheticDefaultImports": true,
     "types": ["node", "@types/aws-lambda"]
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "include": ["src/**/*", "../auth-service/src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/__tests__/**/*", "../auth-service/src/**/*.test.ts", "../auth-service/src/**/__tests__/**/*"]
 }
