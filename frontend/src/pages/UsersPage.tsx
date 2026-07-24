@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
 import type { User, UserRole } from '../types';
 

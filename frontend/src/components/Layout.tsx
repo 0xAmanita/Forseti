@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthHook';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();

@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { User, LoginResponse, ChallengeResponse } from '../types';
 import { api } from '../services/api';
+import { AuthContext } from './AuthHook';
 
 interface AuthState {
   user: User | null;
@@ -9,15 +10,13 @@ interface AuthState {
   error: string | null;
 }
 
-interface AuthContextType extends AuthState {
+export interface AuthContextType extends AuthState {
   login: (email: string, password: string) => Promise<LoginResponse>;
   handleChallenge: (type: string, data: Record<string, string>) => Promise<ChallengeResponse>;
   refreshToken: () => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
-
-const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
@@ -112,8 +111,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
-}
+

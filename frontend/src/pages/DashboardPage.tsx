@@ -1,4 +1,4 @@
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthHook';
 import { RBAC_MATRIX, type UserRole } from '../types';
 
 const ROLES: UserRole[] = ['Admin', 'Accountant', 'Encoder', 'ReadOnly'];
