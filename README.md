@@ -39,3 +39,78 @@ This helps ensure the CI pipeline passes successfully.
 - Feature branches – Used for development and merged into `dev` through Pull Requests
 
 All infrastructure changes should be made through Pull Requests to ensure they are validated by the CI pipeline before deployment.
+
+## Shared Workspace
+
+The backend uses **npm workspaces** to share common code across services.
+
+Shared modules are located in:
+
+```
+backend/shared
+```
+
+Import shared utilities using:
+
+```ts
+import { validateTIN } from "@ph-tax/shared";
+```
+
+instead of relative paths.
+
+### Using the Shared Package
+
+If your service depends on the shared package, add it to your `package.json`:
+
+```json
+{
+  "dependencies": {
+    "@ph-tax/shared": "*"
+  }
+}
+```
+
+Then, from the `backend` root, run:
+
+```bash
+npm install
+```
+
+This links the local workspace so it can be imported by your service.
+
+### Adding Shared Code
+
+Place reusable code inside:
+
+```
+shared/src/
+```
+
+Examples:
+
+- validation
+- types
+- constants
+- utilities
+- business rules
+- error classes
+
+Export new modules in the index.ts for example:
+
+```ts
+// shared/src/index.ts
+export * from "./validation/tin";
+```
+
+Only export modules that should be publicly available to other services.
+
+### Building
+
+From the backend root:
+
+```bash
+npm install
+npm run build
+```
+
+This builds the shared package and all backend workspaces.
