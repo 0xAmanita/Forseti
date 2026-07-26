@@ -108,9 +108,7 @@ class AuthApiConstruct(Construct):
                     "dynamodb:Query",
                     "dynamodb:Scan",
                 ],
-                resources=[
-                    f"{audit_log_table.table_arn}/index/*"
-                ]
+                resources=[f"{audit_log_table.table_arn}/index/*"],
             )
         )
 
