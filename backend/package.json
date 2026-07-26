@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "auth-service",
-    "audit-service"
+    "audit-service",
+    "shared"
   ],
   "scripts": {
     "format": "prettier --write .",
