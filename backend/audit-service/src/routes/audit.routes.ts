@@ -3,7 +3,11 @@ import { requireAuth } from "../../../auth-service/src/middleware/auth.middlewar
 import { requirePermission } from "../../../auth-service/src/middleware/rbac.middleware"
 import { AuditService } from "../services/audit.service"
 import { logger } from "../../../auth-service/src/utils/logger"
-import { AppError, ErrorCode, HonoVariables } from "../../../auth-service/src/types"
+import {
+  AppError,
+  ErrorCode,
+  HonoVariables,
+} from "../../../auth-service/src/types"
 
 const audit = new Hono<{ Variables: HonoVariables }>()
 
@@ -30,7 +34,11 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
       if (!isNaN(parsedLimit) && parsedLimit > 0) {
         limit = Math.min(parsedLimit, 100) // Cap at 100 max
       } else {
-        throw new AppError(400, ErrorCode.INVALID_INPUT, "Limit must be a positive integer")
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Limit must be a positive integer"
+        )
       }
     }
 
@@ -38,9 +46,15 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
     let exclusiveStartKey: Record<string, any> | undefined
     if (nextToken) {
       try {
-        exclusiveStartKey = JSON.parse(Buffer.from(nextToken, "base64").toString("utf-8"))
+        exclusiveStartKey = JSON.parse(
+          Buffer.from(nextToken, "base64").toString("utf-8")
+        )
       } catch (error) {
-        throw new AppError(400, ErrorCode.INVALID_INPUT, "Invalid pagination token (nextToken)")
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Invalid pagination token (nextToken)"
+        )
       }
     }
 
@@ -59,7 +73,9 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
     // Encode lastEvaluatedKey to nextToken
     let nextTokenResponse: string | undefined
     if (result.lastEvaluatedKey) {
-      nextTokenResponse = Buffer.from(JSON.stringify(result.lastEvaluatedKey)).toString("base64")
+      nextTokenResponse = Buffer.from(
+        JSON.stringify(result.lastEvaluatedKey)
+      ).toString("base64")
     }
 
     logger.info("Audit logs retrieved", {
@@ -81,7 +97,11 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
     }
 
     logger.error("Failed to query audit logs in controller", error)
-    throw new AppError(500, ErrorCode.INTERNAL_ERROR, "Failed to retrieve audit logs")
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to retrieve audit logs"
+    )
   }
 })
 

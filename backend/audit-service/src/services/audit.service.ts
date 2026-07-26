@@ -1,5 +1,9 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
-import { DynamoDBDocumentClient, QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb"
+import {
+  DynamoDBDocumentClient,
+  QueryCommand,
+  ScanCommand,
+} from "@aws-sdk/lib-dynamodb"
 import { config } from "../../../auth-service/src/utils/config"
 import { logger } from "../../../auth-service/src/utils/logger"
 import { AuditLogEntry } from "../../../auth-service/src/types"
@@ -28,7 +32,9 @@ export class AuditService {
   /**
    * List and query audit logs from DynamoDB with filters and pagination
    */
-  static async listAuditLogs(filters: ListAuditLogsFilters): Promise<ListAuditLogsResult> {
+  static async listAuditLogs(
+    filters: ListAuditLogsFilters
+  ): Promise<ListAuditLogsResult> {
     const limit = filters.limit || 50
     const exclusiveStartKey = filters.exclusiveStartKey
 
@@ -63,7 +69,10 @@ export class AuditService {
           TableName: AUDIT_LOG_TABLE,
           KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
+          ExpressionAttributeNames:
+            Object.keys(expressionAttributeNames).length > 0
+              ? expressionAttributeNames
+              : undefined,
           ScanIndexForward: false, // Sort descending (newest first)
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
@@ -110,7 +119,10 @@ export class AuditService {
           IndexName: indexName,
           KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
+          ExpressionAttributeNames:
+            Object.keys(expressionAttributeNames).length > 0
+              ? expressionAttributeNames
+              : undefined,
           ScanIndexForward: false, // Sort descending (newest first)
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
@@ -134,9 +146,18 @@ export class AuditService {
 
         command = new ScanCommand({
           TableName: AUDIT_LOG_TABLE,
-          FilterExpression: filterExpressions.length > 0 ? filterExpressions.join(" AND ") : undefined,
-          ExpressionAttributeValues: Object.keys(expressionAttributeValues).length > 0 ? expressionAttributeValues : undefined,
-          ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
+          FilterExpression:
+            filterExpressions.length > 0
+              ? filterExpressions.join(" AND ")
+              : undefined,
+          ExpressionAttributeValues:
+            Object.keys(expressionAttributeValues).length > 0
+              ? expressionAttributeValues
+              : undefined,
+          ExpressionAttributeNames:
+            Object.keys(expressionAttributeNames).length > 0
+              ? expressionAttributeNames
+              : undefined,
         })
       }
 
@@ -145,12 +166,20 @@ export class AuditService {
       let lastEvaluatedKey = response.LastEvaluatedKey
 
       // For Scan fallback, sort all items chronologically and slice to limit with in-memory offset pagination
-      const isScan = !filters.entityId && !filters.actorId && !filters.eventType && !filters.resource
+      const isScan =
+        !filters.entityId &&
+        !filters.actorId &&
+        !filters.eventType &&
+        !filters.resource
       if (isScan) {
         items.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
 
         let offset = 0
-        if (exclusiveStartKey && typeof exclusiveStartKey === "object" && "offset" in exclusiveStartKey) {
+        if (
+          exclusiveStartKey &&
+          typeof exclusiveStartKey === "object" &&
+          "offset" in exclusiveStartKey
+        ) {
           offset = (exclusiveStartKey as any).offset
         }
 

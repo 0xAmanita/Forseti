@@ -3,7 +3,11 @@ import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import auditRoutes from "./routes/audit.routes"
 import { logger } from "../../auth-service/src/utils/logger"
-import { ErrorCode, AppError, HonoVariables } from "../../auth-service/src/types"
+import {
+  ErrorCode,
+  AppError,
+  HonoVariables,
+} from "../../auth-service/src/types"
 
 // Create Hono app with typed context variables
 const app = new Hono<{ Variables: HonoVariables }>()

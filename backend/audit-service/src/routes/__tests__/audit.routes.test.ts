@@ -99,7 +99,10 @@ describe("GET /audit-log", () => {
           success: true,
         },
       ],
-      lastEvaluatedKey: { entityId: "user-123", timestamp: "2026-07-24T12:00:00Z" },
+      lastEvaluatedKey: {
+        entityId: "user-123",
+        timestamp: "2026-07-24T12:00:00Z",
+      },
     })
 
     const res = await app.request("/audit-log", {
@@ -114,7 +117,9 @@ describe("GET /audit-log", () => {
     expect(json.data.items).toHaveLength(1)
     // nextToken is base64 encoded lastEvaluatedKey
     expect(json.data.nextToken).toBeDefined()
-    expect(Buffer.from(json.data.nextToken, "base64").toString("utf-8")).toContain("user-123")
+    expect(
+      Buffer.from(json.data.nextToken, "base64").toString("utf-8")
+    ).toContain("user-123")
   })
 
   it("allows access and returns audit logs for Accountant", async () => {
@@ -153,7 +158,9 @@ describe("GET /audit-log", () => {
     })
 
     const startKey = { entityId: "user-123", timestamp: "2026-07-24T12:00:00Z" }
-    const nextTokenBase64 = Buffer.from(JSON.stringify(startKey)).toString("base64")
+    const nextTokenBase64 = Buffer.from(JSON.stringify(startKey)).toString(
+      "base64"
+    )
 
     const res = await app.request(`/audit-log?nextToken=${nextTokenBase64}`, {
       headers: {

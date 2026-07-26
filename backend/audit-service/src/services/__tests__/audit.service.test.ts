@@ -46,7 +46,13 @@ describe("AuditService.listAuditLogs", () => {
 
   it("queries the main table directly when entityId is provided", async () => {
     mockSend.mockResolvedValue({
-      Items: [{ eventId: "1", entityId: "invoice-1", timestamp: "2026-07-24T12:00:00Z" }],
+      Items: [
+        {
+          eventId: "1",
+          entityId: "invoice-1",
+          timestamp: "2026-07-24T12:00:00Z",
+        },
+      ],
     })
 
     const result = await AuditService.listAuditLogs({ entityId: "invoice-1" })
@@ -116,7 +122,9 @@ describe("AuditService.listAuditLogs", () => {
     })
 
     const command = mockSend.mock.calls[0][0]
-    expect(command.input.KeyConditionExpression).toContain("AND #ts BETWEEN :start AND :end")
+    expect(command.input.KeyConditionExpression).toContain(
+      "AND #ts BETWEEN :start AND :end"
+    )
     expect(command.input.ExpressionAttributeValues).toMatchObject({
       ":actorId": "user-123",
       ":start": "2026-07-24T00:00:00Z",
