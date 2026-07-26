@@ -100,6 +100,20 @@ class AuthApiConstruct(Construct):
         users_table.grant_read_data(self.audit_lambda)
         audit_log_table.grant_read_data(self.audit_lambda)
 
+        # Grant read access to GSIs of the audit log table
+        self.audit_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                effect=iam.Effect.ALLOW,
+                actions=[
+                    "dynamodb:Query",
+                    "dynamodb:Scan",
+                ],
+                resources=[
+                    f"{audit_log_table.table_arn}/index/*"
+                ]
+            )
+        )
+
         # Grant Cognito permissions
         self.auth_lambda.add_to_role_policy(
             iam.PolicyStatement(

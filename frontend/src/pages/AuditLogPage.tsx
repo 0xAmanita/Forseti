@@ -218,7 +218,7 @@ export default function AuditLogPage() {
           {/* Create Invoice Form */}
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: '#38bdf8' }}>
-              ➕ Trigger Event: Create Invoice
+              Trigger Event: Create Invoice
             </h2>
             <form onSubmit={handleCreateInvoice} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -269,7 +269,7 @@ export default function AuditLogPage() {
           {/* Active Invoices List */}
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0' }}>
-              📄 Mock Invoices
+              Mock Invoices
             </h2>
             {invoicesList.length === 0 ? (
               <p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>
@@ -308,6 +308,9 @@ export default function AuditLogPage() {
                       <div>TIN: {inv.tin}</div>
                       <div>Subtotal: ₱{inv.amount.toLocaleString()}</div>
                       <div>VAT (12%): ₱{inv.taxAmount.toLocaleString()}</div>
+                      <div style={{ gridColumn: 'span 2', marginTop: 4, fontSize: 11 }}>
+                        ID: <code style={{ color: '#38bdf8', background: '#1e293b', padding: '2px 4px', borderRadius: 3 }}>{inv.id}</code>
+                      </div>
                     </div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                       <button
@@ -315,28 +318,28 @@ export default function AuditLogPage() {
                         disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
                         style={actionBtnStyle}
                       >
-                        ✏️ Edit Amount
+                        Edit Amount
                       </button>
                       <button
                         onClick={() => handleAdjustInvoice(inv.id)}
                         disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
                         style={actionBtnStyle}
                       >
-                        ⚖️ Adjust
+                        Adjust
                       </button>
                       <button
                         onClick={() => handleVoidInvoice(inv.id)}
                         disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
                         style={{ ...actionBtnStyle, color: '#fca5a5' }}
                       >
-                        🚫 Void
+                        Void
                       </button>
                       <button
                         onClick={() => handleLockInvoice(inv.id)}
                         disabled={inv.status === 'LOCKED'}
                         style={{ ...actionBtnStyle, color: '#fde047' }}
                       >
-                        🔒 Lock
+                        Lock
                       </button>
                     </div>
                   </div>
@@ -351,7 +354,7 @@ export default function AuditLogPage() {
           {/* Query Filters */}
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0', color: '#10b981' }}>
-              🔍 Query Audit Logs
+              Query Audit Logs
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
               <div>
@@ -407,10 +410,10 @@ export default function AuditLogPage() {
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, minHeight: 300 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-                📜 Audit trail ({auditLogs.length} loaded)
+                Audit trail ({auditLogs.length} loaded)
               </h2>
               <button onClick={() => fetchAuditLogs()} style={{ background: '#334155', border: 'none', color: '#fff', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}>
-                🔄 Refresh
+                Refresh
               </button>
             </div>
 
@@ -462,6 +465,7 @@ export default function AuditLogPage() {
                       >
                         <div style={{ marginBottom: 6 }}><strong>Event ID:</strong> {log.eventId}</div>
                         <div style={{ marginBottom: 6 }}><strong>Entity ID:</strong> {log.entityId}</div>
+                        <div style={{ marginBottom: 6 }}><strong>Actor ID (Cognito UUID):</strong> <code style={{ background: '#0f172a', padding: '2px 4px', borderRadius: 4, fontFamily: 'monospace', color: '#38bdf8' }}>{log.actorId}</code></div>
                         <div style={{ marginBottom: 6 }}><strong>Timestamp:</strong> {log.timestamp}</div>
                         {log.errorMessage && (
                           <div style={{ color: '#ef4444', marginBottom: 6 }}><strong>Error:</strong> {log.errorMessage}</div>
@@ -471,13 +475,13 @@ export default function AuditLogPage() {
                         <div style={{ display: 'grid', gridTemplateColumns: log.beforeState ? '1fr 1fr' : '1fr', gap: 8, marginTop: 8 }}>
                           {log.beforeState && (
                             <div>
-                              <div style={{ color: '#fca5a5', fontWeight: 600, marginBottom: 4 }}>⏮️ Before State</div>
+                              <div style={{ color: '#fca5a5', fontWeight: 600, marginBottom: 4 }}>Before State</div>
                               <pre style={codeBlockStyle}>{JSON.stringify(log.beforeState, null, 2)}</pre>
                             </div>
                           )}
                           {log.afterState && (
                             <div>
-                              <div style={{ color: '#a7f3d0', fontWeight: 600, marginBottom: 4 }}>⏭️ After State</div>
+                              <div style={{ color: '#a7f3d0', fontWeight: 600, marginBottom: 4 }}>After State</div>
                               <pre style={codeBlockStyle}>{JSON.stringify(log.afterState, null, 2)}</pre>
                             </div>
                           )}

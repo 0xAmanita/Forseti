@@ -73,9 +73,7 @@ export class AuditService {
         let indexName = ""
         let keyCondition = ""
         const expressionAttributeValues: Record<string, any> = {}
-        const expressionAttributeNames: Record<string, string> = {
-          "#ts": "timestamp",
-        }
+        const expressionAttributeNames: Record<string, string> = {}
 
         if (filters.actorId) {
           indexName = "ActorIndex"
@@ -87,11 +85,13 @@ export class AuditService {
           expressionAttributeValues[":eventType"] = filters.eventType
         } else if (filters.resource) {
           indexName = "ResourceIndex"
-          keyCondition = "resource = :resource"
+          keyCondition = "#res = :resource"
           expressionAttributeValues[":resource"] = filters.resource
+          expressionAttributeNames["#res"] = "resource"
         }
 
         if (filters.startDate || filters.endDate) {
+          expressionAttributeNames["#ts"] = "timestamp"
           if (filters.startDate && filters.endDate) {
             keyCondition += " AND #ts BETWEEN :start AND :end"
             expressionAttributeValues[":start"] = filters.startDate
@@ -110,7 +110,7 @@ export class AuditService {
           IndexName: indexName,
           KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
           ScanIndexForward: false, // Sort descending (newest first)
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
@@ -137,23 +137,35 @@ export class AuditService {
           FilterExpression: filterExpressions.length > 0 ? filterExpressions.join(" AND ") : undefined,
           ExpressionAttributeValues: Object.keys(expressionAttributeValues).length > 0 ? expressionAttributeValues : undefined,
           ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
-          Limit: limit,
-          ExclusiveStartKey: exclusiveStartKey,
         })
       }
 
       const response = await docClient.send(command)
       let items = (response.Items as AuditLogEntry[]) || []
+      let lastEvaluatedKey = response.LastEvaluatedKey
 
-      // Scans don't guarantee descending sort order by default since they scan partition blocks,
-      // so if we did a Scan, we should sort the final page items in memory descending by timestamp.
-      if (!(command instanceof QueryCommand)) {
+      // For Scan fallback, sort all items chronologically and slice to limit with in-memory offset pagination
+      const isScan = !filters.entityId && !filters.actorId && !filters.eventType && !filters.resource
+      if (isScan) {
         items.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+
+        let offset = 0
+        if (exclusiveStartKey && typeof exclusiveStartKey === "object" && "offset" in exclusiveStartKey) {
+          offset = (exclusiveStartKey as any).offset
+        }
+
+        const slicedItems = items.slice(offset, offset + limit)
+        if (offset + limit < items.length) {
+          lastEvaluatedKey = { offset: offset + limit }
+        } else {
+          lastEvaluatedKey = undefined
+        }
+        items = slicedItems
       }
 
       return {
         items,
-        lastEvaluatedKey: response.LastEvaluatedKey,
+        lastEvaluatedKey,
       }
     } catch (error: any) {
       logger.error("Failed to query audit logs", error, { filters })
