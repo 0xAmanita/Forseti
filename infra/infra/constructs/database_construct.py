@@ -190,3 +190,55 @@ class DatabaseConstruct(Construct):
             ),
             projection_type=dynamodb.ProjectionType.ALL,
         )
+
+        # Invoice Series Table - BIR ATP/PTU/CAS sequence range registers (CP-02)
+        self.invoice_series_table = dynamodb.Table(
+            self,
+            "InvoiceSeriesTable",
+            table_name="ph-tax-invoice-series",
+            partition_key=dynamodb.Attribute(
+                name="PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="SK", type=dynamodb.AttributeType.STRING
+            ),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+        )
+
+        # GSI1 for branch/document-type slot query and range overlap enforcement
+        # GSI1PK: COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+        # GSI1SK: RANGESTART#{rangeStart zero-padded 12 digits}
+        self.invoice_series_table.add_global_secondary_index(
+            index_name="GSI1",
+            partition_key=dynamodb.Attribute(
+                name="GSI1PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI1SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # Invoice Issuance Table - Append-only log of issued invoice sequence numbers
+        self.invoice_issuance_table = dynamodb.Table(
+            self,
+            "InvoiceIssuanceTable",
+            table_name="ph-tax-invoice-issuance",
+            partition_key=dynamodb.Attribute(
+                name="PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="SK", type=dynamodb.AttributeType.STRING
+            ),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+            stream=dynamodb.StreamViewType.NEW_IMAGE,
+        )
