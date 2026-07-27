@@ -79,7 +79,7 @@ export const requireAuth = async (
     logger.debug("User authenticated", { userId, email, role })
 
     return await next()
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Token verification failed", error)
 
     return c.json(
@@ -128,7 +128,7 @@ export const optionalAuth = async (
       c.set("role", role)
       c.set("groups", groups)
       c.set("permissions", permissions)
-    } catch (error) {
+    } catch {
       // Silently fail for optional auth
       logger.debug("Optional auth token invalid")
     }

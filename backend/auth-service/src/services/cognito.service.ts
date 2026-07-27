@@ -24,6 +24,7 @@ import {
   AuthFlowType,
   ChallengeNameType,
   MessageActionType,
+  CognitoIdentityProviderServiceException,
 } from "@aws-sdk/client-cognito-identity-provider"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
@@ -64,31 +65,33 @@ export class CognitoService {
       })
 
       return response
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Sign in failed", error, { email })
 
-      if (error.name === "NotAuthorizedException") {
-        throw new AppError(
-          401,
-          ErrorCode.INVALID_CREDENTIALS,
-          "Invalid email or password"
-        )
-      }
+      if (error instanceof CognitoIdentityProviderServiceException) {
+        if (error.name === "NotAuthorizedException") {
+          throw new AppError(
+            401,
+            ErrorCode.INVALID_CREDENTIALS,
+            "Invalid email or password"
+          )
+        }
 
-      if (error.name === "UserNotFoundException") {
-        throw new AppError(
-          401,
-          ErrorCode.INVALID_CREDENTIALS,
-          "Invalid email or password"
-        )
-      }
+        if (error.name === "UserNotFoundException") {
+          throw new AppError(
+            401,
+            ErrorCode.INVALID_CREDENTIALS,
+            "Invalid email or password"
+          )
+        }
 
-      if (error.name === "UserNotConfirmedException") {
-        throw new AppError(
-          401,
-          ErrorCode.ACCOUNT_DISABLED,
-          "User account is not confirmed"
-        )
+        if (error.name === "UserNotConfirmedException") {
+          throw new AppError(
+            401,
+            ErrorCode.ACCOUNT_DISABLED,
+            "User account is not confirmed"
+          )
+        }
       }
 
       throw error
@@ -102,7 +105,7 @@ export class CognitoService {
     try {
       const command = new AssociateSoftwareTokenCommand({ Session: session })
       return await client.send(command)
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to associate software token", error)
       throw error
     }
@@ -119,12 +122,13 @@ export class CognitoService {
         FriendlyDeviceName: "Authenticator App",
       })
       return await client.send(command)
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to verify software token", error)
 
       if (
-        error.name === "EnableSoftwareTokenMFAException" ||
-        error.name === "CodeMismatchException"
+        error instanceof CognitoIdentityProviderServiceException &&
+        (error.name === "EnableSoftwareTokenMFAException" ||
+          error.name === "CodeMismatchException")
       ) {
         throw new AppError(400, ErrorCode.INVALID_INPUT, "Invalid MFA code")
       }
@@ -148,7 +152,7 @@ export class CognitoService {
         },
       })
       return await client.send(command)
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to complete MFA setup challenge", error, { email })
       throw error
     }
@@ -175,28 +179,30 @@ export class CognitoService {
         },
       })
       return await client.send(command)
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to complete new password challenge", error, {
         email,
       })
 
-      if (error.name === "InvalidPasswordException") {
-        throw new AppError(
-          400,
-          ErrorCode.INVALID_INPUT,
-          "Password does not meet requirements"
-        )
-      }
+      if (error instanceof CognitoIdentityProviderServiceException) {
+        if (error.name === "InvalidPasswordException") {
+          throw new AppError(
+            400,
+            ErrorCode.INVALID_INPUT,
+            "Password does not meet requirements"
+          )
+        }
 
-      if (
-        error.name === "NotAuthorizedException" ||
-        error.name === "CodeMismatchException"
-      ) {
-        throw new AppError(
-          401,
-          ErrorCode.INVALID_CREDENTIALS,
-          "Invalid or expired session"
-        )
+        if (
+          error.name === "NotAuthorizedException" ||
+          error.name === "CodeMismatchException"
+        ) {
+          throw new AppError(
+            401,
+            ErrorCode.INVALID_CREDENTIALS,
+            "Invalid or expired session"
+          )
+        }
       }
 
       throw error
@@ -223,12 +229,13 @@ export class CognitoService {
         },
       })
       return await client.send(command)
-    } catch (error: any) {
+    } catch (error) {
       logger.error("MFA challenge failed", error, { email })
 
       if (
-        error.name === "CodeMismatchException" ||
-        error.name === "NotAuthorizedException"
+        error instanceof CognitoIdentityProviderServiceException &&
+        (error.name === "CodeMismatchException" ||
+          error.name === "NotAuthorizedException")
       ) {
         throw new AppError(
           401,
@@ -260,12 +267,13 @@ export class CognitoService {
       logger.info("Token refreshed")
 
       return response.AuthenticationResult
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Token refresh failed", error)
 
       if (
-        error.name === "NotAuthorizedException" ||
-        error.name === "UserNotFoundException"
+        error instanceof CognitoIdentityProviderServiceException &&
+        (error.name === "NotAuthorizedException" ||
+          error.name === "UserNotFoundException")
       ) {
         throw new AppError(
           401,
@@ -314,10 +322,13 @@ export class CognitoService {
       logger.info("User created in Cognito", { email })
 
       return response.User
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to create user", error, { email })
 
-      if (error.name === "UsernameExistsException") {
+      if (
+        error instanceof CognitoIdentityProviderServiceException &&
+        error.name === "UsernameExistsException"
+      ) {
         throw new AppError(
           409,
           ErrorCode.DUPLICATE_EMAIL,
@@ -349,7 +360,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User password set", { email, permanent })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to set password", error, { email })
       throw error
     }
@@ -369,7 +380,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User added to group", { email, groupName })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to add user to group", error, { email, groupName })
       throw error
     }
@@ -389,7 +400,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User removed from group", { email, groupName })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to remove user from group", error, {
         email,
         groupName,
@@ -411,7 +422,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User disabled", { email })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to disable user", error, { email })
       throw error
     }
@@ -430,7 +441,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User enabled", { email })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to enable user", error, { email })
       throw error
     }
@@ -449,8 +460,11 @@ export class CognitoService {
       const response = await client.send(command)
 
       return response
-    } catch (error: any) {
-      if (error.name === "UserNotFoundException") {
+    } catch (error) {
+      if (
+        error instanceof CognitoIdentityProviderServiceException &&
+        error.name === "UserNotFoundException"
+      ) {
         throw new AppError(404, ErrorCode.NOT_FOUND, "User not found", {
           email,
         })
@@ -481,7 +495,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User attributes updated", { email })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to update user attributes", error, { email })
       throw error
     }
@@ -500,7 +514,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User password reset", { email })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to reset password", error, { email })
       throw error
     }
@@ -519,7 +533,7 @@ export class CognitoService {
       const response = await client.send(command)
 
       return response.Groups?.map((group) => group.GroupName || "") || []
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to get user groups", error, { email })
       return []
     }
@@ -537,7 +551,7 @@ export class CognitoService {
       await client.send(command)
 
       logger.info("User signed out")
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to sign out", error)
       throw error
     }
@@ -560,7 +574,7 @@ export class CognitoService {
         users: response.Users || [],
         paginationToken: response.PaginationToken,
       }
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to list users", error)
       throw error
     }

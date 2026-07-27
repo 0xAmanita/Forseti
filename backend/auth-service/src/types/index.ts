@@ -59,11 +59,11 @@ export interface AuditLogEntry {
   actorRole?: string
   action: string
   resource: string
-  beforeState?: Record<string, any>
-  afterState?: Record<string, any>
+  beforeState?: object
+  afterState?: object
   success: boolean
   errorMessage?: string
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
   ipAddress?: string
   userAgent?: string
   ttl?: number
@@ -83,12 +83,12 @@ export interface JWTPayload {
 }
 
 // API Response Types
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean
   data?: T
   error?: string
   code?: string
-  details?: Record<string, any>
+  details?: Record<string, unknown>
   message?: string
   timestamp?: string
 }
@@ -161,7 +161,7 @@ export interface CognitoChallenge {
   challengeName:
     "NEW_PASSWORD_REQUIRED" | "MFA_SETUP" | "SOFTWARE_TOKEN_MFA" | "SMS_MFA"
   session: string
-  challengeParameters?: Record<string, any>
+  challengeParameters?: Record<string, unknown>
   secretCode?: string
 }
 
@@ -250,7 +250,7 @@ export class AppError extends Error {
     public statusCode: ContentfulStatusCode,
     public code: ErrorCode,
     message: string,
-    public details?: Record<string, any>
+    public details?: Record<string, unknown>
   ) {
     super(message)
     this.name = "AppError"

@@ -55,7 +55,7 @@ export class AuditService {
         eventType: logEntry.eventType,
         eventId: logEntry.eventId,
       })
-    } catch (error: any) {
+    } catch (error) {
       // Never fail request due to audit logging
       logger.error("Failed to create audit log", error, {
         eventType: entry.eventType,
@@ -71,7 +71,7 @@ export class AuditService {
     userId: string,
     email: string,
     success: boolean,
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ): Promise<void> {
     await this.log({
       entityId: userId,
@@ -161,8 +161,8 @@ export class AuditService {
     actorId: string,
     actorEmail: string,
     actorRole: string,
-    beforeState: Record<string, any>,
-    afterState: Record<string, any>
+    beforeState: object,
+    afterState: object
   ): Promise<void> {
     await this.log({
       entityId: userId,
