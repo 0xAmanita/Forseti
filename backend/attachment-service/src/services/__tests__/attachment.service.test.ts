@@ -69,9 +69,8 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
           const expectedStatus = values[":pending"]
 
           if (!item || item.status !== expectedStatus) {
-            const { ConditionalCheckFailedException } = await import(
-              "@aws-sdk/client-dynamodb"
-            )
+            const { ConditionalCheckFailedException } =
+              await import("@aws-sdk/client-dynamodb")
             throw new ConditionalCheckFailedException({
               message: "Conditional check failed",
               $metadata: {},
@@ -97,9 +96,7 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
           const filter = command.input.FilterExpression
 
           if (filter === "#status = :confirmed") {
-            items = items.filter(
-              (item) => item.status === values[":confirmed"]
-            )
+            items = items.filter((item) => item.status === values[":confirmed"])
           } else if (
             filter === "#status = :confirmed OR uploadedBy = :requesterId"
           ) {
