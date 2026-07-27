@@ -39,14 +39,15 @@ class AttachmentApiConstruct(Construct):
         scope: Construct,
         construct_id: str,
         user_pool,
+        user_pool_client,
         attachments_table,
         attachments_bucket,
+        audit_log_table,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # Attachment Lambda (HonoJS) - stub asset until Phase 2 builds the
-        # real service; this proves the CDK wiring end-to-end.
+        # Attachment Lambda (HonoJS)
         self.attachment_lambda = _lambda.Function(
             self,
             "AttachmentLambda",
@@ -58,8 +59,10 @@ class AttachmentApiConstruct(Construct):
             memory_size=512,
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
+                "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "ATTACHMENTS_TABLE": attachments_table.table_name,
                 "ATTACHMENTS_BUCKET": attachments_bucket.bucket_name,
+                "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
@@ -68,8 +71,20 @@ class AttachmentApiConstruct(Construct):
             tracing=_lambda.Tracing.ACTIVE,
         )
 
-        # Grant DynamoDB permissions
-        attachments_table.grant_read_write_data(self.attachment_lambda)
+        # Grant DynamoDB permissions - explicitly excludes DeleteItem.
+        # grant_read_write_data() would include it, which would undercut the
+        # same "no hard deletes" guarantee enforced on the S3 side below.
+        attachments_table.grant(
+            self.attachment_lambda,
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:Query",
+        )
+
+        # grant_write_data() would include DeleteItem too; this service only
+        # ever writes new audit entries, never deletes them.
+        audit_log_table.grant(self.attachment_lambda, "dynamodb:PutItem")
 
         # Grant S3 permissions - read + put only, deliberately no delete.
         # Object Lock (Governance mode) already blocks deletes at the
@@ -120,6 +135,9 @@ class AttachmentApiConstruct(Construct):
         integration = apigateway.LambdaIntegration(
             self.attachment_lambda, proxy=True, allow_test_invoke=True
         )
+
+        # Health check (public)
+        self.api.root.add_resource("health").add_method("GET", integration)
 
         # /attachments
         attachments_resource = self.api.root.add_resource("attachments")

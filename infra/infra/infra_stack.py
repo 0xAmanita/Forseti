@@ -85,8 +85,10 @@ class InfraStack(Stack):
             self,
             "AttachmentApi",
             user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
             attachments_table=database.attachments_table,
             attachments_bucket=attachment_storage.bucket,
+            audit_log_table=database.audit_log_table,
         )
 
         # ====================================================================
