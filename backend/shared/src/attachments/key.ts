@@ -3,8 +3,15 @@ import { AttachmentEntityType } from "./entity-types"
 const UNSAFE_PATH_CHARS = /[/\\]/
 
 function assertSafePathSegment(value: string, label: string): void {
-  if (!value || value === "." || value === ".." || UNSAFE_PATH_CHARS.test(value)) {
-    throw new Error(`Invalid ${label}: must be non-empty and contain no path separators`)
+  if (
+    !value ||
+    value === "." ||
+    value === ".." ||
+    UNSAFE_PATH_CHARS.test(value)
+  ) {
+    throw new Error(
+      `Invalid ${label}: must be non-empty and contain no path separators`
+    )
   }
 }
 
