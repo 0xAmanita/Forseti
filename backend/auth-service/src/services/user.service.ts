@@ -74,7 +74,7 @@ export class UserService {
       })
 
       return user
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to create user profile", error, {
         email: data.email,
       })
@@ -95,7 +95,7 @@ export class UserService {
       const response = await docClient.send(command)
 
       return (response.Item as User) || null
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to get user by ID", error, { userId })
       throw error
     }
@@ -119,7 +119,7 @@ export class UserService {
       const response = await docClient.send(command)
 
       return (response.Items?.[0] as User) || null
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to get user by email", error, { email })
       throw error
     }
@@ -139,7 +139,7 @@ export class UserService {
       // Build update expression dynamically
       const updateExpressions: string[] = []
       const expressionAttributeNames: Record<string, string> = {}
-      const expressionAttributeValues: Record<string, any> = {}
+      const expressionAttributeValues: Record<string, unknown> = {}
 
       if (data.firstName !== undefined) {
         updateExpressions.push("#firstName = :firstName")
@@ -194,7 +194,7 @@ export class UserService {
       logger.info("User profile updated", { userId, updatedBy })
 
       return response.Attributes as User
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to update user profile", error, { userId })
       throw error
     }
@@ -231,7 +231,7 @@ export class UserService {
       await docClient.send(command)
 
       logger.info("User status updated", { userId, status })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to update user status", error, { userId, status })
       throw error
     }
@@ -259,7 +259,7 @@ export class UserService {
       await docClient.send(command)
 
       logger.debug("User last sign-in updated", { userId })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to update last sign-in", error, { userId })
       // Don't throw, this is not critical
     }
@@ -288,7 +288,7 @@ export class UserService {
       await docClient.send(command)
 
       logger.info("User MFA status updated", { userId, mfaEnabled })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to update MFA status", error, { userId })
       throw error
     }
@@ -319,7 +319,7 @@ export class UserService {
       await docClient.send(command)
 
       logger.info("Invitation marked as accepted", { userId })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to mark invitation as accepted", error, { userId })
       throw error
     }
@@ -375,7 +375,7 @@ export class UserService {
       const response = await docClient.send(command)
 
       return (response.Items as User[]) || []
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to list users", error)
       throw error
     }
@@ -388,7 +388,7 @@ export class UserService {
     try {
       const users = await this.listUsers({ role })
       return users.length
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to count users by role", error, { role })
       return 0
     }

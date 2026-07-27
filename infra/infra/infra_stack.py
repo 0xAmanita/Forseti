@@ -10,6 +10,8 @@ from aws_cdk import Stack
 from constructs import Construct
 
 from infra.constructs.admin_init_construct import AdminInitConstruct
+from infra.constructs.attachment_api_construct import AttachmentApiConstruct
+from infra.constructs.attachment_storage_construct import AttachmentStorageConstruct
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
@@ -72,6 +74,24 @@ class InfraStack(Stack):
         admin_init.custom_resource.node.add_dependency(cognito.admin_group)
 
         # ====================================================================
+        # ATTACHMENT INFRASTRUCTURE (DS-03)
+        # ====================================================================
+
+        # 5. S3 bucket for attachment file bytes
+        attachment_storage = AttachmentStorageConstruct(self, "AttachmentStorage")
+
+        # 6. Attachment API with its own Lambda and API Gateway
+        attachment_api = AttachmentApiConstruct(
+            self,
+            "AttachmentApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            attachments_table=database.attachments_table,
+            attachments_bucket=attachment_storage.bucket,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
         # CLOUDFORMATION OUTPUTS
         # ====================================================================
 
@@ -126,6 +146,28 @@ class InfraStack(Stack):
                 "Secrets Manager ARN holding the initial admin temporary password. "
                 "Retrieve it via `aws secretsmanager get-secret-value` (never printed to CFN outputs/logs)."
             ),
+        )
+
+        # Attachment outputs
+        cdk.CfnOutput(
+            self,
+            "AttachmentApiUrl",
+            value=attachment_api.api.url,
+            description="Attachment API Gateway URL",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "AttachmentsTableName",
+            value=database.attachments_table.table_name,
+            description="Attachments DynamoDB Table Name",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "AttachmentsBucketName",
+            value=attachment_storage.bucket.bucket_name,
+            description="Attachments S3 Bucket Name",
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:

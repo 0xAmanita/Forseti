@@ -57,7 +57,7 @@ export function validateRole(role: string): role is UserRole {
 /**
  * Validate required fields
  */
-export function validateRequiredFields<T extends Record<string, any>>(
+export function validateRequiredFields<T extends object>(
   data: T,
   requiredFields: (keyof T)[]
 ): void {

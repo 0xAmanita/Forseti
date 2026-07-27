@@ -7,6 +7,7 @@ import {
   canAccessResource,
   mergePermissions,
 } from "../permissions"
+import type { UserRole } from "../../types"
 
 describe("getPermissionsForRole", () => {
   it("returns wildcard for Admin", () => {
@@ -54,7 +55,7 @@ describe("getPermissionsForRole", () => {
   })
 
   it("returns empty array for unknown role", () => {
-    const result = getPermissionsForRole("Unknown" as any)
+    const result = getPermissionsForRole("Unknown" as UserRole)
     expect(result).toEqual([])
   })
 })

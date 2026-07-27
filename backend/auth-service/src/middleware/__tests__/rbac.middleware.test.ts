@@ -17,7 +17,9 @@ vi.mock("../../services/audit.service", () => ({
   AuditService: { logPermissionDenied: mockLogPermissionDenied },
 }))
 
-function createMockContext(user?: Partial<ContextUser>): Context<AppEnv> {
+function createMockContext(
+  user?: Partial<ContextUser>
+): Context<{ Variables: HonoVariables }> {
   const contextUser: ContextUser | undefined = user
     ? {
         userId: "user-123",
@@ -29,7 +31,7 @@ function createMockContext(user?: Partial<ContextUser>): Context<AppEnv> {
       }
     : undefined
 
-  const json = vi.fn().mockReturnValue({} as any)
+  const json = vi.fn().mockReturnValue({})
 
   return {
     get: vi.fn((key: string) => {
@@ -46,14 +48,14 @@ function createMockContext(user?: Partial<ContextUser>): Context<AppEnv> {
     text: vi.fn(),
     html: vi.fn(),
     redirect: vi.fn(),
-    res: undefined as any,
-    event: undefined as any,
-    executionCtx: undefined as any,
+    res: undefined,
+    event: undefined,
+    executionCtx: undefined,
     render: vi.fn(),
     notFound: vi.fn(),
     header: vi.fn(),
     status: vi.fn(),
-  } as unknown as Context<AppEnv>
+  } as unknown as Context<{ Variables: HonoVariables }>
 }
 
 function createNext() {
@@ -81,7 +83,7 @@ describe("requireRole", () => {
     const next = createNext()
     const handler = requireRole("Admin", "Accountant")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
@@ -99,7 +101,7 @@ describe("requireRole", () => {
     const next = createNext()
     const handler = requireRole("Admin")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
@@ -161,7 +163,7 @@ describe("requirePermission", () => {
     const next = createNext()
     const handler = requirePermission("invoices:write")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
@@ -180,7 +182,7 @@ describe("requirePermission", () => {
     const next = createNext()
     const handler = requirePermission("invoices:write")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
@@ -223,7 +225,7 @@ describe("requireAnyPermission", () => {
     const next = createNext()
     const handler = requireAnyPermission("invoices:write", "periods:lock")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
@@ -242,7 +244,7 @@ describe("requireAnyPermission", () => {
     const next = createNext()
     const handler = requireAnyPermission("invoices:write")
 
-    const result = await handler(c, next)
+    await handler(c, next)
 
     expect(next).not.toHaveBeenCalled()
     expect(c.json).toHaveBeenCalledWith(
