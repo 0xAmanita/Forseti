@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { v4 as uuidv4 } from "uuid"
 import { requireAuth } from "../middleware/auth.middleware"
+import { validateTIN } from "../../../shared/src/validation/tin"
 import { requirePermission } from "../middleware/rbac.middleware"
 import { AuditService } from "../services/audit.service"
 import { logger } from "../utils/logger"
@@ -92,6 +93,15 @@ invoices.post(
         )
       }
 
+      const tinResult = validateTIN(tin)
+      if (!tinResult.valid) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          tinResult.message
+        )
+      }
+
       const parsedAmount = parseFloat(amount)
       if (isNaN(parsedAmount) || parsedAmount <= 0) {
         throw new AppError(
@@ -110,7 +120,7 @@ invoices.post(
         id,
         invoiceNumber,
         taxpayerName,
-        tin,
+        tin: tinResult.normalized || tin,
         amount: parsedAmount,
         taxAmount,
         status: "ISSUED",

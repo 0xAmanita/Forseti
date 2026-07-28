@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { validateTIN } from '../utils/validation/tin';
 
 interface Invoice {
   id: string;
@@ -116,12 +117,19 @@ export default function AuditLogPage() {
       alert('Please fill out all fields');
       return;
     }
+
+    const tinResult = validateTIN(tin);
+    if (!tinResult.valid) {
+      alert(tinResult.message);
+      return;
+    }
+
     setCreating(true);
     try {
       const res = await api.createInvoice({
         invoiceNumber,
         taxpayerName,
-        tin,
+        tin: tinResult.normalized || tin,
         amount: parseFloat(amount),
       });
 
