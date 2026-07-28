@@ -4,7 +4,8 @@
   "workspaces": [
     "shared",
     "auth-service",
-    "attachment-service"
+    "attachment-service",
+    "company-service"
   ],
   "scripts": {
     "format": "prettier --write .",
