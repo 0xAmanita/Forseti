@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest"
-import { assertValidTIN, assertValidRdoCode, assertValidTaxType, assertValidClassification } from "../validators"
+import {
+  assertValidTIN,
+  assertValidRdoCode,
+  assertValidTaxType,
+  assertValidClassification,
+} from "../validators"
 
 describe("assertValidTIN", () => {
   it("accepts a valid 9-digit TIN", () => {
@@ -15,15 +20,21 @@ describe("assertValidTIN", () => {
   })
 
   it("rejects all-zeros TIN", () => {
-    expect(() => assertValidTIN("000000000")).toThrow("TIN cannot contain all zeros")
+    expect(() => assertValidTIN("000000000")).toThrow(
+      "TIN cannot contain all zeros"
+    )
   })
 
   it("rejects TIN with letters", () => {
-    expect(() => assertValidTIN("12345A789")).toThrow("TIN must contain digits only")
+    expect(() => assertValidTIN("12345A789")).toThrow(
+      "TIN must contain digits only"
+    )
   })
 
   it("rejects TIN with wrong length", () => {
-    expect(() => assertValidTIN("12345")).toThrow("TIN must contain 9 or 12 digits")
+    expect(() => assertValidTIN("12345")).toThrow(
+      "TIN must contain 9 or 12 digits"
+    )
   })
 
   it("rejects empty TIN", () => {
