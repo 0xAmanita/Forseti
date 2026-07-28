@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
-import companiesRoutes from "./routes/companies.routes"
+import profilesRoutes from "./routes/profiles.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
 
@@ -35,13 +35,13 @@ app.use(
 app.get("/health", (c) => {
   return c.json({
     status: "healthy",
-    service: "ph-tax-company-service",
+    service: "ph-tax-profile-service",
     timestamp: new Date().toISOString(),
     version: "1.0.0",
   })
 })
 
-app.route("/companies", companiesRoutes)
+app.route("/profile", profilesRoutes)
 
 app.notFound((c) => {
   return c.json(

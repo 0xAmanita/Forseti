@@ -47,38 +47,38 @@ export class AuditService {
     }
   }
 
-  static async logCompanyCreated(
-    companyId: string,
+  static async logProfileCreated(
+    profileId: string,
     registeredName: string,
     tin: string,
     actorId: string,
     actorEmail: string
   ): Promise<void> {
     await this.log({
-      entityId: companyId,
-      eventType: "COMPANY_CREATED",
+      entityId: profileId,
+      eventType: "PROFILE_CREATED",
       actorId,
       actorEmail,
-      action: "CREATE_COMPANY",
-      resource: "Company",
-      afterState: { companyId, registeredName, tin },
+      action: "CREATE_PROFILE",
+      resource: "Profile",
+      afterState: { profileId, registeredName, tin },
     })
   }
 
-  static async logCompanyUpdated(
-    companyId: string,
+  static async logProfileUpdated(
+    profileId: string,
     beforeState: Record<string, unknown>,
     afterState: Record<string, unknown>,
     actorId: string,
     actorEmail: string
   ): Promise<void> {
     await this.log({
-      entityId: companyId,
-      eventType: "COMPANY_UPDATED",
+      entityId: profileId,
+      eventType: "PROFILE_UPDATED",
       actorId,
       actorEmail,
-      action: "UPDATE_COMPANY",
-      resource: "Company",
+      action: "UPDATE_PROFILE",
+      resource: "Profile",
       beforeState,
       afterState,
     })

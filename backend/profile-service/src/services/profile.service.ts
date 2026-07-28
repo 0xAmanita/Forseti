@@ -13,25 +13,25 @@ import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import { getCurrentTimestamp } from "../utils/validators"
 import {
-  Company,
-  CreateCompanyRequest,
-  UpdateCompanyRequest,
+  Profile,
+  CreateProfileRequest,
+  UpdateProfileRequest,
   ContextUser,
 } from "../types"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
 
-const COMPANIES_TABLE = config.get("COMPANIES_TABLE")
+const PROFILES_TABLE = config.get("PROFILES_TABLE")
 
-export class CompanyService {
+export class ProfileService {
   static async create(
-    data: CreateCompanyRequest,
+    data: CreateProfileRequest,
     currentUser: ContextUser
-  ): Promise<Company> {
+  ): Promise<Profile> {
     const now = getCurrentTimestamp()
-    const company: Company = {
-      companyId: uuidv4(),
+    const profile: Profile = {
+      profileId: uuidv4(),
       registeredName: data.registeredName,
       tin: data.tin,
       rdoCode: data.rdoCode,
@@ -46,45 +46,45 @@ export class CompanyService {
 
     await docClient.send(
       new PutCommand({
-        TableName: COMPANIES_TABLE,
-        Item: company,
-        ConditionExpression: "attribute_not_exists(companyId)",
+        TableName: PROFILES_TABLE,
+        Item: profile,
+        ConditionExpression: "attribute_not_exists(profileId)",
       })
     )
 
-    logger.info("Company created", {
-      companyId: company.companyId,
-      tin: company.tin,
-      registeredName: company.registeredName,
+    logger.info("Profile created", {
+      profileId: profile.profileId,
+      tin: profile.tin,
+      registeredName: profile.registeredName,
     })
 
-    return company
+    return profile
   }
 
-  static async getById(companyId: string): Promise<Company | null> {
+  static async getById(profileId: string): Promise<Profile | null> {
     const result = await docClient.send(
       new GetCommand({
-        TableName: COMPANIES_TABLE,
-        Key: { companyId },
+        TableName: PROFILES_TABLE,
+        Key: { profileId },
       })
     )
 
-    return (result.Item as Company) || null
+    return (result.Item as Profile) || null
   }
 
   static async update(
-    companyId: string,
-    data: UpdateCompanyRequest,
+    profileId: string,
+    data: UpdateProfileRequest,
     version: number,
     currentUser: ContextUser
-  ): Promise<Company | null> {
+  ): Promise<Profile | null> {
     const now = getCurrentTimestamp()
 
     const updateExpressions: string[] = []
     const expressionAttributeNames: Record<string, string> = {}
     const expressionAttributeValues: Record<string, unknown> = {}
 
-    const fields: (keyof UpdateCompanyRequest)[] = [
+    const fields: (keyof UpdateProfileRequest)[] = [
       "registeredName",
       "rdoCode",
       "registeredAddress",
@@ -124,8 +124,8 @@ export class CompanyService {
     try {
       const result = await docClient.send(
         new UpdateCommand({
-          TableName: COMPANIES_TABLE,
-          Key: { companyId },
+          TableName: PROFILES_TABLE,
+          Key: { profileId },
           UpdateExpression: `SET ${updateExpressions.join(", ")}`,
           ConditionExpression: "#version = :expectedVersion",
           ExpressionAttributeNames: expressionAttributeNames,
@@ -134,18 +134,18 @@ export class CompanyService {
         })
       )
 
-      logger.info("Company updated", {
-        companyId,
+      logger.info("Profile updated", {
+        profileId,
         updatedBy: currentUser.userId,
         previousVersion: version,
         newVersion: version + 1,
       })
 
-      return (result.Attributes as Company) || null
+      return (result.Attributes as Profile) || null
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         logger.warn("Optimistic lock conflict", {
-          companyId,
+          profileId,
           expectedVersion: version,
         })
         return null

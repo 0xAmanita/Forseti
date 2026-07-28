@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { CompanyService } from "../services/company.service"
+import { ProfileService } from "../services/profile.service"
 import { AuditService } from "../services/audit.service"
 import { requireAuth } from "../middleware/auth.middleware"
 import { logger } from "../utils/logger"
@@ -15,15 +15,15 @@ import {
   ErrorCode,
   ContextUser,
   HonoVariables,
-  CreateCompanyRequest,
-  UpdateCompanyRequest,
+  CreateProfileRequest,
+  UpdateProfileRequest,
 } from "../types"
 
-const companies = new Hono<{ Variables: HonoVariables }>()
+const profiles = new Hono<{ Variables: HonoVariables }>()
 
-companies.post("/", requireAuth, async (c) => {
+profiles.post("/", requireAuth, async (c) => {
   try {
-    const body = (await c.req.json()) as CreateCompanyRequest
+    const body = (await c.req.json()) as CreateProfileRequest
 
     validateRequiredFields(body, [
       "registeredName",
@@ -42,24 +42,24 @@ companies.post("/", requireAuth, async (c) => {
 
     const currentUser = c.get("user") as ContextUser
 
-    const company = await CompanyService.create(body, currentUser)
+    const profile = await ProfileService.create(body, currentUser)
 
-    AuditService.logCompanyCreated(
-      company.companyId,
-      company.registeredName,
-      company.tin,
+    AuditService.logProfileCreated(
+      profile.profileId,
+      profile.registeredName,
+      profile.tin,
       currentUser.userId,
       currentUser.email
     )
 
-    logger.info("Company created via API", {
-      companyId: company.companyId,
+    logger.info("Profile created via API", {
+      profileId: profile.profileId,
       createdBy: currentUser.userId,
     })
 
-    return c.json({ success: true, data: company }, 201)
+    return c.json({ success: true, data: profile }, 201)
   } catch (error) {
-    logger.error("Failed to create company", error)
+    logger.error("Failed to create profile", error)
 
     if (error instanceof AppError) {
       return c.json(
@@ -69,29 +69,29 @@ companies.post("/", requireAuth, async (c) => {
     }
 
     return c.json(
-      { success: false, error: "Failed to create company", code: ErrorCode.INTERNAL_ERROR },
+      { success: false, error: "Failed to create profile", code: ErrorCode.INTERNAL_ERROR },
       500 as const
     )
   }
 })
 
-companies.get("/:companyId", requireAuth, async (c) => {
+profiles.get("/:profileId", requireAuth, async (c) => {
   try {
-    const companyId = c.req.param("companyId")
+    const profileId = c.req.param("profileId")
 
-    if (!companyId) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Company ID is required")
+    if (!profileId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Profile ID is required")
     }
 
-    const company = await CompanyService.getById(companyId)
+    const profile = await ProfileService.getById(profileId)
 
-    if (!company) {
-      throw new AppError(404, ErrorCode.NOT_FOUND, "Company not found")
+    if (!profile) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Profile not found")
     }
 
-    return c.json({ success: true, data: company })
+    return c.json({ success: true, data: profile })
   } catch (error) {
-    logger.error("Failed to get company", error)
+    logger.error("Failed to get profile", error)
 
     if (error instanceof AppError) {
       return c.json(
@@ -101,18 +101,18 @@ companies.get("/:companyId", requireAuth, async (c) => {
     }
 
     return c.json(
-      { success: false, error: "Failed to get company", code: ErrorCode.INTERNAL_ERROR },
+      { success: false, error: "Failed to get profile", code: ErrorCode.INTERNAL_ERROR },
       500 as const
     )
   }
 })
 
-companies.patch("/:companyId", requireAuth, async (c) => {
+profiles.patch("/:profileId", requireAuth, async (c) => {
   try {
-    const companyId = c.req.param("companyId")
+    const profileId = c.req.param("profileId")
 
-    if (!companyId) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Company ID is required")
+    if (!profileId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Profile ID is required")
     }
 
     const versionHeader = c.req.header("If-Match")
@@ -135,12 +135,12 @@ companies.patch("/:companyId", requireAuth, async (c) => {
 
     const currentUser = c.get("user") as ContextUser
 
-    const existing = await CompanyService.getById(companyId)
+    const existing = await ProfileService.getById(profileId)
     if (!existing) {
-      throw new AppError(404, ErrorCode.NOT_FOUND, "Company not found")
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Profile not found")
     }
 
-    const body = (await c.req.json()) as UpdateCompanyRequest
+    const body = (await c.req.json()) as UpdateProfileRequest
 
     if (body.taxType !== undefined) {
       assertValidTaxType(body.taxType)
@@ -149,32 +149,32 @@ companies.patch("/:companyId", requireAuth, async (c) => {
       assertValidClassification(body.taxpayerClassification)
     }
 
-    const updated = await CompanyService.update(companyId, body, version, currentUser)
+    const updated = await ProfileService.update(profileId, body, version, currentUser)
 
     if (!updated) {
       throw new AppError(
         409,
         ErrorCode.CONFLICT,
-        "Company has been modified by another request. Please re-fetch and retry."
+        "Profile has been modified by another request. Please re-fetch and retry."
       )
     }
 
-    AuditService.logCompanyUpdated(
-      companyId,
+    AuditService.logProfileUpdated(
+      profileId,
       { ...existing, version: existing.version } as Record<string, unknown>,
       { ...updated, version: updated.version } as Record<string, unknown>,
       currentUser.userId,
       currentUser.email
     )
 
-    logger.info("Company updated via API", {
-      companyId,
+    logger.info("Profile updated via API", {
+      profileId,
       updatedBy: currentUser.userId,
     })
 
     return c.json({ success: true, data: updated })
   } catch (error) {
-    logger.error("Failed to update company", error)
+    logger.error("Failed to update profile", error)
 
     if (error instanceof AppError) {
       return c.json(
@@ -184,10 +184,10 @@ companies.patch("/:companyId", requireAuth, async (c) => {
     }
 
     return c.json(
-      { success: false, error: "Failed to update company", code: ErrorCode.INTERNAL_ERROR },
+      { success: false, error: "Failed to update profile", code: ErrorCode.INTERNAL_ERROR },
       500 as const
     )
   }
 })
 
-export default companies
+export default profiles

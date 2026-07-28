@@ -5,7 +5,7 @@
     "shared",
     "auth-service",
     "attachment-service",
-    "company-service"
+    "profile-service"
   ],
   "scripts": {
     "format": "prettier --write .",

@@ -12,7 +12,7 @@
   "include": [
     "auth-service/src/**/*.ts",
     "attachment-service/src/**/*.ts",
-    "company-service/src/**/*.ts",
+    "profile-service/src/**/*.ts",
     "shared/src/**/*.ts"
   ],
   "exclude": ["node_modules", "dist"]

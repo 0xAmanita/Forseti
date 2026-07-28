@@ -1,7 +1,7 @@
 {
-  "name": "ph-tax-company-service",
+  "name": "ph-tax-profile-service",
   "version": "1.0.0",
-  "description": "Company tax profile management service for Philippine Tax Invoicing App",
+  "description": "Tax profile management service for Philippine Tax Invoicing App",
   "main": "dist/index.js",
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --external:@aws-sdk/* --sourcemap",
@@ -14,7 +14,7 @@
     "aws",
     "lambda",
     "hono",
-    "company",
+    "profile",
     "tax"
   ],
   "author": "",

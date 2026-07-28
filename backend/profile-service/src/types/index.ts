@@ -6,8 +6,8 @@ export type TaxType = "VAT" | "Non-VAT"
 
 export type TaxpayerClassification = "Micro" | "Small" | "Medium" | "Large"
 
-export interface Company {
-  companyId: string
+export interface Profile {
+  profileId: string
   registeredName: string
   tin: string
   rdoCode: string
@@ -22,7 +22,7 @@ export interface Company {
   updatedAt?: string
 }
 
-export interface CreateCompanyRequest {
+export interface CreateProfileRequest {
   registeredName: string
   tin: string
   rdoCode: string
@@ -32,7 +32,7 @@ export interface CreateCompanyRequest {
   taxpayerClassification: TaxpayerClassification
 }
 
-export interface UpdateCompanyRequest {
+export interface UpdateProfileRequest {
   registeredName?: string
   rdoCode?: string
   registeredAddress?: string
@@ -67,7 +67,7 @@ export type HonoVariables = {
 export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
-  COMPANIES_TABLE: string
+  PROFILES_TABLE: string
   AUDIT_LOG_TABLE: string
   REGION: string
   TZ: string
@@ -98,8 +98,8 @@ export class AppError extends Error {
 }
 
 export type AuditEventType =
-  | "COMPANY_CREATED"
-  | "COMPANY_UPDATED"
+  | "PROFILE_CREATED"
+  | "PROFILE_UPDATED"
 
 export interface AuditLogEntry {
   entityId: string
