@@ -2,7 +2,12 @@ import { validateTIN } from "@ph-tax/shared"
 import { ErrorCode, AppError, TaxType, TaxpayerClassification } from "../types"
 
 const VALID_TAX_TYPES: TaxType[] = ["VAT", "Non-VAT"]
-const VALID_CLASSIFICATIONS: TaxpayerClassification[] = ["Micro", "Small", "Medium", "Large"]
+const VALID_CLASSIFICATIONS: TaxpayerClassification[] = [
+  "Micro",
+  "Small",
+  "Medium",
+  "Large",
+]
 
 export function validateRequiredFields<T extends object>(
   data: T,
@@ -33,13 +38,19 @@ export function assertValidTaxType(value: string): asserts value is TaxType {
   }
 }
 
-export function assertValidClassification(value: string): asserts value is TaxpayerClassification {
+export function assertValidClassification(
+  value: string
+): asserts value is TaxpayerClassification {
   if (!VALID_CLASSIFICATIONS.includes(value as TaxpayerClassification)) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
       "Invalid taxpayer classification",
-      { field: "taxpayerClassification", value, allowedValues: VALID_CLASSIFICATIONS }
+      {
+        field: "taxpayerClassification",
+        value,
+        allowedValues: VALID_CLASSIFICATIONS,
+      }
     )
   }
 }

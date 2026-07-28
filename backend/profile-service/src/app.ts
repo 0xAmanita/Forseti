@@ -26,7 +26,12 @@ app.use(
     },
     credentials: true,
     allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "If-Match", "X-Requested-With"],
+    allowHeaders: [
+      "Content-Type",
+      "Authorization",
+      "If-Match",
+      "X-Requested-With",
+    ],
     exposeHeaders: ["Content-Length", "X-Request-Id"],
     maxAge: 86400,
   })

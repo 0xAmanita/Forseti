@@ -7,8 +7,8 @@ import type {
 
 type FakeItem = Record<string, unknown>
 
-const { store, send, PutCommand, GetCommand, UpdateCommand } =
-  vi.hoisted(() => {
+const { store, send, PutCommand, GetCommand, UpdateCommand } = vi.hoisted(
+  () => {
     class PutCommand {
       input: PutCommandInput
       constructor(input: PutCommandInput) {
@@ -75,7 +75,8 @@ const { store, send, PutCommand, GetCommand, UpdateCommand } =
     )
 
     return { store, send, PutCommand, GetCommand, UpdateCommand }
-  })
+  }
+)
 
 vi.mock("../../utils/config", () => ({
   config: {

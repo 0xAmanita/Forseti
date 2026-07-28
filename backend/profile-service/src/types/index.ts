@@ -97,9 +97,7 @@ export class AppError extends Error {
   }
 }
 
-export type AuditEventType =
-  | "PROFILE_CREATED"
-  | "PROFILE_UPDATED"
+export type AuditEventType = "PROFILE_CREATED" | "PROFILE_UPDATED"
 
 export interface AuditLogEntry {
   entityId: string

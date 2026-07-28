@@ -63,13 +63,22 @@ profiles.post("/", requireAuth, async (c) => {
 
     if (error instanceof AppError) {
       return c.json(
-        { success: false, error: error.message, code: error.code, details: error.details },
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
         error.statusCode
       )
     }
 
     return c.json(
-      { success: false, error: "Failed to create profile", code: ErrorCode.INTERNAL_ERROR },
+      {
+        success: false,
+        error: "Failed to create profile",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
       500 as const
     )
   }
@@ -95,13 +104,22 @@ profiles.get("/:profileId", requireAuth, async (c) => {
 
     if (error instanceof AppError) {
       return c.json(
-        { success: false, error: error.message, code: error.code, details: error.details },
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
         error.statusCode
       )
     }
 
     return c.json(
-      { success: false, error: "Failed to get profile", code: ErrorCode.INTERNAL_ERROR },
+      {
+        success: false,
+        error: "Failed to get profile",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
       500 as const
     )
   }
@@ -149,7 +167,12 @@ profiles.patch("/:profileId", requireAuth, async (c) => {
       assertValidClassification(body.taxpayerClassification)
     }
 
-    const updated = await ProfileService.update(profileId, body, version, currentUser)
+    const updated = await ProfileService.update(
+      profileId,
+      body,
+      version,
+      currentUser
+    )
 
     if (!updated) {
       throw new AppError(
@@ -178,13 +201,22 @@ profiles.patch("/:profileId", requireAuth, async (c) => {
 
     if (error instanceof AppError) {
       return c.json(
-        { success: false, error: error.message, code: error.code, details: error.details },
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
         error.statusCode
       )
     }
 
     return c.json(
-      { success: false, error: "Failed to update profile", code: ErrorCode.INTERNAL_ERROR },
+      {
+        success: false,
+        error: "Failed to update profile",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
       500 as const
     )
   }
