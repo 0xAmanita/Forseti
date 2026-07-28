@@ -55,6 +55,12 @@ export default function AuditLogPage() {
     limit: '15',
   });
 
+  const formatLogTime = (ts?: string) => {
+    if (!ts) return 'N/A';
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? 'Invalid Date' : d.toLocaleTimeString();
+  };
+
   // Load audit logs
   const fetchAuditLogs = async (merge = false, useNextToken: string | null = null) => {
     setLoading(true);
@@ -304,10 +310,10 @@ export default function AuditLogPage() {
                       </span>
                     </div>
                     <div style={{ fontSize: 12, color: '#94a3b8', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-                      <div>Customer: {inv.taxpayerName}</div>
-                      <div>TIN: {inv.tin}</div>
-                      <div>Subtotal: ₱{inv.amount.toLocaleString()}</div>
-                      <div>VAT (12%): ₱{inv.taxAmount.toLocaleString()}</div>
+                      <div>Customer: {inv.taxpayerName || 'N/A'}</div>
+                      <div>TIN: {inv.tin || 'N/A'}</div>
+                      <div>Subtotal: ₱{inv.amount?.toLocaleString() ?? '0'}</div>
+                      <div>VAT (12%): ₱{inv.taxAmount?.toLocaleString() ?? '0'}</div>
                       <div style={{ gridColumn: 'span 2', marginTop: 4, fontSize: 11 }}>
                         ID: <code style={{ color: '#38bdf8', background: '#1e293b', padding: '2px 4px', borderRadius: 3 }}>{inv.id}</code>
                       </div>
@@ -442,7 +448,7 @@ export default function AuditLogPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
                       <span style={{ color: '#38bdf8', fontWeight: 600 }}>{log.eventType}</span>
-                      <span style={{ color: '#64748b' }}>{new Date(log.timestamp).toLocaleTimeString()}</span>
+                      <span style={{ color: '#64748b' }}>{formatLogTime(log.timestamp)}</span>
                     </div>
                     <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 2 }}>{log.action}</div>
                     <div style={{ fontSize: 11, color: '#94a3b8' }}>
