@@ -1,7 +1,19 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+function subscribeTokenRefresh(cb: (token: string) => void) {
+  refreshSubscribers.push(cb);
+}
+
+function onRefreshed(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
 async function request(path: string, options: RequestInit = {}): Promise<any> {
-  const token = localStorage.getItem('authToken');
+  let token = localStorage.getItem('authToken');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
@@ -9,6 +21,58 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+  // If unauthorized (401), attempt to refresh token
+  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) {
+      return res.json();
+    }
+
+    if (!isRefreshing) {
+      isRefreshing = true;
+      try {
+        const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+
+        if (refreshRes.ok) {
+          const refreshData = await refreshRes.json();
+          if (refreshData.success && refreshData.data?.idToken) {
+            const newToken = refreshData.data.idToken;
+            localStorage.setItem('authToken', newToken);
+            isRefreshing = false;
+            onRefreshed(newToken);
+          } else {
+            throw new Error('Refresh response invalid');
+          }
+        } else {
+          throw new Error('Refresh request failed');
+        }
+      } catch (err) {
+        isRefreshing = false;
+        refreshSubscribers = [];
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+        return res.json();
+      }
+    }
+
+    // Wait for the token refresh to complete and retry the request
+    return new Promise((resolve) => {
+      subscribeTokenRefresh((newToken) => {
+        headers['Authorization'] = `Bearer ${newToken}`;
+        resolve(
+          fetch(`${API_BASE}${path}`, { ...options, headers }).then((r) => r.json())
+        );
+      });
+    });
+  }
+
   return res.json();
 }
 
