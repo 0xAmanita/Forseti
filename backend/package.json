@@ -2,9 +2,10 @@
   "name": "backend",
   "private": true,
   "workspaces": [
+    "shared",
     "auth-service",
     "audit-service",
-    "shared"
+    "attachment-service"
   ],
   "scripts": {
     "format": "prettier --write .",

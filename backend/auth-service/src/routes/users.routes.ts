@@ -24,6 +24,8 @@ import {
   UpdateUserRequest,
   ContextUser,
   HonoVariables,
+  UserRole,
+  UserStatus,
 } from "../types"
 
 const users = new Hono<{ Variables: HonoVariables }>()
@@ -38,9 +40,11 @@ users.get("/", requireAuth, adminOnly, async (c) => {
     const status = c.req.query("status")
     const limit = parseInt(c.req.query("limit") || "100")
 
-    const filters: any = { limit }
-    if (role) filters.role = role
-    if (status) filters.status = status
+    const filters: { role?: UserRole; status?: UserStatus; limit: number } = {
+      limit,
+    }
+    if (role) filters.role = role as UserRole
+    if (status) filters.status = status as UserStatus
 
     const userList = await UserService.listUsers(filters)
 
@@ -56,7 +60,7 @@ users.get("/", requireAuth, adminOnly, async (c) => {
         },
       },
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to list users", error)
 
     return c.json(
@@ -186,7 +190,7 @@ users.post("/", requireAuth, adminOnly, async (c) => {
       },
       201
     )
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to create user", error)
 
     if (error instanceof AppError) {
@@ -197,7 +201,7 @@ users.post("/", requireAuth, adminOnly, async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any as any
+        error.statusCode
       )
     }
 
@@ -234,7 +238,7 @@ users.get("/:userId", requireAuth, adminOnly, async (c) => {
       success: true,
       data: user,
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to get user", error)
 
     if (error instanceof AppError) {
@@ -244,7 +248,7 @@ users.get("/:userId", requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -341,7 +345,7 @@ users.patch("/:userId", requireAuth, adminOnly, async (c) => {
       data: updatedUser,
       message: "User updated successfully",
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to update user", error)
 
     if (error instanceof AppError) {
@@ -352,7 +356,7 @@ users.patch("/:userId", requireAuth, adminOnly, async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any as any
+        error.statusCode
       )
     }
 
@@ -435,7 +439,7 @@ users.post("/:userId/deactivate", requireAuth, adminOnly, async (c) => {
       success: true,
       message: "User deactivated successfully",
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to deactivate user", error)
 
     if (error instanceof AppError) {
@@ -445,7 +449,7 @@ users.post("/:userId/deactivate", requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -503,7 +507,7 @@ users.post("/:userId/reactivate", requireAuth, adminOnly, async (c) => {
       success: true,
       message: "User reactivated successfully",
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to reactivate user", error)
 
     if (error instanceof AppError) {
@@ -513,7 +517,7 @@ users.post("/:userId/reactivate", requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -569,7 +573,7 @@ users.post("/:userId/reset-password", requireAuth, adminOnly, async (c) => {
       message:
         "Password reset successfully. User will receive instructions via email.",
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Failed to reset password", error)
 
     if (error instanceof AppError) {
@@ -579,7 +583,7 @@ users.post("/:userId/reset-password", requireAuth, adminOnly, async (c) => {
           error: error.message,
           code: error.code,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 

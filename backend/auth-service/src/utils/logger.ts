@@ -8,7 +8,7 @@ import { config } from "./config"
 type LogLevel = "debug" | "info" | "warn" | "error"
 
 interface LogContext {
-  [key: string]: any
+  [key: string]: unknown
 }
 
 class Logger {
@@ -48,12 +48,12 @@ class Logger {
     this.log("warn", message, context)
   }
 
-  error(message: string, error?: Error | any, context?: LogContext): void {
+  error(message: string, error?: unknown, context?: LogContext): void {
+    const err = error instanceof Error ? error : undefined
+
     this.log("error", message, {
       ...context,
-      error: error?.message,
-      stack: error?.stack,
-      ...error,
+      ...(err ? { ...err, error: err.message, stack: err.stack } : { error }),
     })
   }
 }

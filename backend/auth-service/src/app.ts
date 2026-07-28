@@ -89,7 +89,7 @@ app.onError((err, c) => {
         code: err.code,
         details: err.details,
       },
-      err.statusCode as any
+      err.statusCode
     )
   }
 

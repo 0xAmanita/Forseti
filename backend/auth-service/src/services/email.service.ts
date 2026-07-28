@@ -152,7 +152,7 @@ Powered by AWS Cognito
       await client.send(command)
 
       logger.info("Invitation email sent", { toEmail })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to send invitation email", error, { toEmail })
       // Don't throw - email failure shouldn't block user creation
     }
@@ -244,7 +244,7 @@ PH Tax App
       await client.send(command)
 
       logger.info("Password reset email sent", { toEmail })
-    } catch (error: any) {
+    } catch (error) {
       logger.error("Failed to send password reset email", error, { toEmail })
     }
   }

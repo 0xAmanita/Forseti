@@ -14,8 +14,30 @@ export default [
     files: ["**/*.ts"],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          allowDefaultProject: [
+            "attachment-service/vitest.config.ts",
+            "auth-service/vitest.config.ts",
+          ],
+        },
+        tsconfigRootDir: import.meta.dirname,
       },
+    },
+  },
+
+  {
+    files: ["**/esbuild.config.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: {
+        process: "readonly",
+        require: "readonly",
+        module: "readonly",
+        __dirname: "readonly",
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
 ]

@@ -172,7 +172,7 @@ auth.post("/login", async (c) => {
     }
 
     // Get user profile from DynamoDB
-    let user = await UserService.getUserByEmail(email)
+    const user = await UserService.getUserByEmail(email)
 
     if (!user) {
       await AuditService.logFailedSignIn(
@@ -192,7 +192,7 @@ auth.post("/login", async (c) => {
     logger.info("User signed in successfully", { userId: user.userId, email })
 
     return c.json(buildLoginResponse(tokens, user), 200 as const)
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Login failed", error)
 
     if (error instanceof AppError) {
@@ -203,7 +203,7 @@ auth.post("/login", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -286,7 +286,7 @@ auth.post("/new-password", async (c) => {
       buildLoginResponse(tokens, user, "Password changed and login successful"),
       200
     )
-  } catch (error: any) {
+  } catch (error) {
     logger.error("New password challenge failed", error)
 
     if (error instanceof AppError) {
@@ -297,7 +297,7 @@ auth.post("/new-password", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -373,7 +373,7 @@ auth.post("/mfa/setup/verify", async (c) => {
       ),
       200
     )
-  } catch (error: any) {
+  } catch (error) {
     logger.error("MFA setup verification failed", error)
 
     if (error instanceof AppError) {
@@ -384,7 +384,7 @@ auth.post("/mfa/setup/verify", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -442,7 +442,7 @@ auth.post("/mfa/verify", async (c) => {
     })
 
     return c.json(buildLoginResponse(tokens, user), 200 as const)
-  } catch (error: any) {
+  } catch (error) {
     logger.error("MFA verification failed", error)
 
     if (error instanceof AppError) {
@@ -453,7 +453,7 @@ auth.post("/mfa/verify", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -491,7 +491,7 @@ auth.post("/logout", requireAuth, async (c) => {
       success: true,
       message: "Signed out successfully",
     })
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Logout failed", error)
 
     return c.json(
@@ -536,7 +536,7 @@ auth.post("/refresh", async (c) => {
     }
 
     return c.json(response, 200 as const)
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Token refresh failed", error)
 
     if (error instanceof AppError) {
@@ -547,7 +547,7 @@ auth.post("/refresh", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 
@@ -644,7 +644,7 @@ auth.post("/accept-invitation", async (c) => {
       buildLoginResponse(tokens, user, "Account activated successfully"),
       200
     )
-  } catch (error: any) {
+  } catch (error) {
     logger.error("Accept invitation failed", error)
 
     if (error instanceof AppError) {
@@ -655,7 +655,7 @@ auth.post("/accept-invitation", async (c) => {
           code: error.code,
           details: error.details,
         },
-        error.statusCode as any
+        error.statusCode
       )
     }
 

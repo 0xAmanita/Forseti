@@ -14,11 +14,15 @@ from constructs import Construct
 
 class DatabaseConstruct(Construct):
     """
-    DynamoDB tables for user profiles and audit logs.
+    DynamoDB tables for user profiles, audit logs, and attachments.
 
     Tables:
     - Users: Extended user profiles with role and permissions
     - AuditLog: Immutable event log with 10-year retention
+    - Attachments: Metadata for uploaded files, referenced by any business
+      entity (invoices, purchases, returns, etc.). Retained indefinitely -
+      no `ttl` attribute, since DynamoDB TTL performs an actual delete and
+      this table must never lose rows.
     """
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -128,6 +132,61 @@ class DatabaseConstruct(Construct):
             ),
             sort_key=dynamodb.Attribute(
                 name="timestamp", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # Attachments Table - Generic attachment metadata for any business entity
+        self.attachments_table = dynamodb.Table(
+            self,
+            "AttachmentsTable",
+            table_name="ph-tax-attachments",
+            partition_key=dynamodb.Attribute(
+                name="attachmentId", type=dynamodb.AttributeType.STRING
+            ),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,  # 10-year retention floor - never delete
+            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+            # No time_to_live_attribute: TTL performs a hard delete, which
+            # this table must never do (retention is a floor, not an expiry).
+        )
+
+        # GSI for entity-scoped queries: GET /attachments?entityType=&entityId=
+        # entityKey is `${entityType}#${entityId}`, set by the application.
+        self.attachments_table.add_global_secondary_index(
+            index_name="EntityIndex",
+            partition_key=dynamodb.Attribute(
+                name="entityKey", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="createdAt", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # GSI for status queries (e.g. finding stale PENDING uploads to clean up)
+        self.attachments_table.add_global_secondary_index(
+            index_name="StatusIndex",
+            partition_key=dynamodb.Attribute(
+                name="status", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="createdAt", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # GSI for "my uploads" queries
+        self.attachments_table.add_global_secondary_index(
+            index_name="UploaderIndex",
+            partition_key=dynamodb.Attribute(
+                name="uploadedBy", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="createdAt", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
         )
