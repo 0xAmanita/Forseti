@@ -190,3 +190,19 @@ class DatabaseConstruct(Construct):
             ),
             projection_type=dynamodb.ProjectionType.ALL,
         )
+
+        # Company Profile Table - Tax profile for company registration
+        self.profiles_table = dynamodb.Table(
+            self,
+            "ProfilesTable",
+            table_name="ph-tax-company-profile",
+            partition_key=dynamodb.Attribute(
+                name="profileId", type=dynamodb.AttributeType.STRING
+            ),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+        )
