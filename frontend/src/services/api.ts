@@ -29,17 +29,30 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
       return res.json();
     }
 
+    const refreshPromise = new Promise((resolve, reject) => {
+      subscribeTokenRefresh((newToken) => {
+        headers['Authorization'] = `Bearer ${newToken}`;
+        fetch(`${API_BASE}${path}`, { ...options, headers })
+          .then((r) => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    });
+
     if (!isRefreshing) {
       isRefreshing = true;
-      try {
-        const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        });
-
-        if (refreshRes.ok) {
-          const refreshData = await refreshRes.json();
+      fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+        .then((refreshRes) => {
+          if (refreshRes.ok) {
+            return refreshRes.json();
+          }
+          throw new Error('Refresh request failed');
+        })
+        .then((refreshData) => {
           if (refreshData.success && refreshData.data?.idToken) {
             const newToken = refreshData.data.idToken;
             localStorage.setItem('authToken', newToken);
@@ -48,29 +61,18 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
           } else {
             throw new Error('Refresh response invalid');
           }
-        } else {
-          throw new Error('Refresh request failed');
-        }
-      } catch (err) {
-        isRefreshing = false;
-        refreshSubscribers = [];
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-        return res.json();
-      }
+        })
+        .catch(() => {
+          isRefreshing = false;
+          refreshSubscribers = [];
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          window.location.href = '/login';
+        });
     }
 
-    // Wait for the token refresh to complete and retry the request
-    return new Promise((resolve) => {
-      subscribeTokenRefresh((newToken) => {
-        headers['Authorization'] = `Bearer ${newToken}`;
-        resolve(
-          fetch(`${API_BASE}${path}`, { ...options, headers }).then((r) => r.json())
-        );
-      });
-    });
+    return refreshPromise;
   }
 
   return res.json();
