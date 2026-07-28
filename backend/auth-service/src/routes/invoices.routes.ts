@@ -95,11 +95,7 @@ invoices.post(
 
       const tinResult = validateTIN(tin)
       if (!tinResult.valid) {
-        throw new AppError(
-          400,
-          ErrorCode.INVALID_INPUT,
-          tinResult.message
-        )
+        throw new AppError(400, ErrorCode.INVALID_INPUT, tinResult.message)
       }
 
       const parsedAmount = parseFloat(amount)

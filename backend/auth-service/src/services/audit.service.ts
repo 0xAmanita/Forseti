@@ -52,7 +52,8 @@ export class AuditService {
             ...logEntry,
             ttl,
           },
-          ConditionExpression: "attribute_not_exists(entityId) AND attribute_not_exists(#ts)",
+          ConditionExpression:
+            "attribute_not_exists(entityId) AND attribute_not_exists(#ts)",
           ExpressionAttributeNames: {
             "#ts": "timestamp",
           },
@@ -70,20 +71,26 @@ export class AuditService {
 
         // Handle collision in the exact same millisecond
         if (error.name === "ConditionalCheckFailedException") {
-          logger.warn("Audit log timestamp collision, regenerating timestamp and retrying", {
-            entityId: logEntry.entityId,
-            timestamp: logEntry.timestamp,
-            attempt: attempt + 1,
-          })
+          logger.warn(
+            "Audit log timestamp collision, regenerating timestamp and retrying",
+            {
+              entityId: logEntry.entityId,
+              timestamp: logEntry.timestamp,
+              attempt: attempt + 1,
+            }
+          )
           // Regenerate timestamp and eventId for the retry
           logEntry.timestamp = getCurrentTimestamp()
           logEntry.eventId = uuidv4()
         } else {
           // General write failure (network, throttling, etc.)
-          logger.warn(`Failed to create audit log (attempt ${attempt + 1}/${maxRetries})`, {
-            error: error.message,
-            eventType: logEntry.eventType,
-          })
+          logger.warn(
+            `Failed to create audit log (attempt ${attempt + 1}/${maxRetries})`,
+            {
+              error: error.message,
+              eventType: logEntry.eventType,
+            }
+          )
         }
 
         attempt++
