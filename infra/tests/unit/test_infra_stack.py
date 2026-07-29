@@ -161,3 +161,54 @@ def test_no_delete_endpoint_exposed_on_attachment_api():
     # No DELETE method should exist anywhere under the attachment API - the
     # ticket intentionally has no delete endpoint; removal is out of scope.
     assert attachment_lambda_delete_methods == []
+
+
+def test_invoice_series_table_and_issuance_table_are_retained():
+    template = _synth_template()
+
+    template.has_resource(
+        "AWS::DynamoDB::Table",
+        {
+            "DeletionPolicy": "Retain",
+            "UpdateReplacePolicy": "Retain",
+            "Properties": Match.object_like({"TableName": "ph-tax-invoice-series"}),
+        },
+    )
+
+    template.has_resource(
+        "AWS::DynamoDB::Table",
+        {
+            "DeletionPolicy": "Retain",
+            "UpdateReplacePolicy": "Retain",
+            "Properties": Match.object_like({"TableName": "ph-tax-invoice-issuance"}),
+        },
+    )
+
+
+def test_invoice_series_lambda_role_has_no_delete_permissions():
+    template = _synth_template()
+
+    role_logical_id = _find_role_logical_id_for_function(
+        template, "ph-tax-invoice-series-service"
+    )
+    statements = _policy_statements_for_role(template, role_logical_id)
+    assert statements, "expected at least one IAM policy statement for invoice series role"
+
+    forbidden_actions = {
+        "dynamodb:DeleteItem",
+    }
+
+    granted_actions: set = set()
+    for statement in statements:
+        actions = statement.get("Action")
+        if actions is None:
+            continue
+        if isinstance(actions, str):
+            actions = [actions]
+        granted_actions.update(actions)
+
+    overlap = granted_actions & forbidden_actions
+    assert not overlap, (
+        "invoice series lambda role must never be granted DeleteItem, "
+        f"found: {overlap}"
+    )
