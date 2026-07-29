@@ -15,6 +15,7 @@ from infra.constructs.attachment_storage_construct import AttachmentStorageConst
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
 
 
 class InfraStack(Stack):
@@ -49,7 +50,7 @@ class InfraStack(Stack):
             refresh_token_validity_days=refresh_token_validity_days,
         )
 
-        # 2. DynamoDB tables for users and audit logs
+        # 2. DynamoDB tables for users, audit logs, series, and issuances
         database = DatabaseConstruct(self, "Database")
 
         # 3. Auth API with Lambda and API Gateway
@@ -88,6 +89,21 @@ class InfraStack(Stack):
             user_pool_client=cognito.user_pool_client,
             attachments_table=database.attachments_table,
             attachments_bucket=attachment_storage.bucket,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # INVOICE SERIES INFRASTRUCTURE (CP-02 / SI-01)
+        # ====================================================================
+
+        # 7. Invoice Series API with its own Lambda and API Gateway
+        invoice_series_api = InvoiceSeriesApiConstruct(
+            self,
+            "InvoiceSeriesApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            invoice_series_table=database.invoice_series_table,
+            invoice_issuance_table=database.invoice_issuance_table,
             audit_log_table=database.audit_log_table,
         )
 
@@ -168,6 +184,28 @@ class InfraStack(Stack):
             "AttachmentsBucketName",
             value=attachment_storage.bucket.bucket_name,
             description="Attachments S3 Bucket Name",
+        )
+
+        # Invoice Series outputs
+        cdk.CfnOutput(
+            self,
+            "InvoiceSeriesApiUrl",
+            value=invoice_series_api.api.url,
+            description="Invoice Series API Gateway URL",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "InvoiceSeriesTableName",
+            value=database.invoice_series_table.table_name,
+            description="Invoice Series DynamoDB Table Name",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "InvoiceIssuanceTableName",
+            value=database.invoice_issuance_table.table_name,
+            description="Invoice Issuance DynamoDB Table Name",
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:
