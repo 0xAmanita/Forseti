@@ -9,6 +9,7 @@ import { logger as honoLogger } from "hono/logger"
 import { auditMiddleware } from "./middleware/audit.middleware"
 import authRoutes from "./routes/auth.routes"
 import usersRoutes from "./routes/users.routes"
+import invoiceRoutes from "./routes/invoices.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
 
@@ -58,6 +59,7 @@ app.get("/health", (c) => {
 // API routes
 app.route("/auth", authRoutes)
 app.route("/users", usersRoutes)
+app.route("/invoices", invoiceRoutes)
 
 // 404 handler
 app.notFound((c) => {
