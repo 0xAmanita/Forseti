@@ -47,6 +47,11 @@ export type AuditEventType =
   | "PERMISSION_DENIED"
   | "ROLE_CHANGED"
   | "API_CALL"
+  | "INVOICE_CREATED"
+  | "INVOICE_UPDATED"
+  | "INVOICE_VOIDED"
+  | "INVOICE_LOCKED"
+  | "INVOICE_ADJUSTED"
 
 // Audit Log Entry
 export interface AuditLogEntry {

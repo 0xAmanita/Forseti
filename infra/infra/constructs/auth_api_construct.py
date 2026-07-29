@@ -69,9 +69,48 @@ class AuthApiConstruct(Construct):
             tracing=_lambda.Tracing.ACTIVE,  # Enable X-Ray tracing
         )
 
+        # Audit Lambda (HonoJS)
+        self.audit_lambda = _lambda.Function(
+            self,
+            "AuditLambda",
+            function_name="ph-tax-audit-service",
+            runtime=_lambda.Runtime.NODEJS_20_X,
+            code=_lambda.Code.from_asset("../backend/audit-service/dist"),
+            handler="index.handler",
+            timeout=Duration.seconds(30),
+            memory_size=512,
+            environment={
+                "USER_POOL_ID": user_pool.user_pool_id,
+                "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "USERS_TABLE": users_table.table_name,
+                "AUDIT_LOG_TABLE": audit_log_table.table_name,
+                "REGION": Stack.of(self).region,
+                "TZ": "Asia/Manila",
+                "NODE_ENV": "production",
+            },
+            log_retention=logs.RetentionDays.ONE_MONTH,
+            tracing=_lambda.Tracing.ACTIVE,
+        )
+
         # Grant DynamoDB permissions
         users_table.grant_read_write_data(self.auth_lambda)
         audit_log_table.grant_write_data(self.auth_lambda)
+
+        # Grant DynamoDB read-only permissions to Audit Lambda
+        users_table.grant_read_data(self.audit_lambda)
+        audit_log_table.grant_read_data(self.audit_lambda)
+
+        # Grant read access to GSIs of the audit log table
+        self.audit_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                effect=iam.Effect.ALLOW,
+                actions=[
+                    "dynamodb:Query",
+                    "dynamodb:Scan",
+                ],
+                resources=[f"{audit_log_table.table_arn}/index/*"],
+            )
+        )
 
         # Grant Cognito permissions
         self.auth_lambda.add_to_role_policy(
@@ -146,9 +185,36 @@ class AuthApiConstruct(Construct):
             cloud_watch_role=True,
         )
 
+        # API Gateway generates 401/403 (and other) error responses itself
+        # when the Cognito authorizer rejects a request, before the Lambda
+        # (and its Hono `cors()` middleware) ever runs. Without CORS headers
+        # on these Gateway Responses, browsers block the response as a CORS
+        # failure instead of surfacing the real 401, which makes it
+        # impossible for frontend code to read the status and retry after
+        # a token refresh.
+        cors_error_headers = {
+            "Access-Control-Allow-Origin": "'*'",
+            "Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Requested-With,X-Api-Key'",
+            "Access-Control-Allow-Methods": "'GET,POST,PATCH,DELETE,OPTIONS'",
+        }
+        self.api.add_gateway_response(
+            "Default4xxCors",
+            type=apigateway.ResponseType.DEFAULT_4_XX,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "Default5xxCors",
+            type=apigateway.ResponseType.DEFAULT_5_XX,
+            response_headers=cors_error_headers,
+        )
+
         # Lambda integration
         integration = apigateway.LambdaIntegration(
             self.auth_lambda, proxy=True, allow_test_invoke=True
+        )
+
+        audit_integration = apigateway.LambdaIntegration(
+            self.audit_lambda, proxy=True, allow_test_invoke=True
         )
 
         # Health check (public)
@@ -244,6 +310,52 @@ class AuthApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
-        # Period management will be added in a future module
-        # Report generation will be added in a future module
-        # Invoice management will be added in a future module
+        # Audit log routes (protected, requires Cognito token, integrated with AuditLambda)
+        audit_log_resource = self.api.root.add_resource("audit-log")
+        audit_log_resource.add_method(
+            "GET",
+            audit_integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # Invoice management routes (integrated with AuthLambda)
+        invoices_resource = self.api.root.add_resource("invoices")
+        invoices_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        invoices_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        invoice_id_resource = invoices_resource.add_resource("{id}")
+        invoice_id_resource.add_method(
+            "PATCH",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        invoice_id_resource.add_resource("void").add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        invoice_id_resource.add_resource("lock").add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        invoice_id_resource.add_resource("adjust").add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
