@@ -181,4 +181,40 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ adjustmentAmount }),
     }),
+
+  // Invoice-service API (single-table design)
+  listInvoicesV2: (params?: { status?: string; customerName?: string; invoiceNumber?: string; dateFrom?: string; dateTo?: string; limit?: number }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/invoices${qs}`);
+  },
+
+  getInvoiceV2: (invoiceId: string) => request(`/invoices/${invoiceId}`),
+
+  createInvoiceV2: (data: {
+    customerName: string;
+    customerAddress: string;
+    customerTin: string;
+    lineItems: { description: string; quantity: number; unitPrice: number }[];
+    vatRate: number;
+    invoiceDate: string;
+    dueDate: string;
+    notes?: string;
+  }) =>
+    request('/invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateInvoiceV2: (invoiceId: string, data: Record<string, unknown>, version: number) =>
+    request(`/invoices/${invoiceId}`, {
+      method: 'PATCH',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify(data),
+    }),
+
+  validateInvoiceV2: (invoiceId: string) =>
+    request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }),
 };
