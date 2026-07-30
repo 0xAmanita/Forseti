@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import auditRoutes from "./routes/audit.routes"
@@ -67,7 +68,6 @@ app.onError((err, c) => {
     path: c.req.path,
     method: c.req.method,
   })
-
   if (err instanceof AppError) {
     return c.json(
       {
@@ -76,7 +76,7 @@ app.onError((err, c) => {
         code: err.code,
         details: err.details,
       },
-      err.statusCode as any
+      err.statusCode as ContentfulStatusCode
     )
   }
 

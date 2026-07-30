@@ -1,3 +1,10 @@
+/**
+ * Structured Logger Utility for Audit Service
+ *
+ * Provides pretty printing in development and structured JSON output in production
+ * for AWS CloudWatch Log Insights parsing.
+ */
+
 import { config } from "./config"
 
 type LogLevel = "debug" | "info" | "warn" | "error"
@@ -9,6 +16,9 @@ interface LogContext {
 class Logger {
   private isDevelopment = config.isDevelopment()
 
+  /**
+   * Internal log formatter dispatching formatted output to console
+   */
   private log(level: LogLevel, message: string, context?: LogContext): void {
     const logEntry = {
       timestamp: new Date().toISOString(),
@@ -18,11 +28,13 @@ class Logger {
     }
 
     if (this.isDevelopment) {
+      // Human-readable output for local development terminal
       console[level === "error" ? "error" : "log"](
         `[${logEntry.level}] ${logEntry.message}`,
         context ? context : ""
       )
     } else {
+      // Structured JSON logging for CloudWatch Log Insights ingestion
       console.log(JSON.stringify(logEntry))
     }
   }

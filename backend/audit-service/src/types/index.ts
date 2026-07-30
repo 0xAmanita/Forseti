@@ -1,9 +1,20 @@
+/**
+ * Audit Service Types and Interfaces
+ *
+ * Defines core domain entities, authorization permissions, error handling classes,
+ * and Hono context variables for the Audit Service.
+ */
+
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 
-// User Roles
+/**
+ * Supported User Roles in the system
+ */
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
-// Audit Log Event Types
+/**
+ * Standard audit event types captured across all microservices
+ */
 export type AuditEventType =
   | "USER_SIGN_IN"
   | "USER_SIGN_OUT"
@@ -23,28 +34,63 @@ export type AuditEventType =
   | "INVOICE_LOCKED"
   | "INVOICE_ADJUSTED"
 
-// Audit Log Entry
+/**
+ * Cognito JWT Token Payload structure
+ */
+export interface JWTPayload {
+  sub: string
+  email: string
+  "cognito:groups": string[]
+  "cognito:username": string
+  "custom:employee_id"?: string
+  "custom:department"?: string
+  exp: number
+  iat: number
+}
+
+/**
+ * Structure of an individual Audit Log record stored in DynamoDB
+ */
 export interface AuditLogEntry {
+  /** Primary identifier of the audited entity (e.g., userId, invoiceId) */
   entityId: string
+  /** ISO-8601 timestamp of when the event occurred */
   timestamp: string
+  /** Unique UUID assigned to the audit event */
   eventId: string
+  /** Categorized event type */
   eventType: AuditEventType
+  /** ID of the user or service principal performing the action */
   actorId: string
+  /** Email of the user performing the action */
   actorEmail: string
+  /** Role of the user at the time of execution */
   actorRole?: string
+  /** High-level action name (e.g. GET_AUDIT_LOGS) */
   action: string
+  /** Resource path or entity target */
   resource: string
+  /** State snapshot before mutation (if applicable) */
   beforeState?: object
+  /** State snapshot after mutation (if applicable) */
   afterState?: object
+  /** Whether the operation succeeded */
   success: boolean
+  /** Error message if operation failed */
   errorMessage?: string
+  /** Additional contextual details */
   metadata?: Record<string, unknown>
+  /** Client IP address */
   ipAddress?: string
+  /** Client User Agent string */
   userAgent?: string
+  /** Time-To-Live timestamp for automated DynamoDB expiration */
   ttl?: number
 }
 
-// Permission Types
+/**
+ * Granular permissions mapped to user roles
+ */
 export type Permission =
   | "users:read"
   | "users:write"
@@ -66,7 +112,9 @@ export type Permission =
   | "system:configure"
   | "*"
 
-// Role Permissions Map
+/**
+ * Role-to-Permissions Mapping matrix
+ */
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   Admin: ["*"],
   Accountant: [
@@ -102,7 +150,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ],
 }
 
-// Error Codes
+/**
+ * Application Error Codes used in standardized API error responses
+ */
 export enum ErrorCode {
   INVALID_INPUT = "INVALID_INPUT",
   UNAUTHORIZED = "UNAUTHORIZED",
@@ -116,7 +166,9 @@ export enum ErrorCode {
   INVALID_CREDENTIALS = "INVALID_CREDENTIALS",
 }
 
-// Custom Error Class
+/**
+ * Custom Application Error class with HTTP status code and machine-readable error code
+ */
 export class AppError extends Error {
   constructor(
     public statusCode: ContentfulStatusCode,
@@ -130,7 +182,9 @@ export class AppError extends Error {
   }
 }
 
-// Hono Context User Type
+/**
+ * User context attached to Hono requests upon successful authentication
+ */
 export interface ContextUser {
   userId: string
   email: string
@@ -139,7 +193,9 @@ export interface ContextUser {
   permissions: Permission[]
 }
 
-// Hono Context Variables
+/**
+ * Hono environment variables signature for type safety in handlers
+ */
 export type HonoVariables = {
   user: ContextUser
   userId: string
@@ -149,6 +205,9 @@ export type HonoVariables = {
   permissions: Permission[]
 }
 
+/**
+ * Query filter parameters supported by the AuditLog list service
+ */
 export interface AuditQueryParams {
   actorId?: string
   eventType?: string
@@ -157,5 +216,5 @@ export interface AuditQueryParams {
   startDate?: string
   endDate?: string
   limit?: number
-  exclusiveStartKey?: Record<string, any>
+  exclusiveStartKey?: Record<string, unknown>
 }

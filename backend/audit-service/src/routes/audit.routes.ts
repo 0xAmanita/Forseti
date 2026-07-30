@@ -39,13 +39,13 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
     }
 
     // Decode pagination token (nextToken)
-    let exclusiveStartKey: Record<string, any> | undefined
+    let exclusiveStartKey: Record<string, unknown> | undefined
     if (nextToken) {
       try {
         exclusiveStartKey = JSON.parse(
           Buffer.from(nextToken, "base64").toString("utf-8")
         )
-      } catch (error) {
+      } catch {
         throw new AppError(
           400,
           ErrorCode.INVALID_INPUT,
@@ -87,7 +87,7 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
         nextToken: nextTokenResponse,
       },
     })
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof AppError) {
       throw error
     }

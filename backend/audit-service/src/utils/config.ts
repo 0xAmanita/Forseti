@@ -1,3 +1,7 @@
+/**
+ * Configuration and Environment Variable Manager for Audit Service
+ */
+
 export interface AuditEnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
@@ -7,6 +11,9 @@ export interface AuditEnvironmentConfig {
   NODE_ENV: string
 }
 
+/**
+ * Singleton Config class responsible for loading and querying runtime environment settings
+ */
 class Config {
   private config: AuditEnvironmentConfig
 
@@ -14,6 +21,9 @@ class Config {
     this.config = this.loadConfig()
   }
 
+  /**
+   * Loads environment variables with sensible defaults for local development
+   */
   private loadConfig(): AuditEnvironmentConfig {
     return {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
@@ -25,18 +35,32 @@ class Config {
     }
   }
 
-  get<K extends keyof AuditEnvironmentConfig>(key: K): AuditEnvironmentConfig[K] {
+  /**
+   * Retrieve specific configuration key
+   */
+  get<K extends keyof AuditEnvironmentConfig>(
+    key: K
+  ): AuditEnvironmentConfig[K] {
     return this.config[key]
   }
 
+  /**
+   * Returns entire environment configuration object
+   */
   getAll(): AuditEnvironmentConfig {
     return { ...this.config }
   }
 
+  /**
+   * Helper to check if running in development environment
+   */
   isDevelopment(): boolean {
     return this.config.NODE_ENV === "development"
   }
 
+  /**
+   * Helper to check if running in production environment
+   */
   isProduction(): boolean {
     return this.config.NODE_ENV === "production"
   }
