@@ -10,7 +10,13 @@
     "test": "vitest",
     "type-check": "tsc --noEmit"
   },
-  "keywords": ["aws", "lambda", "hono", "invoice", "tax"],
+  "keywords": [
+    "aws",
+    "lambda",
+    "hono",
+    "invoice",
+    "tax"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {

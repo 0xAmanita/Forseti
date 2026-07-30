@@ -180,3 +180,14 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # /sales-invoices/{id}/validate
+        validate_resource = invoice_id_resource.add_resource("validate")
+
+        # POST /sales-invoices/{id}/validate - Validate draft invoice
+        validate_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )

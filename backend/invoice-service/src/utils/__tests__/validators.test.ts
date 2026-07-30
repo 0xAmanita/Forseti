@@ -63,40 +63,40 @@ describe("assertValidLineItems", () => {
 
   it("rejects zero quantity", () => {
     expect(() =>
-      assertValidLineItems([{ description: "Item", quantity: 0, unitPrice: 100 }])
+      assertValidLineItems([
+        { description: "Item", quantity: 0, unitPrice: 100 },
+      ])
     ).toThrow("quantity must be greater than 0")
   })
 
   it("rejects negative unit price", () => {
     expect(() =>
-      assertValidLineItems([{ description: "Item", quantity: 1, unitPrice: -10 }])
+      assertValidLineItems([
+        { description: "Item", quantity: 1, unitPrice: -10 },
+      ])
     ).toThrow("unit price cannot be negative")
   })
 })
 
 describe("assertValidDates", () => {
   it("accepts valid date range", () => {
-    expect(() =>
-      assertValidDates("2024-07-01", "2024-07-15")
-    ).not.toThrow()
+    expect(() => assertValidDates("2024-07-01", "2024-07-15")).not.toThrow()
   })
 
   it("accepts same day dates", () => {
-    expect(() =>
-      assertValidDates("2024-07-01", "2024-07-01")
-    ).not.toThrow()
+    expect(() => assertValidDates("2024-07-01", "2024-07-01")).not.toThrow()
   })
 
   it("rejects due date before invoice date", () => {
-    expect(() =>
-      assertValidDates("2024-07-15", "2024-07-01")
-    ).toThrow("Due date must be on or after")
+    expect(() => assertValidDates("2024-07-15", "2024-07-01")).toThrow(
+      "Due date must be on or after"
+    )
   })
 
   it("rejects invalid invoice date", () => {
-    expect(() =>
-      assertValidDates("not-a-date", "2024-07-15")
-    ).toThrow("Invalid invoice date")
+    expect(() => assertValidDates("not-a-date", "2024-07-15")).toThrow(
+      "Invalid invoice date"
+    )
   })
 })
 

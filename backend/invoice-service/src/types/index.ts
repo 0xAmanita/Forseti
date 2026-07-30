@@ -130,7 +130,13 @@ export class AppError extends Error {
   }
 }
 
-export type AuditEventType = "INVOICE_CREATED" | "INVOICE_UPDATED" | "INVOICE_ISSUED"
+export interface ValidationError {
+  field: string
+  message: string
+}
+
+export type AuditEventType =
+  "INVOICE_CREATED" | "INVOICE_UPDATED" | "INVOICE_ISSUED"
 
 export interface AuditLogEntry {
   entityId: string

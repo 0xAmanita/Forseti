@@ -9,131 +9,155 @@ import type {
 
 type FakeItem = Record<string, unknown>
 
-const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand, ScanCommand } =
-  vi.hoisted(() => {
-    class PutCommand {
-      input: PutCommandInput
-      constructor(input: PutCommandInput) {
-        this.input = input
-      }
+const {
+  store,
+  send,
+  PutCommand,
+  GetCommand,
+  UpdateCommand,
+  QueryCommand,
+  ScanCommand,
+} = vi.hoisted(() => {
+  class PutCommand {
+    input: PutCommandInput
+    constructor(input: PutCommandInput) {
+      this.input = input
     }
-    class GetCommand {
-      input: GetCommandInput
-      constructor(input: GetCommandInput) {
-        this.input = input
-      }
-    }
-    class UpdateCommand {
-      input: UpdateCommandInput
-      constructor(input: UpdateCommandInput) {
-        this.input = input
-      }
-    }
-    class QueryCommand {
-      input: QueryCommandInput
-      constructor(input: QueryCommandInput) {
-        this.input = input
-      }
-    }
-    class ScanCommand {
-      input: ScanCommandInput
-      constructor(input: ScanCommandInput) {
-        this.input = input
-      }
-    }
-
-    const store = new Map<string, FakeItem>()
-
-    const send = vi.fn(
-      async (
-        command: PutCommand | GetCommand | UpdateCommand | QueryCommand | ScanCommand
-      ) => {
-        if (command instanceof PutCommand) {
-          const item = command.input.Item as FakeItem
-          store.set(item.PK as string, { ...item })
-          return {}
-        }
-
-        if (command instanceof GetCommand) {
-          const key = (command.input.Key as FakeItem).PK as string
-          return { Item: store.get(key) || null }
-        }
-
-        if (command instanceof UpdateCommand) {
-          const key = (command.input.Key as FakeItem).PK as string
-          const item = store.get(key)
-          const values = command.input.ExpressionAttributeValues as FakeItem
-          const expectedVersion = values[":expectedVersion"]
-
-          if (!item || item.version !== expectedVersion) {
-            const { ConditionalCheckFailedException } =
-              await import("@aws-sdk/client-dynamodb")
-            throw new ConditionalCheckFailedException({
-              message: "Conditional check failed",
-              $metadata: {},
-            })
-          }
-
-          const names = command.input.ExpressionAttributeNames as Record<string, string>
-          const setClause = (command.input.UpdateExpression ?? "").replace(
-            /^SET\s+/,
-            ""
-          )
-          const updated: FakeItem = { ...item }
-
-          for (const assignment of setClause.split(", ")) {
-            const match = assignment.match(/(#\w+)\s*=\s*(:\w+)/)
-            if (match) {
-              const attrName = names[match[1]]
-              const valueKey = match[2]
-              if (attrName && valueKey in values) {
-                updated[attrName] = values[valueKey]
-              }
-            }
-          }
-
-          store.set(key, updated)
-          return { Attributes: { ...updated } }
-        }
-
-        if (command instanceof QueryCommand) {
-          const items = Array.from(store.values())
-          const values = command.input.ExpressionAttributeValues as Record<string, string>
-          const gsi1pk = values?.[":gsi1pk"]
-          const filtered = gsi1pk
-            ? items.filter((i) => i.GSI1PK === gsi1pk)
-            : items
-          return { Items: filtered }
-        }
-
-        if (command instanceof ScanCommand) {
-          let items = Array.from(store.values())
-          const values = command.input.ExpressionAttributeValues as Record<string, string> | undefined
-
-          if (values) {
-            if (values[":customerName"]) {
-              const search = values[":customerName"].toLowerCase()
-              items = items.filter(
-                (i) =>
-                  typeof i.customerName === "string" &&
-                  i.customerName.toLowerCase().includes(search)
-              )
-            }
-            if (values[":invoiceNumber"]) {
-              items = items.filter((i) => i.invoiceNumber === values[":invoiceNumber"])
-            }
-          }
-
-          return { Items: items }
-        }
-
-        throw new Error("Unhandled command in fake DynamoDB client")
-      }
-    )
-
-    return { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand, ScanCommand }
   }
-)
+  class GetCommand {
+    input: GetCommandInput
+    constructor(input: GetCommandInput) {
+      this.input = input
+    }
+  }
+  class UpdateCommand {
+    input: UpdateCommandInput
+    constructor(input: UpdateCommandInput) {
+      this.input = input
+    }
+  }
+  class QueryCommand {
+    input: QueryCommandInput
+    constructor(input: QueryCommandInput) {
+      this.input = input
+    }
+  }
+  class ScanCommand {
+    input: ScanCommandInput
+    constructor(input: ScanCommandInput) {
+      this.input = input
+    }
+  }
+
+  const store = new Map<string, FakeItem>()
+
+  const send = vi.fn(
+    async (
+      command:
+        PutCommand | GetCommand | UpdateCommand | QueryCommand | ScanCommand
+    ) => {
+      if (command instanceof PutCommand) {
+        const item = command.input.Item as FakeItem
+        store.set(item.PK as string, { ...item })
+        return {}
+      }
+
+      if (command instanceof GetCommand) {
+        const key = (command.input.Key as FakeItem).PK as string
+        return { Item: store.get(key) || null }
+      }
+
+      if (command instanceof UpdateCommand) {
+        const key = (command.input.Key as FakeItem).PK as string
+        const item = store.get(key)
+        const values = command.input.ExpressionAttributeValues as FakeItem
+        const expectedVersion = values[":expectedVersion"]
+
+        if (!item || item.version !== expectedVersion) {
+          const { ConditionalCheckFailedException } =
+            await import("@aws-sdk/client-dynamodb")
+          throw new ConditionalCheckFailedException({
+            message: "Conditional check failed",
+            $metadata: {},
+          })
+        }
+
+        const names = command.input.ExpressionAttributeNames as Record<
+          string,
+          string
+        >
+        const setClause = (command.input.UpdateExpression ?? "").replace(
+          /^SET\s+/,
+          ""
+        )
+        const updated: FakeItem = { ...item }
+
+        for (const assignment of setClause.split(", ")) {
+          const match = assignment.match(/(#\w+)\s*=\s*(:\w+)/)
+          if (match) {
+            const attrName = names[match[1]]
+            const valueKey = match[2]
+            if (attrName && valueKey in values) {
+              updated[attrName] = values[valueKey]
+            }
+          }
+        }
+
+        store.set(key, updated)
+        return { Attributes: { ...updated } }
+      }
+
+      if (command instanceof QueryCommand) {
+        const items = Array.from(store.values())
+        const values = command.input.ExpressionAttributeValues as Record<
+          string,
+          string
+        >
+        const gsi1pk = values?.[":gsi1pk"]
+        const filtered = gsi1pk
+          ? items.filter((i) => i.GSI1PK === gsi1pk)
+          : items
+        return { Items: filtered }
+      }
+
+      if (command instanceof ScanCommand) {
+        let items = Array.from(store.values())
+        const values = command.input.ExpressionAttributeValues as
+          Record<string, string> | undefined
+
+        if (values) {
+          if (values[":customerName"]) {
+            const search = values[":customerName"].toLowerCase()
+            items = items.filter(
+              (i) =>
+                typeof i.customerName === "string" &&
+                i.customerName.toLowerCase().includes(search)
+            )
+          }
+          if (values[":invoiceNumber"]) {
+            items = items.filter(
+              (i) => i.invoiceNumber === values[":invoiceNumber"]
+            )
+          }
+        }
+
+        return { Items: items }
+      }
+
+      throw new Error("Unhandled command in fake DynamoDB client")
+    }
+  )
+
+  return {
+    store,
+    send,
+    PutCommand,
+    GetCommand,
+    UpdateCommand,
+    QueryCommand,
+    ScanCommand,
+  }
+})
 
 vi.mock("../../utils/config", () => ({
   config: {

@@ -17,6 +17,7 @@ import {
   HonoVariables,
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
+  ValidationError,
 } from "../types"
 
 const invoices = new Hono<{ Variables: HonoVariables }>()
@@ -279,6 +280,66 @@ invoices.patch("/:invoiceId", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to update invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.post("/:invoiceId/validate", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const errors: ValidationError[] = await InvoiceService.validate(invoiceId)
+
+    if (errors.length > 0) {
+      logger.warn("Invoice validation failed", {
+        invoiceId,
+        errorCount: errors.length,
+      })
+
+      return c.json(
+        {
+          success: false,
+          errors,
+          message: "Invoice validation failed",
+        },
+        422
+      )
+    }
+
+    logger.info("Invoice validation passed", { invoiceId })
+
+    return c.json({ success: true, data: existing })
+  } catch (error) {
+    logger.error("Failed to validate invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to validate invoice",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const

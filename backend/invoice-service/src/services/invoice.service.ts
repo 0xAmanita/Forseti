@@ -13,10 +13,7 @@ import {
 import { v4 as uuidv4 } from "uuid"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
-import {
-  getCurrentTimestamp,
-  generateInvoiceNumber,
-} from "../utils/validators"
+import { getCurrentTimestamp, generateInvoiceNumber } from "../utils/validators"
 import {
   Invoice,
   InvoiceItem,
@@ -26,6 +23,7 @@ import {
   ListInvoicesQuery,
   LineItem,
   ContextUser,
+  ValidationError,
 } from "../types"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
@@ -70,7 +68,12 @@ function toInvoice(item: InvoiceItem): Invoice {
 function calculateTotals(
   lineItems: Omit<LineItem, "amount">[],
   vatRate: number
-): { lineItems: LineItem[]; subtotal: number; vatAmount: number; grandTotal: number } {
+): {
+  lineItems: LineItem[]
+  subtotal: number
+  vatAmount: number
+  grandTotal: number
+} {
   const items: LineItem[] = lineItems.map((item) => ({
     ...item,
     amount: item.quantity * item.unitPrice,
@@ -145,7 +148,7 @@ export class InvoiceService {
       })
     )
 
-    return (result.Item ? toInvoice(result.Item as InvoiceItem) : null)
+    return result.Item ? toInvoice(result.Item as InvoiceItem) : null
   }
 
   static async update(
@@ -183,8 +186,11 @@ export class InvoiceService {
     let newStatus: InvoiceStatus | undefined
     if (data.lineItems || data.vatRate !== undefined) {
       const currentVatRate =
-        data.vatRate !== undefined ? data.vatRate : (await this.getById(invoiceId))?.vatRate ?? 0.12
-      const currentLineItems = data.lineItems || (await this.getById(invoiceId))?.lineItems || []
+        data.vatRate !== undefined
+          ? data.vatRate
+          : ((await this.getById(invoiceId))?.vatRate ?? 0.12)
+      const currentLineItems =
+        data.lineItems || (await this.getById(invoiceId))?.lineItems || []
 
       const lineItemsForCalc = currentLineItems.map((li) => ({
         description: li.description,
@@ -252,7 +258,9 @@ export class InvoiceService {
         newVersion: version + 1,
       })
 
-      return (result.Attributes ? toInvoice(result.Attributes as InvoiceItem) : null)
+      return result.Attributes
+        ? toInvoice(result.Attributes as InvoiceItem)
+        : null
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         logger.warn("Optimistic lock conflict", {
@@ -267,10 +275,7 @@ export class InvoiceService {
 
   static async list(query: ListInvoicesQuery): Promise<Invoice[]> {
     if (query.status) {
-      return this.listByStatus(
-        query.status as InvoiceStatus,
-        query.limit
-      )
+      return this.listByStatus(query.status as InvoiceStatus, query.limit)
     }
 
     const expressionAttributeValues: Record<string, string> = {}
@@ -297,9 +302,12 @@ export class InvoiceService {
     }
 
     const expressionAttributeNames: Record<string, string> = {}
-    if (query.customerName) expressionAttributeNames["#customerName"] = "customerName"
-    if (query.invoiceNumber) expressionAttributeNames["#invoiceNumber"] = "invoiceNumber"
-    if (query.dateFrom || query.dateTo) expressionAttributeNames["#createdAt"] = "createdAt"
+    if (query.customerName)
+      expressionAttributeNames["#customerName"] = "customerName"
+    if (query.invoiceNumber)
+      expressionAttributeNames["#invoiceNumber"] = "invoiceNumber"
+    if (query.dateFrom || query.dateTo)
+      expressionAttributeNames["#createdAt"] = "createdAt"
 
     const scanParams: Record<string, unknown> = {
       TableName: APP_TABLE,
@@ -317,7 +325,11 @@ export class InvoiceService {
       scanParams.Limit = query.limit
     }
 
-    const result = await docClient.send(new ScanCommand(scanParams as import("@aws-sdk/lib-dynamodb").ScanCommandInput))
+    const result = await docClient.send(
+      new ScanCommand(
+        scanParams as import("@aws-sdk/lib-dynamodb").ScanCommandInput
+      )
+    )
 
     return ((result.Items as InvoiceItem[]) || []).map(toInvoice)
   }
@@ -339,8 +351,143 @@ export class InvoiceService {
       queryParams.Limit = limit
     }
 
-    const result = await docClient.send(new QueryCommand(queryParams as import("@aws-sdk/lib-dynamodb").QueryCommandInput))
+    const result = await docClient.send(
+      new QueryCommand(
+        queryParams as import("@aws-sdk/lib-dynamodb").QueryCommandInput
+      )
+    )
 
     return ((result.Items as InvoiceItem[]) || []).map(toInvoice)
+  }
+
+  static async validate(invoiceId: string): Promise<ValidationError[]> {
+    const errors: ValidationError[] = []
+    const invoice = await this.getById(invoiceId)
+
+    if (!invoice) {
+      errors.push({ field: "invoiceId", message: "Invoice not found" })
+      return errors
+    }
+
+    if (invoice.status !== "DRAFT") {
+      errors.push({
+        field: "status",
+        message: "Only DRAFT invoices can be validated",
+      })
+    }
+
+    if (!invoice.customerName?.trim()) {
+      errors.push({
+        field: "customerName",
+        message: "Customer name is required",
+      })
+    }
+
+    if (!invoice.customerAddress?.trim()) {
+      errors.push({
+        field: "customerAddress",
+        message: "Customer address is required",
+      })
+    }
+
+    if (!invoice.customerTin?.trim()) {
+      errors.push({ field: "customerTin", message: "Customer TIN is required" })
+    }
+
+    if (!invoice.invoiceDate) {
+      errors.push({ field: "invoiceDate", message: "Invoice date is required" })
+    } else if (isNaN(new Date(invoice.invoiceDate).getTime())) {
+      errors.push({
+        field: "invoiceDate",
+        message: "Invoice date is not a valid date",
+      })
+    }
+
+    if (!invoice.dueDate) {
+      errors.push({ field: "dueDate", message: "Due date is required" })
+    } else if (isNaN(new Date(invoice.dueDate).getTime())) {
+      errors.push({ field: "dueDate", message: "Due date is not a valid date" })
+    }
+
+    if (invoice.invoiceDate && invoice.dueDate) {
+      const invDate = new Date(invoice.invoiceDate)
+      const dueDate = new Date(invoice.dueDate)
+      if (
+        !isNaN(invDate.getTime()) &&
+        !isNaN(dueDate.getTime()) &&
+        dueDate < invDate
+      ) {
+        errors.push({
+          field: "dueDate",
+          message: "Due date must be on or after the invoice date",
+        })
+      }
+    }
+
+    if (!invoice.lineItems || invoice.lineItems.length === 0) {
+      errors.push({
+        field: "lineItems",
+        message: "At least one line item is required",
+      })
+    } else {
+      invoice.lineItems.forEach((li, idx) => {
+        if (!li.description?.trim()) {
+          errors.push({
+            field: `lineItems[${idx}].description`,
+            message: `Line item ${idx + 1} description is required`,
+          })
+        }
+        if (li.quantity <= 0) {
+          errors.push({
+            field: `lineItems[${idx}].quantity`,
+            message: `Line item ${idx + 1} quantity must be greater than 0`,
+          })
+        }
+        if (li.unitPrice < 0) {
+          errors.push({
+            field: `lineItems[${idx}].unitPrice`,
+            message: `Line item ${idx + 1} unit price cannot be negative`,
+          })
+        }
+      })
+    }
+
+    if (invoice.vatRate < 0 || invoice.vatRate > 1) {
+      errors.push({
+        field: "vatRate",
+        message: "VAT rate must be between 0 and 1",
+      })
+    }
+
+    const computedSubtotal = invoice.lineItems.reduce(
+      (sum, li) => sum + li.quantity * li.unitPrice,
+      0
+    )
+    if (Math.abs(invoice.subtotal - computedSubtotal) > 0.01) {
+      errors.push({
+        field: "subtotal",
+        message: "Subtotal does not match line item totals",
+      })
+    }
+
+    const expectedVat =
+      Math.round(computedSubtotal * invoice.vatRate * 100) / 100
+    if (Math.abs(invoice.vatAmount - expectedVat) > 0.01) {
+      errors.push({
+        field: "vatAmount",
+        message: `VAT amount should be ${expectedVat.toFixed(2)}`,
+      })
+    }
+
+    const expectedTotal =
+      Math.round((computedSubtotal + expectedVat) * 100) / 100
+    if (Math.abs(invoice.grandTotal - expectedTotal) > 0.01) {
+      errors.push({
+        field: "grandTotal",
+        message: "Grand total does not match subtotal + VAT",
+      })
+    }
+
+    return errors
   }
 }
