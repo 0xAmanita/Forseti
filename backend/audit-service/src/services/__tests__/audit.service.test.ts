@@ -3,7 +3,7 @@ import { AuditService } from "../audit.service"
 import { QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb"
 
 // Mock config
-vi.mock("../../../../auth-service/src/utils/config", () => ({
+vi.mock("../../utils/config", () => ({
   config: {
     get: vi.fn((key: string) => {
       if (key === "REGION") return "ap-southeast-1"
@@ -14,7 +14,7 @@ vi.mock("../../../../auth-service/src/utils/config", () => ({
 }))
 
 // Mock logger
-vi.mock("../../../../auth-service/src/utils/logger", () => ({
+vi.mock("../../utils/logger", () => ({
   logger: {
     error: vi.fn(),
     warn: vi.fn(),
@@ -26,7 +26,9 @@ vi.mock("../../../../auth-service/src/utils/logger", () => ({
 // Mock DynamoDB Client
 const mockSend = vi.hoisted(() => vi.fn())
 vi.mock("@aws-sdk/lib-dynamodb", async () => {
-  const actual = await vi.importActual<any>("@aws-sdk/lib-dynamodb")
+  const actual = await vi.importActual<Record<string, unknown>>(
+    "@aws-sdk/lib-dynamodb"
+  )
   return {
     ...actual,
     DynamoDBDocumentClient: {
@@ -107,7 +109,7 @@ describe("AuditService.listAuditLogs", () => {
     const command = mockSend.mock.calls[0][0]
     expect(command.input).toMatchObject({
       IndexName: "ResourceIndex",
-      KeyConditionExpression: "resource = :resource",
+      KeyConditionExpression: "#res = :resource",
       ExpressionAttributeValues: { ":resource": "Invoice" },
     })
   })
