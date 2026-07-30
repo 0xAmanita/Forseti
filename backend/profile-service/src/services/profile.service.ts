@@ -98,7 +98,7 @@ export class ProfileService {
       })
     )
 
-    return (result.Item ? toProfile(result.Item as ProfileItem) : null)
+    return result.Item ? toProfile(result.Item as ProfileItem) : null
   }
 
   static async update(
@@ -170,7 +170,9 @@ export class ProfileService {
         newVersion: version + 1,
       })
 
-      return (result.Attributes ? toProfile(result.Attributes as ProfileItem) : null)
+      return result.Attributes
+        ? toProfile(result.Attributes as ProfileItem)
+        : null
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         logger.warn("Optimistic lock conflict", {
