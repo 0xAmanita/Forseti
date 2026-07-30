@@ -34,17 +34,17 @@ const { store, send, PutCommand, GetCommand, UpdateCommand } = vi.hoisted(
       async (command: PutCommand | GetCommand | UpdateCommand) => {
         if (command instanceof PutCommand) {
           const item = command.input.Item as FakeItem
-          store.set(item.profileId as string, { ...item })
+          store.set(item.PK as string, { ...item })
           return {}
         }
 
         if (command instanceof GetCommand) {
-          const key = (command.input.Key as FakeItem).profileId as string
+          const key = (command.input.Key as FakeItem).PK as string
           return { Item: store.get(key) || null }
         }
 
         if (command instanceof UpdateCommand) {
-          const key = (command.input.Key as FakeItem).profileId as string
+          const key = (command.input.Key as FakeItem).PK as string
           const item = store.get(key)
           const values = command.input.ExpressionAttributeValues as FakeItem
           const expectedVersion = values[":expectedVersion"]
@@ -83,7 +83,7 @@ vi.mock("../../utils/config", () => ({
     get: (key: string) => {
       const values: Record<string, string> = {
         REGION: "ap-southeast-1",
-        PROFILES_TABLE: "test-profiles",
+        APP_TABLE: "test-table",
       }
       return values[key] ?? ""
     },

@@ -12,7 +12,7 @@ class Config {
     return {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
       CLIENT_ID: process.env.CLIENT_ID || "",
-      PROFILES_TABLE: process.env.PROFILES_TABLE || "",
+      APP_TABLE: process.env.APP_TABLE || "",
       AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || "",
       REGION: process.env.REGION || process.env.AWS_REGION || "ap-southeast-1",
       TZ: process.env.TZ || "Asia/Manila",
@@ -24,7 +24,7 @@ class Config {
     const required: (keyof EnvironmentConfig)[] = [
       "USER_POOL_ID",
       "CLIENT_ID",
-      "PROFILES_TABLE",
+      "APP_TABLE",
       "AUDIT_LOG_TABLE",
       "REGION",
     ]

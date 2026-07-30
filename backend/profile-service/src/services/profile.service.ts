@@ -14,6 +14,7 @@ import { logger } from "../utils/logger"
 import { getCurrentTimestamp } from "../utils/validators"
 import {
   Profile,
+  ProfileItem,
   CreateProfileRequest,
   UpdateProfileRequest,
   ContextUser,
@@ -22,7 +23,31 @@ import {
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
 
-const PROFILES_TABLE = config.get("PROFILES_TABLE")
+const APP_TABLE = config.get("APP_TABLE")
+
+function buildPK(profileId: string): string {
+  return `PROFILE#${profileId}`
+}
+
+const SK = "PROFILE#METADATA"
+
+function toProfile(item: ProfileItem): Profile {
+  return {
+    profileId: item.profileId,
+    registeredName: item.registeredName,
+    tin: item.tin,
+    rdoCode: item.rdoCode,
+    registeredAddress: item.registeredAddress,
+    lineOfBusiness: item.lineOfBusiness,
+    taxType: item.taxType,
+    taxpayerClassification: item.taxpayerClassification,
+    version: item.version,
+    createdBy: item.createdBy,
+    createdAt: item.createdAt,
+    ...(item.updatedBy !== undefined ? { updatedBy: item.updatedBy } : {}),
+    ...(item.updatedAt !== undefined ? { updatedAt: item.updatedAt } : {}),
+  }
+}
 
 export class ProfileService {
   static async create(
@@ -30,8 +55,12 @@ export class ProfileService {
     currentUser: ContextUser
   ): Promise<Profile> {
     const now = getCurrentTimestamp()
-    const profile: Profile = {
-      profileId: uuidv4(),
+    const profileId = uuidv4()
+    const item: ProfileItem = {
+      PK: buildPK(profileId),
+      SK,
+      entityType: "PROFILE",
+      profileId,
       registeredName: data.registeredName,
       tin: data.tin,
       rdoCode: data.rdoCode,
@@ -46,30 +75,30 @@ export class ProfileService {
 
     await docClient.send(
       new PutCommand({
-        TableName: PROFILES_TABLE,
-        Item: profile,
-        ConditionExpression: "attribute_not_exists(profileId)",
+        TableName: APP_TABLE,
+        Item: item,
+        ConditionExpression: "attribute_not_exists(PK)",
       })
     )
 
     logger.info("Profile created", {
-      profileId: profile.profileId,
-      tin: profile.tin,
-      registeredName: profile.registeredName,
+      profileId,
+      tin: item.tin,
+      registeredName: item.registeredName,
     })
 
-    return profile
+    return toProfile(item)
   }
 
   static async getById(profileId: string): Promise<Profile | null> {
     const result = await docClient.send(
       new GetCommand({
-        TableName: PROFILES_TABLE,
-        Key: { profileId },
+        TableName: APP_TABLE,
+        Key: { PK: buildPK(profileId), SK },
       })
     )
 
-    return (result.Item as Profile) || null
+    return (result.Item ? toProfile(result.Item as ProfileItem) : null)
   }
 
   static async update(
@@ -124,8 +153,8 @@ export class ProfileService {
     try {
       const result = await docClient.send(
         new UpdateCommand({
-          TableName: PROFILES_TABLE,
-          Key: { profileId },
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(profileId), SK },
           UpdateExpression: `SET ${updateExpressions.join(", ")}`,
           ConditionExpression: "#version = :expectedVersion",
           ExpressionAttributeNames: expressionAttributeNames,
@@ -141,7 +170,7 @@ export class ProfileService {
         newVersion: version + 1,
       })
 
-      return (result.Attributes as Profile) || null
+      return (result.Attributes ? toProfile(result.Attributes as ProfileItem) : null)
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         logger.warn("Optimistic lock conflict", {

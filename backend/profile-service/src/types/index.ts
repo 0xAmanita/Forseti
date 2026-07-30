@@ -22,6 +22,12 @@ export interface Profile {
   updatedAt?: string
 }
 
+export interface ProfileItem extends Profile {
+  PK: string
+  SK: string
+  entityType: "PROFILE"
+}
+
 export interface CreateProfileRequest {
   registeredName: string
   tin: string
@@ -67,7 +73,7 @@ export type HonoVariables = {
 export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
-  PROFILES_TABLE: string
+  APP_TABLE: string
   AUDIT_LOG_TABLE: string
   REGION: string
   TZ: string
