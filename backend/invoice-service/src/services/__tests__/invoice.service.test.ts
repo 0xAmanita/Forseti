@@ -50,17 +50,17 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand, ScanCo
       ) => {
         if (command instanceof PutCommand) {
           const item = command.input.Item as FakeItem
-          store.set(item.invoiceId as string, { ...item })
+          store.set(item.PK as string, { ...item })
           return {}
         }
 
         if (command instanceof GetCommand) {
-          const key = (command.input.Key as FakeItem).invoiceId as string
+          const key = (command.input.Key as FakeItem).PK as string
           return { Item: store.get(key) || null }
         }
 
         if (command instanceof UpdateCommand) {
-          const key = (command.input.Key as FakeItem).invoiceId as string
+          const key = (command.input.Key as FakeItem).PK as string
           const item = store.get(key)
           const values = command.input.ExpressionAttributeValues as FakeItem
           const expectedVersion = values[":expectedVersion"]
@@ -98,11 +98,10 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand, ScanCo
 
         if (command instanceof QueryCommand) {
           const items = Array.from(store.values())
-          const status = (
-            command.input.ExpressionAttributeValues as Record<string, string>
-          )?.[":status"]
-          const filtered = status
-            ? items.filter((i) => i.status === status)
+          const values = command.input.ExpressionAttributeValues as Record<string, string>
+          const gsi1pk = values?.[":gsi1pk"]
+          const filtered = gsi1pk
+            ? items.filter((i) => i.GSI1PK === gsi1pk)
             : items
           return { Items: filtered }
         }
@@ -141,7 +140,7 @@ vi.mock("../../utils/config", () => ({
     get: (key: string) => {
       const values: Record<string, string> = {
         REGION: "ap-southeast-1",
-        INVOICES_TABLE: "test-invoices",
+        APP_TABLE: "test-app-table",
       }
       return values[key] ?? ""
     },

@@ -35,6 +35,14 @@ export interface Invoice {
   issuedBy?: string
 }
 
+export interface InvoiceItem extends Invoice {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  entityType: "INVOICE"
+}
+
 export interface CreateInvoiceRequest {
   customerName: string
   customerAddress: string
@@ -92,7 +100,7 @@ export type HonoVariables = {
 export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
-  INVOICES_TABLE: string
+  APP_TABLE: string
   AUDIT_LOG_TABLE: string
   REGION: string
   TZ: string

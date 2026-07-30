@@ -19,6 +19,7 @@ import {
 } from "../utils/validators"
 import {
   Invoice,
+  InvoiceItem,
   InvoiceStatus,
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
@@ -30,7 +31,41 @@ import {
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
 
-const INVOICES_TABLE = config.get("INVOICES_TABLE")
+const APP_TABLE = config.get("APP_TABLE")
+
+function buildPK(invoiceId: string): string {
+  return `INVOICE#${invoiceId}`
+}
+
+function buildGSI1PK(status: InvoiceStatus): string {
+  return `INVOICE#STATUS#${status}`
+}
+
+function toInvoice(item: InvoiceItem): Invoice {
+  return {
+    invoiceId: item.invoiceId,
+    invoiceNumber: item.invoiceNumber,
+    status: item.status,
+    customerName: item.customerName,
+    customerAddress: item.customerAddress,
+    customerTin: item.customerTin,
+    lineItems: item.lineItems,
+    subtotal: item.subtotal,
+    vatRate: item.vatRate,
+    vatAmount: item.vatAmount,
+    grandTotal: item.grandTotal,
+    invoiceDate: item.invoiceDate,
+    dueDate: item.dueDate,
+    notes: item.notes,
+    version: item.version,
+    createdBy: item.createdBy,
+    createdAt: item.createdAt,
+    updatedBy: item.updatedBy,
+    updatedAt: item.updatedAt,
+    issuedAt: item.issuedAt,
+    issuedBy: item.issuedBy,
+  }
+}
 
 function calculateTotals(
   lineItems: Omit<LineItem, "amount">[],
@@ -53,19 +88,25 @@ export class InvoiceService {
     currentUser: ContextUser
   ): Promise<Invoice> {
     const now = getCurrentTimestamp()
+    const invoiceId = uuidv4()
     const { lineItems, subtotal, vatAmount, grandTotal } = calculateTotals(
       data.lineItems,
       data.vatRate
     )
 
-    const invoice: Invoice = {
-      invoiceId: uuidv4(),
+    const item: InvoiceItem = {
+      PK: buildPK(invoiceId),
+      SK: buildPK(invoiceId),
+      GSI1PK: buildGSI1PK("DRAFT"),
+      GSI1SK: now,
+      entityType: "INVOICE",
+      invoiceId,
       invoiceNumber: generateInvoiceNumber(),
       status: "DRAFT",
       customerName: data.customerName,
       customerAddress: data.customerAddress,
       customerTin: data.customerTin,
-      lineItems: lineItems,
+      lineItems,
       subtotal,
       vatRate: data.vatRate,
       vatAmount,
@@ -80,31 +121,31 @@ export class InvoiceService {
 
     await docClient.send(
       new PutCommand({
-        TableName: INVOICES_TABLE,
-        Item: invoice,
-        ConditionExpression: "attribute_not_exists(invoiceId)",
+        TableName: APP_TABLE,
+        Item: item,
+        ConditionExpression: "attribute_not_exists(PK)",
       })
     )
 
     logger.info("Invoice created", {
-      invoiceId: invoice.invoiceId,
-      invoiceNumber: invoice.invoiceNumber,
-      customerName: invoice.customerName,
-      grandTotal: invoice.grandTotal,
+      invoiceId,
+      invoiceNumber: item.invoiceNumber,
+      customerName: item.customerName,
+      grandTotal: item.grandTotal,
     })
 
-    return invoice
+    return toInvoice(item)
   }
 
   static async getById(invoiceId: string): Promise<Invoice | null> {
     const result = await docClient.send(
       new GetCommand({
-        TableName: INVOICES_TABLE,
-        Key: { invoiceId },
+        TableName: APP_TABLE,
+        Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
       })
     )
 
-    return (result.Item as Invoice) || null
+    return (result.Item ? toInvoice(result.Item as InvoiceItem) : null)
   }
 
   static async update(
@@ -139,6 +180,7 @@ export class InvoiceService {
       }
     }
 
+    let newStatus: InvoiceStatus | undefined
     if (data.lineItems || data.vatRate !== undefined) {
       const currentVatRate =
         data.vatRate !== undefined ? data.vatRate : (await this.getById(invoiceId))?.vatRate ?? 0.12
@@ -172,7 +214,7 @@ export class InvoiceService {
       expressionAttributeValues[":grandTotal"] = grandTotal
     }
 
-    if (updateExpressions.length === 0) {
+    if (updateExpressions.length === 0 && newStatus === undefined) {
       return null
     }
 
@@ -193,8 +235,8 @@ export class InvoiceService {
     try {
       const result = await docClient.send(
         new UpdateCommand({
-          TableName: INVOICES_TABLE,
-          Key: { invoiceId },
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
           UpdateExpression: `SET ${updateExpressions.join(", ")}`,
           ConditionExpression: "#version = :expectedVersion",
           ExpressionAttributeNames: expressionAttributeNames,
@@ -210,7 +252,7 @@ export class InvoiceService {
         newVersion: version + 1,
       })
 
-      return (result.Attributes as Invoice) || null
+      return (result.Attributes ? toInvoice(result.Attributes as InvoiceItem) : null)
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         logger.warn("Optimistic lock conflict", {
@@ -260,7 +302,7 @@ export class InvoiceService {
     if (query.dateFrom || query.dateTo) expressionAttributeNames["#createdAt"] = "createdAt"
 
     const scanParams: Record<string, unknown> = {
-      TableName: INVOICES_TABLE,
+      TableName: APP_TABLE,
     }
 
     if (filterExpressions.length > 0) {
@@ -277,7 +319,7 @@ export class InvoiceService {
 
     const result = await docClient.send(new ScanCommand(scanParams as import("@aws-sdk/lib-dynamodb").ScanCommandInput))
 
-    return (result.Items as Invoice[]) || []
+    return ((result.Items as InvoiceItem[]) || []).map(toInvoice)
   }
 
   private static async listByStatus(
@@ -285,11 +327,11 @@ export class InvoiceService {
     limit?: number
   ): Promise<Invoice[]> {
     const queryParams: Record<string, unknown> = {
-      TableName: INVOICES_TABLE,
-      IndexName: "StatusIndex",
-      KeyConditionExpression: "#status = :status",
-      ExpressionAttributeNames: { "#status": "status" },
-      ExpressionAttributeValues: { ":status": status },
+      TableName: APP_TABLE,
+      IndexName: "GSI1",
+      KeyConditionExpression: "#gsi1pk = :gsi1pk",
+      ExpressionAttributeNames: { "#gsi1pk": "GSI1PK" },
+      ExpressionAttributeValues: { ":gsi1pk": buildGSI1PK(status) },
       ScanIndexForward: false,
     }
 
@@ -299,6 +341,6 @@ export class InvoiceService {
 
     const result = await docClient.send(new QueryCommand(queryParams as import("@aws-sdk/lib-dynamodb").QueryCommandInput))
 
-    return (result.Items as Invoice[]) || []
+    return ((result.Items as InvoiceItem[]) || []).map(toInvoice)
   }
 }
