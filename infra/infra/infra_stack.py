@@ -110,6 +110,22 @@ class InfraStack(Stack):
         )
 
         # ====================================================================
+        # INVOICE INFRASTRUCTURE
+        # ====================================================================
+
+        # 8. Invoice API with its own Lambda and API Gateway, backed by the
+        #    shared single-table app_table alongside TaxRates. Invoice items
+        #    use PK/SK = "INVOICE#<invoiceId>" and query by status via GSI1.
+        invoice_api = InvoiceApiConstruct(
+            self,
+            "InvoiceApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
         # CLOUDFORMATION OUTPUTS
         # ====================================================================
 
@@ -196,11 +212,19 @@ class InfraStack(Stack):
             description="Tax Rate API Gateway URL",
         )
 
+        # Invoice outputs
+        cdk.CfnOutput(
+            self,
+            "InvoiceApiUrl",
+            value=invoice_api.api.url,
+            description="Invoice API Gateway URL",
+        )
+
         cdk.CfnOutput(
             self,
             "AppTableName",
             value=database.app_table.table_name,
-            description="Shared single-table DynamoDB table name (currently houses TaxRates only)",
+            description="Shared single-table DynamoDB table name (currently houses TaxRates and Invoices)",
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:

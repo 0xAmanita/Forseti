@@ -37,7 +37,7 @@ class InvoiceApiConstruct(Construct):
         construct_id: str,
         user_pool,
         user_pool_client,
-        invoices_table,
+        app_table,
         audit_log_table,
         **kwargs,
     ) -> None:
@@ -56,7 +56,7 @@ class InvoiceApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
-                "INVOICES_TABLE": invoices_table.table_name,
+                "APP_TABLE": app_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
@@ -67,7 +67,7 @@ class InvoiceApiConstruct(Construct):
         )
 
         # Grant DynamoDB permissions - explicitly excludes DeleteItem
-        invoices_table.grant(
+        app_table.grant(
             self.invoice_lambda,
             "dynamodb:GetItem",
             "dynamodb:PutItem",

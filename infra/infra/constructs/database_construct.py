@@ -25,8 +25,9 @@ class DatabaseConstruct(Construct):
       this table must never lose rows.
     - AppTable: Single-table design (CP-03). Generic PK/SK with an
       entity-type prefix per item, so multiple entity types can share this
-      table without a schema change. Currently houses only TaxRates
-      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates) -
+      table without a schema change. Currently houses TaxRates
+      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates)
+      and Invoices (sales invoices with status-based GSI1 queries) -
       Users/AuditLog/Attachments stay in their own tables for now, but a
       future ticket may fold them into this table too. Old TaxRate
       versions are closed (effectiveTo set), never deleted, so historical
@@ -224,12 +225,23 @@ class DatabaseConstruct(Construct):
             # No time_to_live_attribute: old TaxRate versions are closed
             # (effectiveTo set), never expired/deleted - history must stay
             # resolvable.
-            #
-            # No GSIs yet: TaxRates has zero secondary access patterns.
-            # GSI1/GSI2/GSI3 are reserved slots for when other entities join
-            # this table - Users' EmailIndex/RoleIndex/StatusIndex,
-            # AuditLog's EventTypeIndex/ActorIndex/ResourceIndex, and
-            # Attachments' EntityIndex/StatusIndex/UploaderIndex would each
-            # need to be re-expressed as one of these three overloaded
-            # indexes rather than inventing a new naming scheme.
         )
+
+        # GSI1: Overloaded index for entity status queries. Currently
+        # used by invoices to query by status:
+        #   GSI1PK = "INVOICE#STATUS#<status>"  e.g. "INVOICE#STATUS#DRAFT"
+        #   GSI1SK = "<createdAt>"
+        # Future entity types that join this table can overload this
+        # same index with their own key conventions.
+        self.app_table.add_global_secondary_index(
+            index_name="GSI1",
+            partition_key=dynamodb.Attribute(
+                name="GSI1PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI1SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # GSI2/GSI3 are reserved slots for future entity types.
