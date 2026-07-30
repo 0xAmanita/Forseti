@@ -131,6 +131,27 @@ class AttachmentApiConstruct(Construct):
             cloud_watch_role=True,
         )
 
+        # API Gateway generates 401/403 (and other) error responses itself
+        # when the Cognito authorizer rejects a request, before the Lambda
+        # (and its Hono `cors()` middleware) ever runs. Without CORS headers
+        # on these Gateway Responses, browsers block the response as a CORS
+        # failure instead of surfacing the real 401/403.
+        cors_error_headers = {
+            "Access-Control-Allow-Origin": "'*'",
+            "Access-Control-Allow-Headers": "'Content-Type,Authorization,X-Requested-With,X-Api-Key'",
+            "Access-Control-Allow-Methods": "'GET,POST,PATCH,DELETE,OPTIONS'",
+        }
+        self.api.add_gateway_response(
+            "Default4xxCors",
+            type=apigateway.ResponseType.DEFAULT_4_XX,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "Default5xxCors",
+            type=apigateway.ResponseType.DEFAULT_5_XX,
+            response_headers=cors_error_headers,
+        )
+
         # Lambda integration
         integration = apigateway.LambdaIntegration(
             self.attachment_lambda, proxy=True, allow_test_invoke=True

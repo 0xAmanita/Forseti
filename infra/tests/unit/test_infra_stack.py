@@ -1,8 +1,9 @@
 """
 Retention / no-hard-delete assertions for the attachment infrastructure
-(DS-03 Phase 5). These synthesize the stack in-process via aws_cdk's own
-assertions API (no `cdk` CLI invocation, no AWS calls) so they can run as
-a normal pytest unit test.
+(DS-03 Phase 5), plus table/API shape assertions for the configurable tax
+rate infrastructure (CP-03 Phase 4). These synthesize the stack in-process
+via aws_cdk's own assertions API (no `cdk` CLI invocation, no AWS calls) so
+they can run as a normal pytest unit test.
 """
 
 import aws_cdk as cdk
@@ -161,6 +162,142 @@ def test_no_delete_endpoint_exposed_on_attachment_api():
     # No DELETE method should exist anywhere under the attachment API - the
     # ticket intentionally has no delete endpoint; removal is out of scope.
     assert attachment_lambda_delete_methods == []
+
+
+# ---------------------------------------------------------------------------
+# Configurable Tax Rate Table (CP-03)
+# ---------------------------------------------------------------------------
+
+
+def test_app_table_has_expected_key_schema_and_is_retained():
+    template = _synth_template()
+
+    template.has_resource(
+        "AWS::DynamoDB::Table",
+        {
+            "DeletionPolicy": "Retain",
+            "UpdateReplacePolicy": "Retain",
+            "Properties": Match.object_like({"TableName": "ph-tax-table"}),
+        },
+    )
+
+    tables = template.find_resources(
+        "AWS::DynamoDB::Table",
+        {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
+    )
+    assert len(tables) == 1
+    (table,) = tables.values()
+
+    # Generic PK (partition) + SK (sort) - single-table design, so multiple
+    # entity types can share this table without a schema change. TaxRate
+    # items use PK="TAXRATE#<rateKey>", SK="RATE#<effectiveFrom>".
+    key_types = {
+        entry["AttributeName"]: entry["KeyType"]
+        for entry in table["Properties"]["KeySchema"]
+    }
+    assert key_types == {"PK": "HASH", "SK": "RANGE"}
+
+    assert table["Properties"]["BillingMode"] == "PAY_PER_REQUEST"
+    assert (
+        table["Properties"]["PointInTimeRecoverySpecification"][
+            "PointInTimeRecoveryEnabled"
+        ]
+        is True
+    )
+
+    # No TimeToLiveSpecification: old TaxRate versions are closed
+    # (effectiveTo set), never expired/deleted - history must stay
+    # resolvable indefinitely.
+    assert "TimeToLiveSpecification" not in table["Properties"]
+
+
+def test_other_tables_remain_unaffected_by_single_table_migration():
+    """
+    CP-03's single-table migration is scoped to TaxRates only - Users,
+    AuditLog, and Attachments must still be their own separate tables,
+    untouched. A future ticket may fold them into ph-tax-table too.
+    """
+    template = _synth_template()
+
+    for table_name in ("ph-tax-users", "ph-tax-audit-log", "ph-tax-attachments"):
+        tables = template.find_resources(
+            "AWS::DynamoDB::Table",
+            {"Properties": Match.object_like({"TableName": table_name})},
+        )
+        assert len(tables) == 1, f"expected {table_name} to still exist unchanged"
+
+
+def test_tax_rate_lambda_role_is_never_granted_delete_permissions():
+    template = _synth_template()
+
+    role_logical_id = _find_role_logical_id_for_function(
+        template, "ph-tax-tax-rate-service"
+    )
+    statements = _policy_statements_for_role(template, role_logical_id)
+    assert statements, "expected at least one IAM policy statement for the role"
+
+    forbidden_actions = {"dynamodb:DeleteItem"}
+
+    granted_actions: set = set()
+    for statement in statements:
+        actions = statement.get("Action")
+        if actions is None:
+            continue
+        if isinstance(actions, str):
+            actions = [actions]
+        granted_actions.update(actions)
+
+    overlap = granted_actions & forbidden_actions
+    assert not overlap, (
+        "tax rate lambda role must never be granted delete permissions, "
+        f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
+    )
+
+
+def _methods_for_resource_path_part(template: Template, path_part: str) -> list:
+    resources = template.find_resources(
+        "AWS::ApiGateway::Resource",
+        {"Properties": Match.object_like({"PathPart": path_part})},
+    )
+    assert len(resources) == 1, f"expected exactly one resource with path {path_part}"
+    (resource_logical_id,) = resources.keys()
+
+    methods = template.find_resources("AWS::ApiGateway::Method")
+    return [
+        m
+        for m in methods.values()
+        if m["Properties"].get("ResourceId", {}).get("Ref") == resource_logical_id
+    ]
+
+
+def test_tax_rate_api_exposes_exactly_get_and_post_on_tax_rates_resource():
+    template = _synth_template()
+
+    methods = _methods_for_resource_path_part(template, "tax-rates")
+    http_methods = {m["Properties"]["HttpMethod"] for m in methods}
+
+    # OPTIONS is CDK's auto-added CORS preflight method, not a real endpoint.
+    assert http_methods == {"GET", "POST", "OPTIONS"}
+
+
+def test_tax_rates_methods_require_cognito_authorization():
+    template = _synth_template()
+
+    methods = _methods_for_resource_path_part(template, "tax-rates")
+    business_methods = [
+        m for m in methods if m["Properties"]["HttpMethod"] != "OPTIONS"
+    ]
+    assert len(business_methods) == 2
+
+    for method in business_methods:
+        assert method["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
+
+    # The CORS preflight OPTIONS method is intentionally unauthenticated -
+    # browsers never attach credentials to a preflight request.
+    (options_method,) = [
+        m for m in methods if m["Properties"]["HttpMethod"] == "OPTIONS"
+    ]
+    assert options_method["Properties"]["AuthorizationType"] == "NONE"
 
 
 def test_invoice_series_table_and_issuance_table_are_retained():

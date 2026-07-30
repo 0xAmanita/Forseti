@@ -21,12 +21,14 @@ export class AuditService {
    * Log an audit event
    */
   static async log(entry: Partial<AuditLogEntry>): Promise<void> {
-    const now = new Date()
-    const timestamp = getCurrentTimestamp()
+    const maxRetries = 3
+    let attempt = 0
+    let lastError: any = null
 
+    // Initialize base log entry
     const logEntry: AuditLogEntry = {
       eventId: uuidv4(),
-      timestamp,
+      timestamp: getCurrentTimestamp(),
       success: true,
       ...entry,
       entityId: entry.entityId || "system",
@@ -38,29 +40,75 @@ export class AuditService {
     }
 
     // Calculate TTL (10 years from now)
+    const now = new Date()
     const ttl = Math.floor(now.getTime() / 1000) + 10 * 365 * 24 * 60 * 60
 
-    try {
-      const command = new PutCommand({
-        TableName: AUDIT_LOG_TABLE,
-        Item: {
-          ...logEntry,
-          ttl,
-        },
-      })
+    while (attempt < maxRetries) {
+      try {
+        // Enforce uniqueness with a condition expression on primary key (entityId + timestamp)
+        const command = new PutCommand({
+          TableName: AUDIT_LOG_TABLE,
+          Item: {
+            ...logEntry,
+            ttl,
+          },
+          ConditionExpression:
+            "attribute_not_exists(entityId) AND attribute_not_exists(#ts)",
+          ExpressionAttributeNames: {
+            "#ts": "timestamp",
+          },
+        })
 
-      await docClient.send(command)
+        await docClient.send(command)
 
-      logger.debug("Audit log created", {
-        eventType: logEntry.eventType,
-        eventId: logEntry.eventId,
-      })
-    } catch (error) {
-      // Never fail request due to audit logging
-      logger.error("Failed to create audit log", error, {
-        eventType: entry.eventType,
-      })
+        logger.debug("Audit log created", {
+          eventType: logEntry.eventType,
+          eventId: logEntry.eventId,
+        })
+        return // Write succeeded, exit function
+      } catch (error: any) {
+        lastError = error
+
+        // Handle collision in the exact same millisecond
+        if (error.name === "ConditionalCheckFailedException") {
+          logger.warn(
+            "Audit log timestamp collision, regenerating timestamp and retrying",
+            {
+              entityId: logEntry.entityId,
+              timestamp: logEntry.timestamp,
+              attempt: attempt + 1,
+            }
+          )
+          // Regenerate timestamp and eventId for the retry
+          logEntry.timestamp = getCurrentTimestamp()
+          logEntry.eventId = uuidv4()
+        } else {
+          // General write failure (network, throttling, etc.)
+          logger.warn(
+            `Failed to create audit log (attempt ${attempt + 1}/${maxRetries})`,
+            {
+              error: error.message,
+              eventType: logEntry.eventType,
+            }
+          )
+        }
+
+        attempt++
+        if (attempt < maxRetries) {
+          // Exponential backoff delay (e.g. 50ms, 100ms)
+          await new Promise((resolve) => setTimeout(resolve, attempt * 50))
+        }
+      }
     }
+
+    // If we exhausted all retries, log a CRITICAL ALERT for CloudWatch metrics/alarms
+    logger.error(
+      "[CRITICAL_AUDIT_LOG_ALERT] Failed to persistently record audit log after all retries",
+      lastError,
+      {
+        logEntry,
+      }
+    )
   }
 
   /**

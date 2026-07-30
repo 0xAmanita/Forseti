@@ -1,7 +1,19 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+function subscribeTokenRefresh(cb: (token: string) => void) {
+  refreshSubscribers.push(cb);
+}
+
+function onRefreshed(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
 async function request(path: string, options: RequestInit = {}): Promise<any> {
-  const token = localStorage.getItem('authToken');
+  let token = localStorage.getItem('authToken');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
@@ -9,6 +21,60 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+  // If unauthorized (401), attempt to refresh token
+  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) {
+      return res.json();
+    }
+
+    const refreshPromise = new Promise((resolve, reject) => {
+      subscribeTokenRefresh((newToken) => {
+        headers['Authorization'] = `Bearer ${newToken}`;
+        fetch(`${API_BASE}${path}`, { ...options, headers })
+          .then((r) => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    });
+
+    if (!isRefreshing) {
+      isRefreshing = true;
+      fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+        .then((refreshRes) => {
+          if (refreshRes.ok) {
+            return refreshRes.json();
+          }
+          throw new Error('Refresh request failed');
+        })
+        .then((refreshData) => {
+          if (refreshData.success && refreshData.data?.idToken) {
+            const newToken = refreshData.data.idToken;
+            localStorage.setItem('authToken', newToken);
+            isRefreshing = false;
+            onRefreshed(newToken);
+          } else {
+            throw new Error('Refresh response invalid');
+          }
+        })
+        .catch(() => {
+          isRefreshing = false;
+          refreshSubscribers = [];
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          window.location.href = '/login';
+        });
+    }
+
+    return refreshPromise;
+  }
+
   return res.json();
 }
 
@@ -81,4 +147,38 @@ export const api = {
 
   resetPassword: (userId: string) =>
     request(`/users/${userId}/reset-password`, { method: 'POST' }),
+
+  listAuditLogs: (filters?: Record<string, string>) => {
+    const cleanFilters = Object.fromEntries(
+      Object.entries(filters || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const params = Object.keys(cleanFilters).length ? '?' + new URLSearchParams(cleanFilters).toString() : '';
+    return request(`/audit-log${params}`);
+  },
+
+  listInvoices: () => request('/invoices'),
+
+  createInvoice: (data: { invoiceNumber: string; taxpayerName: string; tin: string; amount: number }) =>
+    request('/invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateInvoice: (invoiceId: string, data: { taxpayerName?: string; tin?: string; amount?: number }) =>
+    request(`/invoices/${invoiceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  voidInvoice: (invoiceId: string) =>
+    request(`/invoices/${invoiceId}/void`, { method: 'POST' }),
+
+  lockInvoice: (invoiceId: string) =>
+    request(`/invoices/${invoiceId}/lock`, { method: 'POST' }),
+
+  adjustInvoice: (invoiceId: string, adjustmentAmount: number) =>
+    request(`/invoices/${invoiceId}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify({ adjustmentAmount }),
+    }),
 };

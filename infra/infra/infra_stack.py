@@ -15,6 +15,7 @@ from infra.constructs.attachment_storage_construct import AttachmentStorageConst
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
 
 
@@ -89,6 +90,22 @@ class InfraStack(Stack):
             user_pool_client=cognito.user_pool_client,
             attachments_table=database.attachments_table,
             attachments_bucket=attachment_storage.bucket,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # TAX RATE INFRASTRUCTURE (CP-03)
+        # ====================================================================
+
+        # 7. Tax Rate API with its own Lambda and API Gateway, backed by the
+        #    shared single-table app_table (TaxRates is its only occupant
+        #    for now)
+        tax_rate_api = TaxRateApiConstruct(
+            self,
+            "TaxRateApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
             audit_log_table=database.audit_log_table,
         )
 
@@ -184,6 +201,21 @@ class InfraStack(Stack):
             "AttachmentsBucketName",
             value=attachment_storage.bucket.bucket_name,
             description="Attachments S3 Bucket Name",
+        )
+
+        # Tax rate outputs
+        cdk.CfnOutput(
+            self,
+            "TaxRateApiUrl",
+            value=tax_rate_api.api.url,
+            description="Tax Rate API Gateway URL",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "AppTableName",
+            value=database.app_table.table_name,
+            description="Shared single-table DynamoDB table name (currently houses TaxRates only)",
         )
 
         # Invoice Series outputs

@@ -47,6 +47,11 @@ export type AuditEventType =
   | "PERMISSION_DENIED"
   | "ROLE_CHANGED"
   | "API_CALL"
+  | "INVOICE_CREATED"
+  | "INVOICE_UPDATED"
+  | "INVOICE_VOIDED"
+  | "INVOICE_LOCKED"
+  | "INVOICE_ADJUSTED"
 
 // Audit Log Entry
 export interface AuditLogEntry {
@@ -183,6 +188,8 @@ export type Permission =
   | "reports:export"
   | "audit:read"
   | "system:configure"
+  | "tax-rates:read"
+  | "tax-rates:write"
   | "*"
 
 // Role Permissions Map
@@ -201,6 +208,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "reports:read",
     "reports:export",
     "audit:read",
+    "tax-rates:read",
+    "tax-rates:write",
   ],
   Encoder: [
     "invoices:read",
@@ -208,8 +217,15 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "purchases:read",
     "purchases:write",
     "reports:read",
+    "tax-rates:read",
   ],
-  ReadOnly: ["invoices:read", "purchases:read", "returns:read", "reports:read"],
+  ReadOnly: [
+    "invoices:read",
+    "purchases:read",
+    "returns:read",
+    "reports:read",
+    "tax-rates:read",
+  ],
 }
 
 // Environment Variables
