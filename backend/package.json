@@ -6,7 +6,8 @@
     "auth-service",
     "attachment-service",
     "profile-service",
-    "audit-service"
+    "audit-service",
+    "tax-rate-service"
   ],
   "scripts": {
     "format": "prettier --write .",
