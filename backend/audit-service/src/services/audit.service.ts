@@ -4,9 +4,9 @@ import {
   QueryCommand,
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb"
-import { config } from "../../../auth-service/src/utils/config"
-import { logger } from "../../../auth-service/src/utils/logger"
-import { AuditLogEntry } from "../../../auth-service/src/types"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
+import { AuditLogEntry } from "../types"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
