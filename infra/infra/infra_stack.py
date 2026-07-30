@@ -103,7 +103,7 @@ class InfraStack(Stack):
             "ProfileApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
-            profiles_table=database.profiles_table,
+            profiles_table=database.app_table,
             audit_log_table=database.audit_log_table,
         )
 
@@ -213,7 +213,7 @@ class InfraStack(Stack):
         cdk.CfnOutput(
             self,
             "ProfilesTableName",
-            value=database.profiles_table.table_name,
+            value=database.app_table.table_name,
             description="Profiles DynamoDB Table Name",
         )
 
