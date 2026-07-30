@@ -13,7 +13,7 @@ vi.mock("aws-jwt-verify", () => ({
 }))
 
 // Mock config
-vi.mock("../../../../auth-service/src/utils/config", () => ({
+vi.mock("../../utils/config", () => ({
   config: {
     get: vi.fn((key: string) => {
       if (key === "REGION") return "ap-southeast-1"
@@ -26,7 +26,7 @@ vi.mock("../../../../auth-service/src/utils/config", () => ({
 }))
 
 // Mock logger
-vi.mock("../../../../auth-service/src/utils/logger", () => ({
+vi.mock("../../utils/logger", () => ({
   logger: {
     error: vi.fn(),
     warn: vi.fn(),

@@ -1,13 +1,9 @@
 import { Hono } from "hono"
-import { requireAuth } from "../../../auth-service/src/middleware/auth.middleware"
-import { requirePermission } from "../../../auth-service/src/middleware/rbac.middleware"
+import { requireAuth } from "../middleware/auth.middleware"
+import { requirePermission } from "../middleware/rbac.middleware"
 import { AuditService } from "../services/audit.service"
-import { logger } from "../../../auth-service/src/utils/logger"
-import {
-  AppError,
-  ErrorCode,
-  HonoVariables,
-} from "../../../auth-service/src/types"
+import { logger } from "../utils/logger"
+import { AppError, ErrorCode, HonoVariables } from "../types"
 
 const audit = new Hono<{ Variables: HonoVariables }>()
 
@@ -43,13 +39,13 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
     }
 
     // Decode pagination token (nextToken)
-    let exclusiveStartKey: Record<string, any> | undefined
+    let exclusiveStartKey: Record<string, unknown> | undefined
     if (nextToken) {
       try {
         exclusiveStartKey = JSON.parse(
           Buffer.from(nextToken, "base64").toString("utf-8")
         )
-      } catch (error) {
+      } catch {
         throw new AppError(
           400,
           ErrorCode.INVALID_INPUT,
@@ -91,7 +87,7 @@ audit.get("/", requireAuth, requirePermission("audit:read"), async (c) => {
         nextToken: nextTokenResponse,
       },
     })
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof AppError) {
       throw error
     }

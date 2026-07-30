@@ -4,9 +4,9 @@ import {
   QueryCommand,
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb"
-import { config } from "../../../auth-service/src/utils/config"
-import { logger } from "../../../auth-service/src/utils/logger"
-import { AuditLogEntry } from "../../../auth-service/src/types"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
+import { AuditLogEntry } from "../types"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
@@ -20,12 +20,12 @@ export interface ListAuditLogsFilters {
   startDate?: string
   endDate?: string
   limit?: number
-  exclusiveStartKey?: Record<string, any>
+  exclusiveStartKey?: Record<string, unknown>
 }
 
 export interface ListAuditLogsResult {
   items: AuditLogEntry[]
-  lastEvaluatedKey?: Record<string, any>
+  lastEvaluatedKey?: Record<string, unknown>
 }
 
 export class AuditService {
@@ -45,7 +45,7 @@ export class AuditService {
       if (filters.entityId) {
         // Query by partition key (entityId) on main table
         let keyCondition = "entityId = :entityId"
-        const expressionAttributeValues: Record<string, any> = {
+        const expressionAttributeValues: Record<string, unknown> = {
           ":entityId": filters.entityId,
         }
         const expressionAttributeNames: Record<string, string> = {}
@@ -81,7 +81,7 @@ export class AuditService {
         // Query using GSIs
         let indexName = ""
         let keyCondition = ""
-        const expressionAttributeValues: Record<string, any> = {}
+        const expressionAttributeValues: Record<string, unknown> = {}
         const expressionAttributeNames: Record<string, string> = {}
 
         if (filters.actorId) {
@@ -129,8 +129,8 @@ export class AuditService {
         })
       } else {
         // Scan with date filters if no specific index key is provided
-        let filterExpressions: string[] = []
-        const expressionAttributeValues: Record<string, any> = {}
+        const filterExpressions: string[] = []
+        const expressionAttributeValues: Record<string, unknown> = {}
         const expressionAttributeNames: Record<string, string> = {}
 
         if (filters.startDate) {
@@ -180,7 +180,7 @@ export class AuditService {
           typeof exclusiveStartKey === "object" &&
           "offset" in exclusiveStartKey
         ) {
-          offset = (exclusiveStartKey as any).offset
+          offset = (exclusiveStartKey as { offset?: number }).offset || 0
         }
 
         const slicedItems = items.slice(offset, offset + limit)
@@ -196,7 +196,7 @@ export class AuditService {
         items,
         lastEvaluatedKey,
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       logger.error("Failed to query audit logs", error, { filters })
       throw error
     }

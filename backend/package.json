@@ -6,6 +6,7 @@
     "auth-service",
     "audit-service",
     "attachment-service",
+    "tax-rate-service",
     "invoice-service"
   ],
   "scripts": {
