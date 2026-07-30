@@ -1,0 +1,289 @@
+import { Hono } from "hono"
+import { InvoiceService } from "../services/invoice.service"
+import { AuditService } from "../services/audit.service"
+import { requireAuth } from "../middleware/auth.middleware"
+import { logger } from "../utils/logger"
+import {
+  validateRequiredFields,
+  assertValidCustomerTin,
+  assertValidVatRate,
+  assertValidLineItems,
+  assertValidDates,
+} from "../utils/validators"
+import {
+  AppError,
+  ErrorCode,
+  ContextUser,
+  HonoVariables,
+  CreateInvoiceRequest,
+  UpdateInvoiceRequest,
+} from "../types"
+
+const invoices = new Hono<{ Variables: HonoVariables }>()
+
+invoices.post("/", requireAuth, async (c) => {
+  try {
+    const body = (await c.req.json()) as CreateInvoiceRequest
+
+    validateRequiredFields(body, [
+      "customerName",
+      "customerAddress",
+      "customerTin",
+      "lineItems",
+      "vatRate",
+      "invoiceDate",
+      "dueDate",
+    ])
+
+    assertValidCustomerTin(body.customerTin)
+    assertValidVatRate(body.vatRate)
+    assertValidLineItems(body.lineItems)
+    assertValidDates(body.invoiceDate, body.dueDate)
+
+    const currentUser = c.get("user") as ContextUser
+
+    const invoice = await InvoiceService.create(body, currentUser)
+
+    AuditService.logInvoiceCreated(
+      invoice.invoiceId,
+      invoice.invoiceNumber,
+      invoice.customerName,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice created via API", {
+      invoiceId: invoice.invoiceId,
+      invoiceNumber: invoice.invoiceNumber,
+      createdBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: invoice }, 201)
+  } catch (error) {
+    logger.error("Failed to create invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to create invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.get("/:invoiceId", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const invoice = await InvoiceService.getById(invoiceId)
+
+    if (!invoice) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    return c.json({ success: true, data: invoice })
+  } catch (error) {
+    logger.error("Failed to get invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to get invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.get("/", requireAuth, async (c) => {
+  try {
+    const status = c.req.query("status")
+    const customerName = c.req.query("customerName")
+    const invoiceNumber = c.req.query("invoiceNumber")
+    const dateFrom = c.req.query("dateFrom")
+    const dateTo = c.req.query("dateTo")
+    const limit = c.req.query("limit")
+
+    const items = await InvoiceService.list({
+      status: status as "DRAFT" | "ISSUED" | undefined,
+      customerName,
+      invoiceNumber,
+      dateFrom,
+      dateTo,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    })
+
+    return c.json({ success: true, data: { invoices: items } })
+  } catch (error) {
+    logger.error("Failed to list invoices", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to list invoices",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.patch("/:invoiceId", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const versionHeader = c.req.header("If-Match")
+    if (!versionHeader) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header with current version is required for updates"
+      )
+    }
+
+    const version = parseInt(versionHeader, 10)
+    if (isNaN(version) || version < 1) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header must contain a valid positive integer version"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    if (existing.status === "ISSUED") {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot edit an issued invoice"
+      )
+    }
+
+    const body = (await c.req.json()) as UpdateInvoiceRequest
+
+    if (body.customerTin !== undefined) {
+      assertValidCustomerTin(body.customerTin)
+    }
+    if (body.vatRate !== undefined) {
+      assertValidVatRate(body.vatRate)
+    }
+    if (body.lineItems !== undefined) {
+      assertValidLineItems(body.lineItems)
+    }
+    if (body.invoiceDate !== undefined && body.dueDate !== undefined) {
+      assertValidDates(body.invoiceDate, body.dueDate)
+    } else if (body.invoiceDate !== undefined) {
+      assertValidDates(body.invoiceDate, existing.dueDate)
+    } else if (body.dueDate !== undefined) {
+      assertValidDates(existing.invoiceDate, body.dueDate)
+    }
+
+    const updated = await InvoiceService.update(
+      invoiceId,
+      body,
+      version,
+      currentUser
+    )
+
+    if (!updated) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "Invoice has been modified by another request. Please re-fetch and retry."
+      )
+    }
+
+    AuditService.logInvoiceUpdated(
+      invoiceId,
+      { ...existing, version: existing.version } as Record<string, unknown>,
+      { ...updated, version: updated.version } as Record<string, unknown>,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice updated via API", {
+      invoiceId,
+      updatedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: updated })
+  } catch (error) {
+    logger.error("Failed to update invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to update invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+export default invoices
