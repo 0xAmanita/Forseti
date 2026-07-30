@@ -5,7 +5,8 @@
     "shared",
     "auth-service",
     "audit-service",
-    "attachment-service"
+    "attachment-service",
+    "invoice-service"
   ],
   "scripts": {
     "format": "prettier --write .",
