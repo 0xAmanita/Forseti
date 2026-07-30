@@ -22,13 +22,14 @@
     "@aws-sdk/client-dynamodb": "^3.637.0",
     "@aws-sdk/lib-dynamodb": "^3.637.0",
     "aws-jwt-verify": "^4.0.1",
-    "hono": "^4.5.11"
+    "hono": "^4.5.11",
+    "uuid": "14.0.1"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145",
     "@types/node": "^20.14.15",
-    "esbuild": "^0.23.1",
+    "esbuild": "^0.28.1",
     "typescript": "^5.5.4",
-    "vitest": "^2.0.5"
+    "vitest": "^4.1.10"
   }
 }
