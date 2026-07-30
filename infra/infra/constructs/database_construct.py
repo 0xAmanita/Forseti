@@ -23,6 +23,14 @@ class DatabaseConstruct(Construct):
       entity (invoices, purchases, returns, etc.). Retained indefinitely -
       no `ttl` attribute, since DynamoDB TTL performs an actual delete and
       this table must never lose rows.
+    - AppTable: Single-table design (CP-03). Generic PK/SK with an
+      entity-type prefix per item, so multiple entity types can share this
+      table without a schema change. Currently houses only TaxRates
+      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates) -
+      Users/AuditLog/Attachments stay in their own tables for now, but a
+      future ticket may fold them into this table too. Old TaxRate
+      versions are closed (effectiveTo set), never deleted, so historical
+      transactions keep resolving to the rate that was active on their date.
     """
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -189,4 +197,39 @@ class DatabaseConstruct(Construct):
                 name="createdAt", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # App Table - single-table design (CP-03). Generic PK/SK so more
+        # entity types can share this table later without a schema change.
+        # Currently the only occupant is TaxRates:
+        #   PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT", "TAXRATE#EWT#WC160"
+        #   SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
+        # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ...) are
+        # stored redundantly alongside PK/SK rather than parsed back out of
+        # them - see SPECIFICATIONS.md for the full single-table contract.
+        self.app_table = dynamodb.Table(
+            self,
+            "AppTable",
+            table_name="ph-tax-table",
+            partition_key=dynamodb.Attribute(
+                name="PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(name="SK", type=dynamodb.AttributeType.STRING),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,  # Drives tax calculations - never lose it
+            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+            # No time_to_live_attribute: old TaxRate versions are closed
+            # (effectiveTo set), never expired/deleted - history must stay
+            # resolvable.
+            #
+            # No GSIs yet: TaxRates has zero secondary access patterns.
+            # GSI1/GSI2/GSI3 are reserved slots for when other entities join
+            # this table - Users' EmailIndex/RoleIndex/StatusIndex,
+            # AuditLog's EventTypeIndex/ActorIndex/ResourceIndex, and
+            # Attachments' EntityIndex/StatusIndex/UploaderIndex would each
+            # need to be re-expressed as one of these three overloaded
+            # indexes rather than inventing a new naming scheme.
         )
