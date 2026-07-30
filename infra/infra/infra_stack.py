@@ -15,6 +15,7 @@ from infra.constructs.attachment_storage_construct import AttachmentStorageConst
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.invoice_api_construct import InvoiceApiConstruct
 
 
 class InfraStack(Stack):
