@@ -11,6 +11,7 @@ import {
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
+import { validateTIN } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import { getCurrentTimestamp, generateInvoiceNumber } from "../utils/validators"
@@ -37,6 +38,79 @@ function buildPK(invoiceId: string): string {
 
 function buildGSI1PK(status: InvoiceStatus): string {
   return `INVOICE#STATUS#${status}`
+}
+
+function buildTaxRatePK(rateKey: string): string {
+  return `TAXRATE#${rateKey}`
+}
+
+function buildTaxRateSK(effectiveFrom: string): string {
+  return `RATE#${effectiveFrom}`
+}
+
+const VAT_RATE_KEY = "VAT"
+
+interface SellerProfile {
+  registeredName: string
+  tin: string
+  registeredAddress: string
+  taxType: "VAT" | "Non-VAT"
+}
+
+async function resolveSellerProfile(): Promise<SellerProfile | null> {
+  const result = await docClient.send(
+    new ScanCommand({
+      TableName: APP_TABLE,
+      FilterExpression: "#entityType = :entityType",
+      ExpressionAttributeNames: { "#entityType": "entityType" },
+      ExpressionAttributeValues: { ":entityType": "PROFILE" },
+      Limit: 1,
+    })
+  )
+
+  const item = result.Items?.[0]
+  if (!item) {
+    return null
+  }
+
+  return {
+    registeredName: item.registeredName as string,
+    tin: item.tin as string,
+    registeredAddress: item.registeredAddress as string,
+    taxType: item.taxType as SellerProfile["taxType"],
+  }
+}
+
+async function resolveVatRate(asOfDate: string): Promise<number | null> {
+  if (!asOfDate || isNaN(new Date(asOfDate).getTime())) {
+    return null
+  }
+
+  const result = await docClient.send(
+    new QueryCommand({
+      TableName: APP_TABLE,
+      KeyConditionExpression: "PK = :pk AND SK <= :sk",
+      ExpressionAttributeValues: {
+        ":pk": buildTaxRatePK(VAT_RATE_KEY),
+        ":sk": buildTaxRateSK(asOfDate),
+      },
+      ScanIndexForward: false,
+      Limit: 1,
+    })
+  )
+
+  const item = result.Items?.[0] as
+    | { effectiveFrom: string; effectiveTo: string | null; rate: number }
+    | undefined
+  if (!item) {
+    return null
+  }
+
+  if (item.effectiveTo !== null && item.effectiveTo <= asOfDate) {
+    return null
+  }
+
+  return item.rate
 }
 
 function toInvoice(item: InvoiceItem): Invoice {
@@ -281,6 +355,9 @@ export class InvoiceService {
     const expressionAttributeValues: Record<string, string> = {}
     const filterExpressions: string[] = []
 
+    filterExpressions.push("#entityType = :entityType")
+    expressionAttributeValues[":entityType"] = "INVOICE"
+
     if (query.customerName) {
       filterExpressions.push("contains(#customerName, :customerName)")
       expressionAttributeValues[":customerName"] = query.customerName
@@ -301,7 +378,9 @@ export class InvoiceService {
       expressionAttributeValues[":dateTo"] = query.dateTo
     }
 
-    const expressionAttributeNames: Record<string, string> = {}
+    const expressionAttributeNames: Record<string, string> = {
+      "#entityType": "entityType",
+    }
     if (query.customerName)
       expressionAttributeNames["#customerName"] = "customerName"
     if (query.invoiceNumber)
@@ -316,9 +395,7 @@ export class InvoiceService {
     if (filterExpressions.length > 0) {
       scanParams.FilterExpression = filterExpressions.join(" AND ")
       scanParams.ExpressionAttributeValues = expressionAttributeValues
-      if (Object.keys(expressionAttributeNames).length > 0) {
-        scanParams.ExpressionAttributeNames = expressionAttributeNames
-      }
+      scanParams.ExpressionAttributeNames = expressionAttributeNames
     }
 
     if (query.limit) {
@@ -376,6 +453,29 @@ export class InvoiceService {
       })
     }
 
+    this.validateMandatoryFields(invoice, errors)
+    this.validateCustomer(invoice, errors)
+    this.validateDates(invoice, errors)
+    this.validateLineItems(invoice, errors)
+    await this.validateSeller(invoice, errors)
+    await this.validateVatRate(invoice, errors)
+    this.validateAmounts(invoice, errors)
+    this.validateInvoiceNumber(invoice, errors)
+
+    return errors
+  }
+
+  private static validateMandatoryFields(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
+    if (!invoice.invoiceNumber?.trim()) {
+      errors.push({
+        field: "invoiceNumber",
+        message: "Invoice number is required",
+      })
+    }
+
     if (!invoice.customerName?.trim()) {
       errors.push({
         field: "customerName",
@@ -393,7 +493,26 @@ export class InvoiceService {
     if (!invoice.customerTin?.trim()) {
       errors.push({ field: "customerTin", message: "Customer TIN is required" })
     }
+  }
 
+  private static validateCustomer(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
+    if (!invoice.customerTin?.trim()) {
+      return
+    }
+
+    const tin = validateTIN(invoice.customerTin)
+    if (!tin.valid) {
+      errors.push({ field: "customerTin", message: tin.message })
+    }
+  }
+
+  private static validateDates(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
     if (!invoice.invoiceDate) {
       errors.push({ field: "invoiceDate", message: "Invoice date is required" })
     } else if (isNaN(new Date(invoice.invoiceDate).getTime())) {
@@ -423,56 +542,185 @@ export class InvoiceService {
         })
       }
     }
+  }
 
+  private static validateLineItems(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
     if (!invoice.lineItems || invoice.lineItems.length === 0) {
       errors.push({
         field: "lineItems",
         message: "At least one line item is required",
       })
-    } else {
-      invoice.lineItems.forEach((li, idx) => {
-        if (!li.description?.trim()) {
-          errors.push({
-            field: `lineItems[${idx}].description`,
-            message: `Line item ${idx + 1} description is required`,
-          })
-        }
-        if (li.quantity <= 0) {
-          errors.push({
-            field: `lineItems[${idx}].quantity`,
-            message: `Line item ${idx + 1} quantity must be greater than 0`,
-          })
-        }
-        if (li.unitPrice < 0) {
-          errors.push({
-            field: `lineItems[${idx}].unitPrice`,
-            message: `Line item ${idx + 1} unit price cannot be negative`,
-          })
-        }
+      return
+    }
+
+    invoice.lineItems.forEach((li, idx) => {
+      if (!li.description?.trim()) {
+        errors.push({
+          field: `lineItems[${idx}].description`,
+          message: `Line item ${idx + 1} description is required`,
+        })
+      }
+      if (typeof li.quantity !== "number" || isNaN(li.quantity)) {
+        errors.push({
+          field: `lineItems[${idx}].quantity`,
+          message: `Line item ${idx + 1} quantity is required`,
+        })
+      } else if (li.quantity <= 0) {
+        errors.push({
+          field: `lineItems[${idx}].quantity`,
+          message: `Line item ${idx + 1} quantity must be greater than 0`,
+        })
+      }
+      if (typeof li.unitPrice !== "number" || isNaN(li.unitPrice)) {
+        errors.push({
+          field: `lineItems[${idx}].unitPrice`,
+          message: `Line item ${idx + 1} unit price is required`,
+        })
+      } else if (li.unitPrice < 0) {
+        errors.push({
+          field: `lineItems[${idx}].unitPrice`,
+          message: `Line item ${idx + 1} unit price cannot be negative`,
+        })
+      }
+      if (
+        typeof li.amount === "number" &&
+        !isNaN(li.amount) &&
+        Math.abs(li.amount - li.quantity * li.unitPrice) > 0.01
+      ) {
+        errors.push({
+          field: `lineItems[${idx}].amount`,
+          message: `Line item ${idx + 1} amount does not match quantity times unit price`,
+        })
+      }
+    })
+  }
+
+  private static async validateSeller(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): Promise<void> {
+    const profile = await resolveSellerProfile()
+
+    if (!profile) {
+      errors.push({
+        field: "seller",
+        message:
+          "Seller profile is not configured. Create the company profile before issuing invoices",
+      })
+      return
+    }
+
+    if (!profile.registeredName?.trim()) {
+      errors.push({
+        field: "seller.registeredName",
+        message: "Seller registered name is required",
       })
     }
 
-    if (invoice.vatRate < 0 || invoice.vatRate > 1) {
+    if (!profile.registeredAddress?.trim()) {
+      errors.push({
+        field: "seller.registeredAddress",
+        message: "Seller registered address is required",
+      })
+    }
+
+    if (!profile.tin?.trim()) {
+      errors.push({ field: "seller.tin", message: "Seller TIN is required" })
+    } else {
+      const tin = validateTIN(profile.tin)
+      if (!tin.valid) {
+        errors.push({ field: "seller.tin", message: tin.message })
+      }
+    }
+
+    if (profile.taxType === "VAT" && invoice.vatRate <= 0) {
       errors.push({
         field: "vatRate",
-        message: "VAT rate must be between 0 and 1",
+        message: "Seller is VAT-registered; the invoice must charge VAT",
       })
     }
 
-    const computedSubtotal = invoice.lineItems.reduce(
+    if (profile.taxType === "Non-VAT" && invoice.vatRate > 0) {
+      errors.push({
+        field: "vatRate",
+        message: "Seller is non-VAT; the invoice cannot charge VAT",
+      })
+    }
+  }
+
+  private static async validateVatRate(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): Promise<void> {
+    if (
+      typeof invoice.vatRate !== "number" ||
+      isNaN(invoice.vatRate) ||
+      invoice.vatRate < 0 ||
+      invoice.vatRate > 1
+    ) {
+      errors.push({
+        field: "vatRate",
+        message: "VAT rate must be a number between 0 and 1",
+      })
+      return
+    }
+
+    if (invoice.vatRate <= 0) {
+      return
+    }
+
+    const configuredRate = await resolveVatRate(invoice.invoiceDate)
+    if (configuredRate === null) {
+      errors.push({
+        field: "vatRate",
+        message: "No VAT rate is configured for the invoice date",
+      })
+    } else if (Math.abs(invoice.vatRate - configuredRate) > 0.0001) {
+      errors.push({
+        field: "vatRate",
+        message: `VAT rate should match the configured rate for the invoice date (${configuredRate})`,
+      })
+    }
+  }
+
+  private static validateAmounts(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
+    const computedSubtotal = (invoice.lineItems || []).reduce(
       (sum, li) => sum + li.quantity * li.unitPrice,
       0
     )
-    if (Math.abs(invoice.subtotal - computedSubtotal) > 0.01) {
+    const hasLineItems =
+      Array.isArray(invoice.lineItems) && invoice.lineItems.length > 0
+
+    if (typeof invoice.subtotal !== "number" || isNaN(invoice.subtotal)) {
+      errors.push({ field: "subtotal", message: "Subtotal is required" })
+    } else if (
+      hasLineItems &&
+      Math.abs(invoice.subtotal - computedSubtotal) > 0.01
+    ) {
       errors.push({
         field: "subtotal",
         message: "Subtotal does not match line item totals",
       })
     }
 
+    if (typeof invoice.vatRate !== "number" || isNaN(invoice.vatRate)) {
+      return
+    }
+
     const expectedVat =
       Math.round(computedSubtotal * invoice.vatRate * 100) / 100
-    if (Math.abs(invoice.vatAmount - expectedVat) > 0.01) {
+    if (typeof invoice.vatAmount !== "number" || isNaN(invoice.vatAmount)) {
+      errors.push({ field: "vatAmount", message: "VAT amount is required" })
+    } else if (
+      hasLineItems &&
+      Math.abs(invoice.vatAmount - expectedVat) > 0.01
+    ) {
       errors.push({
         field: "vatAmount",
         message: `VAT amount should be ${expectedVat.toFixed(2)}`,
@@ -481,13 +729,32 @@ export class InvoiceService {
 
     const expectedTotal =
       Math.round((computedSubtotal + expectedVat) * 100) / 100
-    if (Math.abs(invoice.grandTotal - expectedTotal) > 0.01) {
+    if (typeof invoice.grandTotal !== "number" || isNaN(invoice.grandTotal)) {
+      errors.push({ field: "grandTotal", message: "Grand total is required" })
+    } else if (
+      hasLineItems &&
+      Math.abs(invoice.grandTotal - expectedTotal) > 0.01
+    ) {
       errors.push({
         field: "grandTotal",
         message: "Grand total does not match subtotal + VAT",
       })
     }
+  }
 
-    return errors
+  private static validateInvoiceNumber(
+    invoice: Invoice,
+    errors: ValidationError[]
+  ): void {
+    if (!invoice.invoiceNumber?.trim()) {
+      return
+    }
+
+    if (!/^INV-\d{6}-[A-Z0-9]{4}$/.test(invoice.invoiceNumber)) {
+      errors.push({
+        field: "invoiceNumber",
+        message: "Invoice number must follow the INV-YYMMDD-XXXX format",
+      })
+    }
   }
 }
