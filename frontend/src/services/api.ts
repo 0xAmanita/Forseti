@@ -188,10 +188,10 @@ export const api = {
       Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
     );
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
-    return request(`/invoices${qs}`);
+    return request(`/sales-invoices${qs}`);
   },
 
-  getInvoiceV2: (invoiceId: string) => request(`/invoices/${invoiceId}`),
+  getInvoiceV2: (invoiceId: string) => request(`/sales-invoices/${invoiceId}`),
 
   createInvoiceV2: (data: {
     customerName: string;
@@ -203,13 +203,13 @@ export const api = {
     dueDate: string;
     notes?: string;
   }) =>
-    request('/invoices', {
+    request('/sales-invoices', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   updateInvoiceV2: (invoiceId: string, data: Record<string, unknown>, version: number) =>
-    request(`/invoices/${invoiceId}`, {
+    request(`/sales-invoices/${invoiceId}`, {
       method: 'PATCH',
       headers: { 'If-Match': String(version) },
       body: JSON.stringify(data),
