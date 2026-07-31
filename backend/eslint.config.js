@@ -18,6 +18,8 @@ export default [
           allowDefaultProject: [
             "attachment-service/vitest.config.ts",
             "auth-service/vitest.config.ts",
+            "profile-service/vitest.config.ts",
+            "audit-service/vitest.config.ts",
           ],
         },
         tsconfigRootDir: import.meta.dirname,
