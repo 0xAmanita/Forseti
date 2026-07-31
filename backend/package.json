@@ -4,10 +4,11 @@
   "workspaces": [
     "shared",
     "auth-service",
-    "audit-service",
     "attachment-service",
-    "tax-rate-service",
     "invoice-service"
+    "profile-service",
+    "audit-service",
+    "tax-rate-service"
   ],
   "scripts": {
     "format": "prettier --write .",
