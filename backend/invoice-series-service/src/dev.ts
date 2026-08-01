@@ -22,6 +22,8 @@ serve(
     port,
   },
   (info: { port: number }) => {
-    logger.info(`🚀 Local Hono Server is running at http://localhost:${info.port}`)
+    logger.info(
+      `🚀 Local Hono Server is running at http://localhost:${info.port}`
+    )
   }
 )

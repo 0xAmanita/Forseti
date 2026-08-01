@@ -63,7 +63,9 @@ describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () =
         assertValidRange(1000, 1000)
       } catch (err: any) {
         expect(err.statusCode).toBe(400)
-        expect(err.message).toContain("range_end must be greater than range_start")
+        expect(err.message).toContain(
+          "range_end must be greater than range_start"
+        )
       }
     })
 
@@ -105,7 +107,9 @@ describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () =
     it("disallows editing immutable fields on ACTIVE or LOCKED series", () => {
       const activeStatus = "ACTIVE"
       const lockedStatus = "LOCKED"
-      expect(["LOCKED", "EXHAUSTED", "CANCELLED"].includes(lockedStatus)).toBe(true)
+      expect(["LOCKED", "EXHAUSTED", "CANCELLED"].includes(lockedStatus)).toBe(
+        true
+      )
     })
   })
 
@@ -129,7 +133,9 @@ describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () =
 
     it("rejects invalid document types like BILLING_INVOICE or MISCELLANEOUS_INVOICE", () => {
       expect(() => assertValidDocumentType("BILLING_INVOICE")).toThrow(AppError)
-      expect(() => assertValidDocumentType("MISCELLANEOUS_INVOICE")).toThrow(AppError)
+      expect(() => assertValidDocumentType("MISCELLANEOUS_INVOICE")).toThrow(
+        AppError
+      )
     })
   })
 })

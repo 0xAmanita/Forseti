@@ -75,12 +75,13 @@ export const VALID_DOCUMENT_TYPES: DocumentType[] = [
  *   ACTIVE    → LOCKED | EXHAUSTED
  *   LOCKED / EXHAUSTED / CANCELLED  (terminal - no further transitions)
  */
-export type SeriesStatus = "DRAFT" | "ACTIVE" | "LOCKED" | "EXHAUSTED" | "CANCELLED"
+export type SeriesStatus =
+  "DRAFT" | "ACTIVE" | "LOCKED" | "EXHAUSTED" | "CANCELLED"
 
 // Allowed status transitions per state
 export const ALLOWED_TRANSITIONS: Record<SeriesStatus, SeriesStatus[]> = {
   DRAFT: ["ACTIVE", "CANCELLED"],
-  ACTIVE: ["LOCKED"],        // EXHAUSTED is system-set only via counter
+  ACTIVE: ["LOCKED"], // EXHAUSTED is system-set only via counter
   LOCKED: [],
   EXHAUSTED: [],
   CANCELLED: [],
@@ -91,30 +92,30 @@ export const ALLOWED_TRANSITIONS: Record<SeriesStatus, SeriesStatus[]> = {
 /** DynamoDB item shape for ph-tax-invoice-series */
 export interface InvoiceSeries {
   // DynamoDB keys
-  PK: string                     // COMPANY#{companyId}
-  SK: string                     // SERIES#{seriesId}
-  GSI1PK: string                 // COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
-  GSI1SK: string                 // RANGESTART#{rangeStart zero-padded 12 digits}
+  PK: string // COMPANY#{companyId}
+  SK: string // SERIES#{seriesId}
+  GSI1PK: string // COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+  GSI1SK: string // RANGESTART#{rangeStart zero-padded 12 digits}
 
   // Identity
-  id: string                     // UUID v4
-  company_id: string             // UUID v4
-  branch_code: string            // zero-padded 3-digit string, e.g. "000"
+  id: string // UUID v4
+  company_id: string // UUID v4
+  branch_code: string // zero-padded 3-digit string, e.g. "000"
   document_type: DocumentType
 
   // BIR Permit
   permit_type: PermitType
-  permit_reference: string       // e.g. BIR ATP number
+  permit_reference: string // e.g. BIR ATP number
 
   // Range & Counter
-  series_prefix?: string         // Optional cosmetic prefix, e.g. "SI"
-  range_start: number            // >= 1
-  range_end: number              // > range_start
-  next_number: number            // current pointer; starts at range_start
+  series_prefix?: string // Optional cosmetic prefix, e.g. "SI"
+  range_start: number // >= 1
+  range_end: number // > range_start
+  next_number: number // current pointer; starts at range_start
 
   // State
   status: SeriesStatus
-  version: number                // Optimistic concurrency lock counter
+  version: number // Optimistic concurrency lock counter
 
   // Timestamps (ISO 8601 Manila time)
   created_at: string
@@ -127,14 +128,14 @@ export interface InvoiceSeries {
 
 /** DynamoDB item shape for ph-tax-invoice-issuance (append-only) */
 export interface InvoiceNumberIssuance {
-  PK: string          // SERIES#{seriesId}
-  SK: string          // ISSUED#{issuedNumber zero-padded 12 digits}
+  PK: string // SERIES#{seriesId}
+  SK: string // ISSUED#{issuedNumber zero-padded 12 digits}
 
-  id: string          // UUID v4
+  id: string // UUID v4
   series_id: string
   issued_number: number
   invoice_id?: string // Set when a real invoice consumes the number
-  issued_at: string   // ISO 8601
+  issued_at: string // ISO 8601
   status: "ISSUED" | "VOIDED"
 }
 
@@ -164,7 +165,10 @@ export interface PatchSeriesInput {
   range_end?: number
 }
 
-export interface SeriesResponse extends Omit<InvoiceSeries, "PK" | "SK" | "GSI1PK" | "GSI1SK"> {
+export interface SeriesResponse extends Omit<
+  InvoiceSeries,
+  "PK" | "SK" | "GSI1PK" | "GSI1SK"
+> {
   issued_count: number
   remaining_count: number
 }

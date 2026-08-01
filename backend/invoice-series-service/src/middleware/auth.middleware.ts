@@ -82,10 +82,7 @@ export const requireAuth = async (
  * Usage: requireRole("Admin", "Accountant")
  */
 export const requireRole = (...allowedRoles: UserRole[]) => {
-  return async (
-    c: Context<{ Variables: HonoVariables }>,
-    next: Next
-  ) => {
+  return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
     const role = c.get("role")
 
     if (!allowedRoles.includes(role)) {

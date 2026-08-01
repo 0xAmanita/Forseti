@@ -13,9 +13,7 @@ import {
 } from "@aws-sdk/lib-dynamodb"
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { v4 as uuidv4 } from "uuid"
-import {
-  incrementSeriesCounter,
-} from "@ph-tax/shared"
+import { incrementSeriesCounter } from "@ph-tax/shared"
 import type { IncrementSeriesCounterResult } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
@@ -29,7 +27,8 @@ import {
   ALLOWED_TRANSITIONS,
 } from "../types"
 
-const endpoint = process.env.DYNAMODB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB
+const endpoint =
+  process.env.DYNAMODB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB
 const client = new DynamoDBClient({
   region: config.get("REGION"),
   ...(endpoint ? { endpoint } : {}),
@@ -303,8 +302,14 @@ export class InvoiceSeriesService {
 
     // Build UpdateExpression
     const now = getCurrentTimestamp()
-    const setExprParts: string[] = ["updated_at = :now", "#version = :newVersion"]
-    const names: Record<string, string> = { "#version": "version", "#status": "status" }
+    const setExprParts: string[] = [
+      "updated_at = :now",
+      "#version = :newVersion",
+    ]
+    const names: Record<string, string> = {
+      "#version": "version",
+      "#status": "status",
+    }
     const values: Record<string, unknown> = {
       ":now": now,
       ":newVersion": current.version + 1,
@@ -349,7 +354,9 @@ export class InvoiceSeriesService {
         values[":permitRef"] = patch.permit_reference
       }
       if (patch.range_start !== undefined) {
-        setExprParts.push("range_start = :rangeStart, next_number = :rangeStart")
+        setExprParts.push(
+          "range_start = :rangeStart, next_number = :rangeStart"
+        )
         values[":rangeStart"] = patch.range_start
       }
       if (patch.range_end !== undefined) {

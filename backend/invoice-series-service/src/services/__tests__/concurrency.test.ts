@@ -31,102 +31,127 @@ const {
 } = vi.hoisted(() => {
   class PutCommand {
     input: PutCommandInput
-    constructor(input: PutCommandInput) { this.input = input }
+    constructor(input: PutCommandInput) {
+      this.input = input
+    }
   }
   class GetCommand {
     input: GetCommandInput
-    constructor(input: GetCommandInput) { this.input = input }
+    constructor(input: GetCommandInput) {
+      this.input = input
+    }
   }
   class UpdateCommand {
     input: UpdateCommandInput
-    constructor(input: UpdateCommandInput) { this.input = input }
+    constructor(input: UpdateCommandInput) {
+      this.input = input
+    }
   }
 
   // Separate stores for series and issuance tables
   const seriesStore = new Map<string, FakeItem>()
   const issuanceStore = new Map<string, FakeItem>()
 
-  const send = vi.fn(async (command: PutCommand | GetCommand | UpdateCommand) => {
-    if (command instanceof PutCommand) {
-      const item = command.input.Item as FakeItem
-      const table = command.input.TableName as string
+  const send = vi.fn(
+    async (command: PutCommand | GetCommand | UpdateCommand) => {
+      if (command instanceof PutCommand) {
+        const item = command.input.Item as FakeItem
+        const table = command.input.TableName as string
 
-      if (table === "test-issuance") {
+        if (table === "test-issuance") {
+          const pk = item.PK as string
+          const sk = item.SK as string
+          issuanceStore.set(`${pk}::${sk}`, { ...item })
+          return {}
+        }
+
+        // Series put
         const pk = item.PK as string
         const sk = item.SK as string
-        issuanceStore.set(`${pk}::${sk}`, { ...item })
+        seriesStore.set(`${pk}::${sk}`, { ...item })
         return {}
       }
 
-      // Series put
-      const pk = item.PK as string
-      const sk = item.SK as string
-      seriesStore.set(`${pk}::${sk}`, { ...item })
-      return {}
-    }
-
-    if (command instanceof GetCommand) {
-      const key = command.input.Key as FakeItem
-      const storeKey = `${key.PK}::${key.SK}`
-      return { Item: seriesStore.get(storeKey) }
-    }
-
-    if (command instanceof UpdateCommand) {
-      const table = command.input.TableName as string
-      const key = command.input.Key as FakeItem
-      const storeKey = `${key.PK}::${key.SK}`
-      const values = command.input.ExpressionAttributeValues as FakeItem
-
-      if (table === "test-series") {
-        const item = seriesStore.get(storeKey)
-
-        if (!item) {
-          const { ConditionalCheckFailedException } = await import("@aws-sdk/client-dynamodb")
-          throw new ConditionalCheckFailedException({ message: "No item", $metadata: {} })
-        }
-
-        const currentStatus = item.status as string
-        const currentNext = item.next_number as number
-        const rangeEnd = item.range_end as number
-
-        // Simulate: attribute_exists(PK) AND #status = :active AND next_number <= range_end
-        if (
-          currentStatus !== "ACTIVE" ||
-          currentNext > rangeEnd
-        ) {
-          const { ConditionalCheckFailedException } = await import("@aws-sdk/client-dynamodb")
-          throw new ConditionalCheckFailedException({ message: "Condition failed", $metadata: {} })
-        }
-
-        // Atomically increment
-        const oldNext = currentNext
-        const updated: FakeItem = {
-          ...item,
-          next_number: currentNext + (values[":inc"] as number),
-          updated_at: values[":now"],
-        }
-        seriesStore.set(storeKey, updated)
-
-        // Return OLD_ATTRIBUTES (old item)
-        return { Attributes: { ...item, next_number: oldNext } }
+      if (command instanceof GetCommand) {
+        const key = command.input.Key as FakeItem
+        const storeKey = `${key.PK}::${key.SK}`
+        return { Item: seriesStore.get(storeKey) }
       }
 
-      // Status-only updates (EXHAUSTED transition)
-      if (table === "test-series") {
-        const item = seriesStore.get(storeKey)
-        if (item) {
-          seriesStore.set(storeKey, { ...item, status: values[":exhausted"] || item.status })
+      if (command instanceof UpdateCommand) {
+        const table = command.input.TableName as string
+        const key = command.input.Key as FakeItem
+        const storeKey = `${key.PK}::${key.SK}`
+        const values = command.input.ExpressionAttributeValues as FakeItem
+
+        if (table === "test-series") {
+          const item = seriesStore.get(storeKey)
+
+          if (!item) {
+            const { ConditionalCheckFailedException } =
+              await import("@aws-sdk/client-dynamodb")
+            throw new ConditionalCheckFailedException({
+              message: "No item",
+              $metadata: {},
+            })
+          }
+
+          const currentStatus = item.status as string
+          const currentNext = item.next_number as number
+          const rangeEnd = item.range_end as number
+
+          // Simulate: attribute_exists(PK) AND #status = :active AND next_number <= range_end
+          if (currentStatus !== "ACTIVE" || currentNext > rangeEnd) {
+            const { ConditionalCheckFailedException } =
+              await import("@aws-sdk/client-dynamodb")
+            throw new ConditionalCheckFailedException({
+              message: "Condition failed",
+              $metadata: {},
+            })
+          }
+
+          // Atomically increment
+          const oldNext = currentNext
+          const updated: FakeItem = {
+            ...item,
+            next_number: currentNext + (values[":inc"] as number),
+            updated_at: values[":now"],
+          }
+          seriesStore.set(storeKey, updated)
+
+          // Return OLD_ATTRIBUTES (old item)
+          return { Attributes: { ...item, next_number: oldNext } }
         }
+
+        // Status-only updates (EXHAUSTED transition)
+        if (table === "test-series") {
+          const item = seriesStore.get(storeKey)
+          if (item) {
+            seriesStore.set(storeKey, {
+              ...item,
+              status: values[":exhausted"] || item.status,
+            })
+          }
+          return {}
+        }
+
         return {}
       }
 
-      return {}
+      throw new Error(
+        `Unhandled command for table ${(command as UpdateCommand).input.TableName}`
+      )
     }
+  )
 
-    throw new Error(`Unhandled command for table ${(command as UpdateCommand).input.TableName}`)
-  })
-
-  return { seriesStore, issuanceStore, send, PutCommand, GetCommand, UpdateCommand }
+  return {
+    seriesStore,
+    issuanceStore,
+    send,
+    PutCommand,
+    GetCommand,
+    UpdateCommand,
+  }
 })
 
 vi.mock("../../utils/config", () => ({
@@ -145,7 +170,8 @@ vi.mock("../../utils/config", () => ({
 }))
 
 vi.mock("@aws-sdk/client-dynamodb", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@aws-sdk/client-dynamodb")>()
+  const actual =
+    await importOriginal<typeof import("@aws-sdk/client-dynamodb")>()
   return { ...actual, DynamoDBClient: vi.fn() }
 })
 
@@ -203,7 +229,9 @@ describe("Atomic Counter Concurrency", () => {
     seedActiveSeries(RANGE_START + CONCURRENT_CALLERS - 1)
 
     // Stub getDynamoDocumentClient to return our fake docClient
-    const fakeDocClient = { send } as unknown as ReturnType<typeof getDynamoDocumentClient>
+    const fakeDocClient = { send } as unknown as ReturnType<
+      typeof getDynamoDocumentClient
+    >
 
     const results = await Promise.all(
       Array.from({ length: CONCURRENT_CALLERS }, () =>
@@ -233,7 +261,9 @@ describe("Atomic Counter Concurrency", () => {
   it("produces a matching issuance log entry for every issued number", async () => {
     seedActiveSeries(RANGE_START + CONCURRENT_CALLERS - 1)
 
-    const fakeDocClient = { send } as unknown as ReturnType<typeof getDynamoDocumentClient>
+    const fakeDocClient = { send } as unknown as ReturnType<
+      typeof getDynamoDocumentClient
+    >
 
     const results = await Promise.all(
       Array.from({ length: CONCURRENT_CALLERS }, () =>
@@ -261,7 +291,9 @@ describe("Atomic Counter Concurrency", () => {
     const SMALL_RANGE = 5
     seedActiveSeries(RANGE_START + SMALL_RANGE - 1)
 
-    const fakeDocClient = { send } as unknown as ReturnType<typeof getDynamoDocumentClient>
+    const fakeDocClient = { send } as unknown as ReturnType<
+      typeof getDynamoDocumentClient
+    >
 
     const settled = await Promise.allSettled(
       Array.from({ length: CONCURRENT_CALLERS }, () =>
@@ -287,7 +319,9 @@ describe("Atomic Counter Concurrency", () => {
   it("produces strictly sequential formatted numbers", async () => {
     seedActiveSeries(RANGE_START + CONCURRENT_CALLERS - 1)
 
-    const fakeDocClient = { send } as unknown as ReturnType<typeof getDynamoDocumentClient>
+    const fakeDocClient = { send } as unknown as ReturnType<
+      typeof getDynamoDocumentClient
+    >
 
     const results = await Promise.all(
       Array.from({ length: CONCURRENT_CALLERS }, () =>

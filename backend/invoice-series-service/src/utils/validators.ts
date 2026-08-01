@@ -93,28 +93,40 @@ export function assertValidPermitType(
  * Assert numeric range is valid: range_start >= 1, range_end > range_start
  */
 export function assertValidRange(rangeStart: number, rangeEnd: number): void {
-  if (
-    !Number.isInteger(rangeStart) ||
-    !Number.isInteger(rangeEnd)
-  ) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "range_start and range_end must be integers", {
-      fields: ["range_start", "range_end"],
-    })
+  if (!Number.isInteger(rangeStart) || !Number.isInteger(rangeEnd)) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "range_start and range_end must be integers",
+      {
+        fields: ["range_start", "range_end"],
+      }
+    )
   }
 
   if (rangeStart < 1) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "range_start must be >= 1", {
-      field: "range_start",
-      value: rangeStart,
-    })
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "range_start must be >= 1",
+      {
+        field: "range_start",
+        value: rangeStart,
+      }
+    )
   }
 
   if (rangeEnd <= rangeStart) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "range_end must be greater than range_start", {
-      field: "range_end",
-      value: rangeEnd,
-      range_start: rangeStart,
-    })
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "range_end must be greater than range_start",
+      {
+        field: "range_end",
+        value: rangeEnd,
+        range_start: rangeStart,
+      }
+    )
   }
 }
 
@@ -136,7 +148,11 @@ export function rangesOverlap(
  */
 export function validateCreateSeriesInput(input: unknown): CreateSeriesInput {
   if (typeof input !== "object" || input === null) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "Request body must be a JSON object")
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Request body must be a JSON object"
+    )
   }
 
   const body = input as Record<string, unknown>
@@ -174,21 +190,35 @@ export function validateCreateSeriesInput(input: unknown): CreateSeriesInput {
  */
 export function validatePatchSeriesInput(input: unknown): PatchSeriesInput {
   if (typeof input !== "object" || input === null) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "Request body must be a JSON object")
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Request body must be a JSON object"
+    )
   }
 
   const body = input as Record<string, unknown>
 
   if (body.version === undefined || body.version === null) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "version is required for PATCH", {
-      field: "version",
-    })
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "version is required for PATCH",
+      {
+        field: "version",
+      }
+    )
   }
 
   if (!Number.isInteger(Number(body.version)) || Number(body.version) < 0) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "version must be a non-negative integer", {
-      field: "version",
-    })
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "version must be a non-negative integer",
+      {
+        field: "version",
+      }
+    )
   }
 
   const patch: PatchSeriesInput = {
@@ -199,18 +229,25 @@ export function validatePatchSeriesInput(input: unknown): PatchSeriesInput {
   if (body.status !== undefined) {
     const validStatuses: SeriesStatus[] = ["ACTIVE", "CANCELLED", "LOCKED"]
     if (!validStatuses.includes(body.status as SeriesStatus)) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invalid status transition target", {
-        field: "status",
-        value: body.status,
-        allowedValues: validStatuses,
-      })
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Invalid status transition target",
+        {
+          field: "status",
+          value: body.status,
+          allowedValues: validStatuses,
+        }
+      )
     }
     patch.status = body.status as string
   }
 
   // Cosmetic field (allowed on ACTIVE)
   if (body.series_prefix !== undefined) {
-    patch.series_prefix = body.series_prefix ? String(body.series_prefix) : undefined
+    patch.series_prefix = body.series_prefix
+      ? String(body.series_prefix)
+      : undefined
   }
 
   // DRAFT-only fields
@@ -234,8 +271,10 @@ export function validatePatchSeriesInput(input: unknown): PatchSeriesInput {
   }
 
   if (body.range_start !== undefined || body.range_end !== undefined) {
-    patch.range_start = body.range_start !== undefined ? Number(body.range_start) : undefined
-    patch.range_end = body.range_end !== undefined ? Number(body.range_end) : undefined
+    patch.range_start =
+      body.range_start !== undefined ? Number(body.range_start) : undefined
+    patch.range_end =
+      body.range_end !== undefined ? Number(body.range_end) : undefined
   }
 
   return patch

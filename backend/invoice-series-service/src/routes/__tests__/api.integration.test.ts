@@ -19,77 +19,110 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
   vi.hoisted(() => {
     class PutCommand {
       input: PutCommandInput
-      constructor(input: PutCommandInput) { this.input = input }
+      constructor(input: PutCommandInput) {
+        this.input = input
+      }
     }
     class GetCommand {
       input: GetCommandInput
-      constructor(input: GetCommandInput) { this.input = input }
+      constructor(input: GetCommandInput) {
+        this.input = input
+      }
     }
     class UpdateCommand {
       input: UpdateCommandInput
-      constructor(input: UpdateCommandInput) { this.input = input }
+      constructor(input: UpdateCommandInput) {
+        this.input = input
+      }
     }
     class QueryCommand {
       input: QueryCommandInput
-      constructor(input: QueryCommandInput) { this.input = input }
+      constructor(input: QueryCommandInput) {
+        this.input = input
+      }
     }
 
     const store = new Map<string, FakeItem>()
 
-    const send = vi.fn(async (command: PutCommand | GetCommand | UpdateCommand | QueryCommand) => {
-      if (command instanceof PutCommand) {
-        const item = command.input.Item as FakeItem
-        const pk = item.PK as string
-        const sk = item.SK as string
-        const storeKey = `${pk}::${sk}`
-        if (command.input.ConditionExpression === "attribute_not_exists(PK)" && store.has(storeKey)) {
-          const { ConditionalCheckFailedException } = await import("@aws-sdk/client-dynamodb")
-          throw new ConditionalCheckFailedException({ message: "Conditional check failed", $metadata: {} })
+    const send = vi.fn(
+      async (
+        command: PutCommand | GetCommand | UpdateCommand | QueryCommand
+      ) => {
+        if (command instanceof PutCommand) {
+          const item = command.input.Item as FakeItem
+          const pk = item.PK as string
+          const sk = item.SK as string
+          const storeKey = `${pk}::${sk}`
+          if (
+            command.input.ConditionExpression === "attribute_not_exists(PK)" &&
+            store.has(storeKey)
+          ) {
+            const { ConditionalCheckFailedException } =
+              await import("@aws-sdk/client-dynamodb")
+            throw new ConditionalCheckFailedException({
+              message: "Conditional check failed",
+              $metadata: {},
+            })
+          }
+          store.set(storeKey, { ...item })
+          return {}
         }
-        store.set(storeKey, { ...item })
+
+        if (command instanceof GetCommand) {
+          const key = command.input.Key as FakeItem
+          const storeKey = `${key.PK}::${key.SK}`
+          return { Item: store.get(storeKey) }
+        }
+
+        if (command instanceof UpdateCommand) {
+          const key = command.input.Key as FakeItem
+          const storeKey = `${key.PK}::${key.SK}`
+          const item = store.get(storeKey)
+          const values = command.input.ExpressionAttributeValues as FakeItem
+
+          if (
+            command.input.ConditionExpression?.includes(
+              "#version = :currentVersion"
+            )
+          ) {
+            if (
+              !item ||
+              (item.version as number) !== (values[":currentVersion"] as number)
+            ) {
+              const { ConditionalCheckFailedException } =
+                await import("@aws-sdk/client-dynamodb")
+              throw new ConditionalCheckFailedException({
+                message: "Conditional check failed",
+                $metadata: {},
+              })
+            }
+          }
+
+          const updated: FakeItem = { ...item }
+          if (values[":newVersion"] !== undefined)
+            updated.version = values[":newVersion"]
+          if (values[":now"] !== undefined) updated.updated_at = values[":now"]
+          if (values[":newStatus"] !== undefined)
+            updated.status = values[":newStatus"]
+          if (values[":prefix"] !== undefined)
+            updated.series_prefix = values[":prefix"]
+
+          store.set(storeKey, updated)
+          return { Attributes: updated }
+        }
+
+        if (command instanceof QueryCommand) {
+          const values = command.input.ExpressionAttributeValues as FakeItem
+          const gsi1pk = values[":gsi1pk"] as string
+          const items = Array.from(store.values()).filter(
+            (item) => item.GSI1PK === gsi1pk
+          )
+          return { Items: items }
+        }
+
         return {}
       }
-
-      if (command instanceof GetCommand) {
-        const key = command.input.Key as FakeItem
-        const storeKey = `${key.PK}::${key.SK}`
-        return { Item: store.get(storeKey) }
-      }
-
-      if (command instanceof UpdateCommand) {
-        const key = command.input.Key as FakeItem
-        const storeKey = `${key.PK}::${key.SK}`
-        const item = store.get(storeKey)
-        const values = command.input.ExpressionAttributeValues as FakeItem
-
-        if (command.input.ConditionExpression?.includes("#version = :currentVersion")) {
-          if (!item || (item.version as number) !== (values[":currentVersion"] as number)) {
-            const { ConditionalCheckFailedException } = await import("@aws-sdk/client-dynamodb")
-            throw new ConditionalCheckFailedException({ message: "Conditional check failed", $metadata: {} })
-          }
-        }
-
-        const updated: FakeItem = { ...item }
-        if (values[":newVersion"] !== undefined) updated.version = values[":newVersion"]
-        if (values[":now"] !== undefined) updated.updated_at = values[":now"]
-        if (values[":newStatus"] !== undefined) updated.status = values[":newStatus"]
-        if (values[":prefix"] !== undefined) updated.series_prefix = values[":prefix"]
-
-        store.set(storeKey, updated)
-        return { Attributes: updated }
-      }
-
-      if (command instanceof QueryCommand) {
-        const values = command.input.ExpressionAttributeValues as FakeItem
-        const gsi1pk = values[":gsi1pk"] as string
-        const items = Array.from(store.values()).filter(
-          (item) => item.GSI1PK === gsi1pk
-        )
-        return { Items: items }
-      }
-
-      return {}
-    })
+    )
 
     return { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand }
   })
@@ -114,7 +147,8 @@ vi.mock("../../utils/config", () => ({
 }))
 
 vi.mock("@aws-sdk/client-dynamodb", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@aws-sdk/client-dynamodb")>()
+  const actual =
+    await importOriginal<typeof import("@aws-sdk/client-dynamodb")>()
   return { ...actual, DynamoDBClient: vi.fn() }
 })
 
@@ -310,20 +344,17 @@ describe("Invoice Series API Endpoints", () => {
   })
 
   it("POST /invoice-series/:id/issue calls atomic counter issuance", async () => {
-    const res = await app.request(
-      `/invoice-series/series-uuid-123/issue`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer mock-token",
-        },
-        body: JSON.stringify({
-          company_id: "company-001",
-          invoice_id: "inv-uuid-999",
-        }),
-      }
-    )
+    const res = await app.request(`/invoice-series/series-uuid-123/issue`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer mock-token",
+      },
+      body: JSON.stringify({
+        company_id: "company-001",
+        invoice_id: "inv-uuid-999",
+      }),
+    })
 
     expect(res.status).toBe(201)
     const json = await res.json()

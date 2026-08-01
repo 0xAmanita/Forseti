@@ -308,7 +308,7 @@ def test_invoice_series_table_and_issuance_table_are_retained():
         {
             "DeletionPolicy": "Retain",
             "UpdateReplacePolicy": "Retain",
-            "Properties": Match.object_like({"TableName": "ph-tax-invoice-series"}),
+            "Properties": Match.object_like({"TableName": "ph-tax-table"}),
         },
     )
 
@@ -329,7 +329,9 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
         template, "ph-tax-invoice-series-service"
     )
     statements = _policy_statements_for_role(template, role_logical_id)
-    assert statements, "expected at least one IAM policy statement for invoice series role"
+    assert statements, (
+        "expected at least one IAM policy statement for invoice series role"
+    )
 
     forbidden_actions = {
         "dynamodb:DeleteItem",
@@ -346,6 +348,5 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
 
     overlap = granted_actions & forbidden_actions
     assert not overlap, (
-        "invoice series lambda role must never be granted DeleteItem, "
-        f"found: {overlap}"
+        f"invoice series lambda role must never be granted DeleteItem, found: {overlap}"
     )

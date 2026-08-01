@@ -12,9 +12,13 @@ import { incrementSeriesCounter } from "@ph-tax/shared"
 import { getDynamoDocumentClient } from "../src/services/series.service" // uses local DynamoDB
 
 async function runAcceptanceCriteriaTests() {
-  console.log("==================================================================")
+  console.log(
+    "=================================================================="
+  )
   console.log("  INVOICE SERIES SERVICE - ACCEPTANCE CRITERIA TEST SUITE  ")
-  console.log("==================================================================\n")
+  console.log(
+    "==================================================================\n"
+  )
 
   const testCompanyId = `TEST_COMP_${Date.now()}`
   const branchCode = "00000"
@@ -50,7 +54,7 @@ async function runAcceptanceCriteriaTests() {
   // Test 2: Reject Invalid / Overlapping Ranges
   // -----------------------------------------------------------------------------
   console.log("\nStep 2: Testing Range Validation & Overlap Rejection...")
-  
+
   // Activate series1 to test overlap conflict
   await InvoiceSeriesService.updateSeries(testCompanyId, series1.id, {
     status: "ACTIVE",
@@ -100,11 +104,17 @@ async function runAcceptanceCriteriaTests() {
   // -----------------------------------------------------------------------------
   // Test 4: Ensure No Duplicate Numbers Under Concurrency
   // -----------------------------------------------------------------------------
-  console.log("\nStep 4: Testing Concurrency (50 simultaneous sequence issue requests)...")
+  console.log(
+    "\nStep 4: Testing Concurrency (50 simultaneous sequence issue requests)..."
+  )
   const CONCURRENT_REQUESTS = 50
 
   const issuePromises = Array.from({ length: CONCURRENT_REQUESTS }, (_, idx) =>
-    InvoiceSeriesService.issueNumber(testCompanyId, series1.id, `INV_DOC_${idx}`)
+    InvoiceSeriesService.issueNumber(
+      testCompanyId,
+      series1.id,
+      `INV_DOC_${idx}`
+    )
   )
 
   const results = await Promise.all(issuePromises)
@@ -117,14 +127,20 @@ async function runAcceptanceCriteriaTests() {
   console.log(`  Max issued number: ${Math.max(...issuedNumbers)}`)
 
   if (uniqueNumbers.size !== CONCURRENT_REQUESTS) {
-    throw new Error(`❌ Concurrency failure: Expected ${CONCURRENT_REQUESTS} unique numbers, got ${uniqueNumbers.size}!`)
+    throw new Error(
+      `❌ Concurrency failure: Expected ${CONCURRENT_REQUESTS} unique numbers, got ${uniqueNumbers.size}!`
+    )
   }
 
   console.log("✅ Concurrency test PASSED: Zero duplicates detected!")
 
-  console.log("\n==================================================================")
+  console.log(
+    "\n=================================================================="
+  )
   console.log("  ALL ACCEPTANCE CRITERIA TEST PASSED 100% CLEANLY 🎉  ")
-  console.log("==================================================================")
+  console.log(
+    "=================================================================="
+  )
   process.exit(0)
 }
 

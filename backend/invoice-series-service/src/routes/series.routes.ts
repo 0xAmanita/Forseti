@@ -37,16 +37,9 @@ const series = new Hono<{ Variables: HonoVariables }>()
  * Assert and narrow a required query/body field.
  * Throws 400 if missing so downstream code safely uses it as `string`.
  */
-function requireParam(
-  value: string | undefined,
-  name: string
-): string {
+function requireParam(value: string | undefined, name: string): string {
   if (!value) {
-    throw new AppError(
-      400,
-      ErrorCode.INVALID_INPUT,
-      `${name} is required`
-    )
+    throw new AppError(400, ErrorCode.INVALID_INPUT, `${name} is required`)
   }
   return value
 }
@@ -98,52 +91,47 @@ function handleError(c: import("hono").Context, error: unknown) {
  * Create a new invoice series in DRAFT status.
  * Roles: Admin, Accountant
  */
-series.post(
-  "/",
-  requireAuth,
-  requireRole("Admin", "Accountant"),
-  async (c) => {
-    try {
-      const body = await c.req.json()
-      const input = validateCreateSeriesInput(body)
-      const currentUser = c.get("user") as ContextUser
+series.post("/", requireAuth, requireRole("Admin", "Accountant"), async (c) => {
+  try {
+    const body = await c.req.json()
+    const input = validateCreateSeriesInput(body)
+    const currentUser = c.get("user") as ContextUser
 
-      // Check for range overlap and duplicate active series
-      await InvoiceSeriesService.assertNoConflict(
-        input.company_id,
-        input.branch_code,
-        input.document_type,
-        input.range_start,
-        input.range_end
-      )
+    // Check for range overlap and duplicate active series
+    await InvoiceSeriesService.assertNoConflict(
+      input.company_id,
+      input.branch_code,
+      input.document_type,
+      input.range_start,
+      input.range_end
+    )
 
-      const created = await InvoiceSeriesService.createSeries(
-        input,
-        currentUser.userId
-      )
+    const created = await InvoiceSeriesService.createSeries(
+      input,
+      currentUser.userId
+    )
 
-      await AuditService.logSeriesCreated(
-        created,
-        currentUser.userId,
-        currentUser.email,
-        currentUser.role
-      )
+    await AuditService.logSeriesCreated(
+      created,
+      currentUser.userId,
+      currentUser.email,
+      currentUser.role
+    )
 
-      logger.info("Invoice series created via API", {
-        seriesId: created.id,
-        companyId: created.company_id,
-        branchCode: created.branch_code,
-        documentType: created.document_type,
-        createdBy: currentUser.userId,
-      })
+    logger.info("Invoice series created via API", {
+      seriesId: created.id,
+      companyId: created.company_id,
+      branchCode: created.branch_code,
+      documentType: created.document_type,
+      createdBy: currentUser.userId,
+    })
 
-      return c.json({ success: true, data: stripKeys(created) }, 201)
-    } catch (error) {
-      logger.error("Failed to create invoice series", error)
-      return handleError(c, error)
-    }
+    return c.json({ success: true, data: stripKeys(created) }, 201)
+  } catch (error) {
+    logger.error("Failed to create invoice series", error)
+    return handleError(c, error)
   }
-)
+})
 
 // ─── GET /invoice-series ────────────────────────────────────────────────────────
 
@@ -244,7 +232,8 @@ series.patch(
       let eventType: AuditEventType = "INVOICE_SERIES_UPDATED"
       if (patch.status === "ACTIVE") eventType = "INVOICE_SERIES_ACTIVATED"
       else if (patch.status === "LOCKED") eventType = "INVOICE_SERIES_LOCKED"
-      else if (patch.status === "CANCELLED") eventType = "INVOICE_SERIES_CANCELLED"
+      else if (patch.status === "CANCELLED")
+        eventType = "INVOICE_SERIES_CANCELLED"
 
       await AuditService.logSeriesUpdated(
         seriesId,

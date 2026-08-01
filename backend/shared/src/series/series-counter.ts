@@ -19,8 +19,13 @@ export class SeriesNotFoundError extends Error {
 }
 
 export class SeriesNotActiveError extends Error {
-  constructor(public seriesId: string, public status: string) {
-    super(`Invoice series ${seriesId} is not ACTIVE (current status: ${status})`)
+  constructor(
+    public seriesId: string,
+    public status: string
+  ) {
+    super(
+      `Invoice series ${seriesId} is not ACTIVE (current status: ${status})`
+    )
     this.name = "SeriesNotActiveError"
   }
 }

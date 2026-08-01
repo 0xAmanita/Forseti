@@ -15,7 +15,9 @@ import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb"
 const endpoint = process.env.DYNAMODB_ENDPOINT || "http://127.0.0.1:8000"
 const region = process.env.REGION || "ap-southeast-1"
 
-console.log(`Connecting to DynamoDB Local at ${endpoint} (region: ${region})...`)
+console.log(
+  `Connecting to DynamoDB Local at ${endpoint} (region: ${region})...`
+)
 
 const client = new DynamoDBClient({
   endpoint,
@@ -120,7 +122,9 @@ async function setupTables() {
 
     for (const tableDef of tables) {
       if (existingTables.includes(tableDef.TableName!)) {
-        console.log(`Table "${tableDef.TableName}" already exists. Skipping creation.`)
+        console.log(
+          `Table "${tableDef.TableName}" already exists. Skipping creation.`
+        )
       } else {
         console.log(`Creating table "${tableDef.TableName}"...`)
         await client.send(new CreateTableCommand(tableDef))
@@ -129,7 +133,8 @@ async function setupTables() {
     }
 
     console.log("\nSeeding initial test data...")
-    const seriesTable = process.env.INVOICE_SERIES_TABLE || "local-invoice-series"
+    const seriesTable =
+      process.env.INVOICE_SERIES_TABLE || "local-invoice-series"
 
     const now = new Date().toISOString()
     const testSeriesItem = {
