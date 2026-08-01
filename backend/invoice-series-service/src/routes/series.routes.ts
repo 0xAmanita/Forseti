@@ -145,6 +145,35 @@ series.post(
   }
 )
 
+// ─── GET /invoice-series ────────────────────────────────────────────────────────
+
+/**
+ * List all series for a company.
+ * Query parameter: company_id (required)
+ * All authenticated roles may read.
+ */
+series.get("/", requireAuth, async (c) => {
+  try {
+    const companyId = requireParam(c.req.query("company_id"), "company_id")
+    const list = await InvoiceSeriesService.listSeriesByCompany(companyId)
+
+    const data: SeriesResponse[] = list.map((found) => {
+      const issued_count = found.next_number - found.range_start
+      const remaining_count = found.range_end - found.next_number + 1
+      return {
+        ...stripKeys(found),
+        issued_count,
+        remaining_count,
+      }
+    })
+
+    return c.json({ success: true, data })
+  } catch (error) {
+    logger.error("Failed to list invoice series", error)
+    return handleError(c, error)
+  }
+})
+
 // ─── GET /invoice-series/:seriesId ─────────────────────────────────────────────
 
 /**

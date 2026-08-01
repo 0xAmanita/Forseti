@@ -160,7 +160,7 @@ import { AppError, ErrorCode } from "../../types"
 function buildCreateInput(overrides: Partial<Parameters<typeof InvoiceSeriesService.createSeries>[0]> = {}) {
   return {
     company_id: "company-uuid-001",
-    branch_code: "000",
+    branch_code: "00000",
     document_type: "SALES_INVOICE" as const,
     permit_type: "ATP" as const,
     permit_reference: "ATP-2024-001",
@@ -236,7 +236,7 @@ describe("InvoiceSeriesService", () => {
       await expect(
         InvoiceSeriesService.assertNoConflict(
           "company-001",
-          "000",
+          "00000",
           "SALES_INVOICE",
           1,
           1000
@@ -253,7 +253,7 @@ describe("InvoiceSeriesService", () => {
       await expect(
         InvoiceSeriesService.assertNoConflict(
           "company-uuid-001",
-          "000",
+          "00000",
           "SALES_INVOICE",
           400, // overlaps with 1-500
           900
@@ -275,7 +275,7 @@ describe("InvoiceSeriesService", () => {
       await expect(
         InvoiceSeriesService.assertNoConflict(
           "company-uuid-001",
-          "000",
+          "00000",
           "SALES_INVOICE",
           501,
           1000
@@ -297,7 +297,7 @@ describe("InvoiceSeriesService", () => {
       await expect(
         InvoiceSeriesService.assertNoConflict(
           "company-uuid-001",
-          "000",
+          "00000",
           "SALES_INVOICE",
           1,
           500

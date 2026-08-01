@@ -29,7 +29,11 @@ import {
   ALLOWED_TRANSITIONS,
 } from "../types"
 
-const client = new DynamoDBClient({ region: config.get("REGION") })
+const endpoint = process.env.DYNAMODB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB
+const client = new DynamoDBClient({
+  region: config.get("REGION"),
+  ...(endpoint ? { endpoint } : {}),
+})
 const docClient = DynamoDBDocumentClient.from(client)
 
 const SERIES_TABLE = config.get("INVOICE_SERIES_TABLE")
@@ -110,6 +114,26 @@ export class InvoiceSeriesService {
     )
 
     return (result.Item as InvoiceSeries) || null
+  }
+
+  /**
+   * Fetch all invoice series for a company.
+   */
+  static async listSeriesByCompany(
+    companyId: string
+  ): Promise<InvoiceSeries[]> {
+    const result = await docClient.send(
+      new QueryCommand({
+        TableName: SERIES_TABLE,
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :skPrefix)",
+        ExpressionAttributeValues: {
+          ":pk": `COMPANY#${companyId}`,
+          ":skPrefix": "SERIES#",
+        },
+      })
+    )
+
+    return (result.Items as InvoiceSeries[]) || []
   }
 
   /**

@@ -1,4 +1,9 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
+
+function getBaseUrl(path: string): string {
+  return path.startsWith('/invoice-series') ? SERIES_API_BASE : API_BASE;
+}
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
@@ -20,7 +25,8 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const baseUrl = getBaseUrl(path);
+  const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
   if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
@@ -32,7 +38,7 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
     const refreshPromise = new Promise((resolve, reject) => {
       subscribeTokenRefresh((newToken) => {
         headers['Authorization'] = `Bearer ${newToken}`;
-        fetch(`${API_BASE}${path}`, { ...options, headers })
+        fetch(`${baseUrl}${path}`, { ...options, headers })
           .then((r) => r.json())
           .then(resolve)
           .catch(reject);
@@ -181,4 +187,34 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ adjustmentAmount }),
     }),
+
+  // Invoice Series API endpoints (local Hono backend)
+  listInvoiceSeries: (companyId: string) =>
+    request(`/invoice-series?company_id=${encodeURIComponent(companyId)}`),
+
+  getInvoiceSeries: (seriesId: string, companyId: string) =>
+    request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`),
+
+  createInvoiceSeries: (data: Record<string, unknown>) =>
+    request('/invoice-series', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateInvoiceSeries: (seriesId: string, data: Record<string, unknown>, companyId: string) =>
+    request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  issueInvoiceNumber: (seriesId: string, companyId: string, data?: Record<string, unknown>) =>
+    request(`/invoice-series/${seriesId}/issue?company_id=${encodeURIComponent(companyId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ company_id: companyId, ...(data || {}) }),
+    }),
 };
+
+if (typeof window !== 'undefined') {
+  (window as any).api = api;
+}
+

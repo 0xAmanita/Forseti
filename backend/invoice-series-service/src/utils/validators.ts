@@ -14,7 +14,7 @@ import {
   VALID_PERMIT_TYPES,
 } from "../types"
 
-const BRANCH_CODE_REGEX = /^\d{3}$/
+const BRANCH_CODE_REGEX = /^\d{5}$/
 
 /**
  * Get current ISO 8601 timestamp
@@ -46,14 +46,14 @@ export function validateRequiredFields<T extends object>(
 }
 
 /**
- * Assert branch_code is a zero-padded 3-digit string (e.g. "000", "001")
+ * Assert branch_code is a zero-padded 5-digit string (e.g. "00000", "00001")
  */
 export function assertValidBranchCode(value: string): void {
   if (!BRANCH_CODE_REGEX.test(value)) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
-      "branch_code must be a zero-padded 3-digit string (e.g. \"000\", \"001\")",
+      'branch_code must be a zero-padded 5-digit string (e.g. "00000", "00001")',
       { field: "branch_code", value }
     )
   }

@@ -12,7 +12,11 @@ import { logger } from "../utils/logger"
 import { getCurrentTimestamp } from "../utils/validators"
 import { AuditLogEntry, AuditEventType, InvoiceSeries } from "../types"
 
-const client = new DynamoDBClient({ region: config.get("REGION") })
+const endpoint = process.env.DYNAMODB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB
+const client = new DynamoDBClient({
+  region: config.get("REGION"),
+  ...(endpoint ? { endpoint } : {}),
+})
 const docClient = DynamoDBDocumentClient.from(client)
 
 const AUDIT_LOG_TABLE = config.get("AUDIT_LOG_TABLE")

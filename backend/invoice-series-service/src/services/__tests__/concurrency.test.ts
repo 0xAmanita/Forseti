@@ -176,7 +176,7 @@ function seedActiveSeries(rangeEnd: number) {
     SK: sk,
     id: SERIES_ID,
     company_id: COMPANY_ID,
-    branch_code: "000",
+    branch_code: "00000",
     document_type: "SALES_INVOICE",
     permit_type: "ATP",
     permit_reference: "ATP-2024-001",

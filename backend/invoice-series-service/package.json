@@ -4,6 +4,8 @@
   "description": "BIR-compliant Invoice Series Service for Philippine Tax Invoicing App",
   "main": "dist/index.js",
   "scripts": {
+    "dev": "tsx watch src/dev.ts",
+    "db:setup": "tsx scripts/setup-local-db.ts",
     "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --external:@aws-sdk/* --sourcemap",
     "build:watch": "npm run build -- --watch",
     "deploy": "npm run build && cd ../../infra && cdk deploy",
@@ -29,10 +31,13 @@
     "uuid": "^10.0.0"
   },
   "devDependencies": {
+    "@hono/node-server": "^2.0.12",
     "@types/aws-lambda": "^8.10.145",
     "@types/node": "^20.14.15",
     "@types/uuid": "^10.0.0",
+    "dotenv": "^17.4.2",
     "esbuild": "^0.23.1",
+    "tsx": "^4.23.1",
     "typescript": "^5.5.4",
     "vitest": "^2.0.5"
   }

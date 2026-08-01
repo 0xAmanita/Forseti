@@ -204,7 +204,7 @@ describe("Invoice Series API Endpoints", () => {
       },
       body: JSON.stringify({
         company_id: "company-001",
-        branch_code: "000",
+        branch_code: "00000",
         document_type: "SALES_INVOICE",
         permit_type: "ATP",
         permit_reference: "ATP-2024-999",
@@ -220,7 +220,7 @@ describe("Invoice Series API Endpoints", () => {
     expect(json.success).toBe(true)
     expect(json.data.status).toBe("DRAFT")
     expect(json.data.next_number).toBe(1)
-    expect(json.data.branch_code).toBe("000")
+    expect(json.data.branch_code).toBe("00000")
     expect(json.data.document_type).toBe("SALES_INVOICE")
   })
 
@@ -234,7 +234,7 @@ describe("Invoice Series API Endpoints", () => {
       },
       body: JSON.stringify({
         company_id: "company-001",
-        branch_code: "001",
+        branch_code: "00001",
         document_type: "SERVICE_INVOICE",
         permit_type: "CAS",
         permit_reference: "CAS-2024-001",
@@ -273,7 +273,7 @@ describe("Invoice Series API Endpoints", () => {
       },
       body: JSON.stringify({
         company_id: "company-001",
-        branch_code: "002",
+        branch_code: "00002",
         document_type: "CHARGE_INVOICE",
         permit_type: "PTU",
         permit_reference: "PTU-2024-888",

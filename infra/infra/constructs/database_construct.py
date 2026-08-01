@@ -219,44 +219,14 @@ class DatabaseConstruct(Construct):
             point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
                 point_in_time_recovery_enabled=True
             ),
-            removal_policy=RemovalPolicy.RETAIN,  # Drives tax calculations - never lose it
-            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-            # No time_to_live_attribute: old TaxRate versions are closed
-            # (effectiveTo set), never expired/deleted - history must stay
-            # resolvable.
-            #
-            # No GSIs yet: TaxRates has zero secondary access patterns.
-            # GSI1/GSI2/GSI3 are reserved slots for when other entities join
-            # this table - Users' EmailIndex/RoleIndex/StatusIndex,
-            # AuditLog's EventTypeIndex/ActorIndex/ResourceIndex, and
-            # Attachments' EntityIndex/StatusIndex/UploaderIndex would each
-            # need to be re-expressed as one of these three overloaded
-            # indexes rather than inventing a new naming scheme.
-        )
-
-        # Invoice Series Table - BIR ATP/PTU/CAS sequence range registers (CP-02)
-        self.invoice_series_table = dynamodb.Table(
-            self,
-            "InvoiceSeriesTable",
-            table_name="ph-tax-invoice-series",
-            partition_key=dynamodb.Attribute(
-                name="PK", type=dynamodb.AttributeType.STRING
-            ),
-            sort_key=dynamodb.Attribute(
-                name="SK", type=dynamodb.AttributeType.STRING
-            ),
-            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
-            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
-                point_in_time_recovery_enabled=True
-            ),
-            removal_policy=RemovalPolicy.RETAIN,
+            removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
         )
 
-        # GSI1 for branch/document-type slot query and range overlap enforcement
-        # GSI1PK: COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
-        # GSI1SK: RANGESTART#{rangeStart zero-padded 12 digits}
-        self.invoice_series_table.add_global_secondary_index(
+        # GSI1 for single-table secondary access patterns (e.g. InvoiceSeries slot lookups)
+        # GSI1PK: e.g. COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+        # GSI1SK: e.g. RANGESTART#{rangeStart zero-padded 12 digits}
+        self.app_table.add_global_secondary_index(
             index_name="GSI1",
             partition_key=dynamodb.Attribute(
                 name="GSI1PK", type=dynamodb.AttributeType.STRING
@@ -266,6 +236,9 @@ class DatabaseConstruct(Construct):
             ),
             projection_type=dynamodb.ProjectionType.ALL,
         )
+
+        # Alias for invoice series service (integrated into AppTable single-table design)
+        self.invoice_series_table = self.app_table
 
         # Invoice Issuance Table - Append-only log of issued invoice sequence numbers
         self.invoice_issuance_table = dynamodb.Table(
