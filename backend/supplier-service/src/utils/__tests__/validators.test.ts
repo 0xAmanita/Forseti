@@ -43,11 +43,11 @@ describe("Supplier Validators", () => {
 
     it("throws 400 AppError for invalid TIN format", () => {
       expect(() => validateAndNormalizeTin("ABC-123")).toThrowError(
-        "Invalid TIN format"
+        "TIN must contain digits only."
       )
 
       expect(() => validateAndNormalizeTin("000-000-000-000")).toThrowError(
-        "Invalid TIN format"
+        "TIN cannot contain all zeros."
       )
     })
   })

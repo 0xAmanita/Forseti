@@ -37,21 +37,21 @@ export function validateAndNormalizeTin(tin?: string | null): {
   normalizedTin: string | null
   missingTin: boolean
 } {
-  if (!tin || tin.trim() === "") {
+  const tinResult = validateTIN(tin)
+
+  if (tinResult.missing) {
     return { normalizedTin: null, missingTin: true }
   }
 
-  const cleanTin = tin.trim().replace(/[-\s]/g, "")
-
-  if (!validateTIN(cleanTin)) {
+  if (!tinResult.valid) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
-      "Invalid TIN format. Must be a valid 9 or 12 digit Taxpayer Identification Number."
+      tinResult.message || "Invalid TIN format. Must be a valid 9 or 12 digit Taxpayer Identification Number."
     )
   }
 
-  return { normalizedTin: cleanTin, missingTin: false }
+  return { normalizedTin: tinResult.normalized || null, missingTin: false }
 }
 
 /**
