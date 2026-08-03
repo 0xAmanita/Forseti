@@ -1,4 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
@@ -12,7 +13,7 @@ function onRefreshed(token: string) {
   refreshSubscribers = [];
 }
 
-async function request(path: string, options: RequestInit = {}): Promise<any> {
+async function request(path: string, options: RequestInit = {}, base: string = API_BASE): Promise<any> {
   let token = localStorage.getItem('authToken');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -20,7 +21,7 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${base}${path}`, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
   if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
@@ -32,7 +33,7 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
     const refreshPromise = new Promise((resolve, reject) => {
       subscribeTokenRefresh((newToken) => {
         headers['Authorization'] = `Bearer ${newToken}`;
-        fetch(`${API_BASE}${path}`, { ...options, headers })
+        fetch(`${base}${path}`, { ...options, headers })
           .then((r) => r.json())
           .then(resolve)
           .catch(reject);
@@ -182,16 +183,16 @@ export const api = {
       body: JSON.stringify({ adjustmentAmount }),
     }),
 
-  // Invoice-service API (single-table design)
+  // Sales-invoice API (single-table design)
   listInvoicesV2: (params?: { status?: string; customerName?: string; invoiceNumber?: string; dateFrom?: string; dateTo?: string; limit?: number }) => {
     const clean = Object.fromEntries(
       Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
     );
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
-    return request(`/invoices${qs}`);
+    return request(`/sales-invoices${qs}`, {}, INVOICE_API_BASE);
   },
 
-  getInvoiceV2: (invoiceId: string) => request(`/invoices/${invoiceId}`),
+  getInvoiceV2: (invoiceId: string) => request(`/sales-invoices/${invoiceId}`, {}, INVOICE_API_BASE),
 
   createInvoiceV2: (data: {
     customerName: string;
@@ -203,18 +204,18 @@ export const api = {
     dueDate: string;
     notes?: string;
   }) =>
-    request('/invoices', {
+    request('/sales-invoices', {
       method: 'POST',
       body: JSON.stringify(data),
-    }),
+    }, INVOICE_API_BASE),
 
   updateInvoiceV2: (invoiceId: string, data: Record<string, unknown>, version: number) =>
-    request(`/invoices/${invoiceId}`, {
+    request(`/sales-invoices/${invoiceId}`, {
       method: 'PATCH',
       headers: { 'If-Match': String(version) },
       body: JSON.stringify(data),
-    }),
+    }, INVOICE_API_BASE),
 
   validateInvoiceV2: (invoiceId: string) =>
-    request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }),
+    request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }, INVOICE_API_BASE),
 };
