@@ -1,6 +1,6 @@
 /**
  * Authentication Middleware for Supplier Service
- * 
+ *
  * Validates Cognito JWT bearer tokens and populates request context variables.
  */
 
@@ -8,7 +8,13 @@ import { Context, Next } from "hono"
 import { CognitoJwtVerifier } from "aws-jwt-verify"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
-import { ErrorCode, UserRole, HonoVariables, ContextUser, JWTPayload } from "../types"
+import {
+  ErrorCode,
+  UserRole,
+  HonoVariables,
+  ContextUser,
+  JWTPayload,
+} from "../types"
 import { getPermissionsForRole } from "../utils/permissions"
 
 const verifier = CognitoJwtVerifier.create({
@@ -60,7 +66,11 @@ export const requireAuth = async (
     c.set("groups", groups)
     c.set("permissions", permissions)
 
-    logger.debug("User authenticated in supplier-service", { userId, email, role })
+    logger.debug("User authenticated in supplier-service", {
+      userId,
+      email,
+      role,
+    })
 
     return await next()
   } catch (error) {

@@ -1,6 +1,6 @@
 /**
  * Audit Logging Service for Supplier Service
- * 
+ *
  * Writes structured audit log records to the centralized DynamoDB AuditLog table.
  */
 

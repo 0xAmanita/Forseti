@@ -8,10 +8,7 @@ export function getPermissionsForRole(role: UserRole): Permission[] {
   return ROLE_PERMISSIONS[role] || []
 }
 
-export function hasPermission(
-  role: UserRole,
-  permission: Permission
-): boolean {
+export function hasPermission(role: UserRole, permission: Permission): boolean {
   const permissions = getPermissionsForRole(role)
 
   if (permissions.includes("*")) {

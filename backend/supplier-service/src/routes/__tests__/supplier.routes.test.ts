@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import app from "../../app"
 import { SupplierService } from "../../services/supplier.service"
+import { SupplierRecord } from "../../types"
 
 // Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
@@ -98,7 +99,7 @@ describe("Supplier Routes", () => {
         version: 1,
       }
       vi.mocked(SupplierService.createSupplier).mockResolvedValueOnce(
-        mockSupplier as any
+        mockSupplier as unknown as SupplierRecord
       )
 
       const res = await app.request("/suppliers", {

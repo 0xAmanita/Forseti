@@ -1,6 +1,6 @@
 /**
  * Supplier Service Types and Interfaces
- * 
+ *
  * Defines data structures, DTOs, permission scopes, error codes,
  * and context types for the Supplier Master Data microservice.
  */

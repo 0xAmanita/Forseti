@@ -1,6 +1,6 @@
 /**
  * Supplier Input Validators
- * 
+ *
  * Integrates the shared TIN validator (@ph-tax/shared) and validates
  * BIR Aliquot Tax Codes (ATC) and supplier input fields.
  */
@@ -67,7 +67,10 @@ export function validateAtcCode(atcCode?: string): string | undefined {
   // Format check: 4-6 alphanumeric characters starting with W
   const isValidFormat = /^[A-Z0-9]{4,6}$/.test(cleanAtc)
 
-  if (!isValidFormat || (!VALID_ATC_CODES.has(cleanAtc) && !cleanAtc.startsWith("W"))) {
+  if (
+    !isValidFormat ||
+    (!VALID_ATC_CODES.has(cleanAtc) && !cleanAtc.startsWith("W"))
+  ) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
@@ -108,7 +111,9 @@ export function validateTaxpayerClassification(
     "INDIVIDUAL",
     "CORPORATION",
   ]
-  if (!validClassifications.includes(classification as TaxpayerClassification)) {
+  if (
+    !validClassifications.includes(classification as TaxpayerClassification)
+  ) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,

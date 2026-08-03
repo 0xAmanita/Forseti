@@ -1,6 +1,6 @@
 /**
  * Supplier Service - DynamoDB Business Logic
- * 
+ *
  * Handles CRUD operations for Supplier master data stored in single-table `ph-tax-table`
  * using optimistic locking (versioning), search indices, and missing TIN tracking.
  */
@@ -44,7 +44,11 @@ export class SupplierService {
     createdBy: string
   ): Promise<SupplierRecord> {
     if (!input.name || input.name.trim() === "") {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Supplier name is required")
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Supplier name is required"
+      )
     }
 
     const name = input.name.trim()
@@ -73,7 +77,9 @@ export class SupplierService {
       GSI1PK: "SUPPLIERS",
       GSI1SK: `NAME#${normalizedName}`,
       GSI2PK: "SUPPLIERS",
-      GSI2SK: missingTin ? `MISSING_TIN#${normalizedName}` : `TIN#${normalizedTin}`,
+      GSI2SK: missingTin
+        ? `MISSING_TIN#${normalizedName}`
+        : `TIN#${normalizedTin}`,
       supplierId,
       name,
       registeredName,
@@ -113,7 +119,10 @@ export class SupplierService {
 
       return record
     } catch (error: unknown) {
-      logger.error("Failed to create supplier in DynamoDB", error, { supplierId, name })
+      logger.error("Failed to create supplier in DynamoDB", error, {
+        supplierId,
+        name,
+      })
       throw error
     }
   }
@@ -174,7 +183,11 @@ export class SupplierService {
 
     const name = input.name !== undefined ? input.name.trim() : existing.name
     if (!name) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Supplier name cannot be empty")
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Supplier name cannot be empty"
+      )
     }
     const normalizedName = name.toUpperCase()
 
@@ -215,7 +228,9 @@ export class SupplierService {
           : existing.registeredName,
       tradeName:
         input.tradeName !== undefined
-          ? input.tradeName ? input.tradeName.trim() : undefined
+          ? input.tradeName
+            ? input.tradeName.trim()
+            : undefined
           : existing.tradeName,
       tin: normalizedTin,
       missingTin,
@@ -232,7 +247,9 @@ export class SupplierService {
       isActive:
         input.isActive !== undefined ? input.isActive : existing.isActive,
       GSI1SK: `NAME#${normalizedName}`,
-      GSI2SK: missingTin ? `MISSING_TIN#${normalizedName}` : `TIN#${normalizedTin}`,
+      GSI2SK: missingTin
+        ? `MISSING_TIN#${normalizedName}`
+        : `TIN#${normalizedTin}`,
       version: newVersion,
       updatedAt: now,
       updatedBy,

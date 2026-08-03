@@ -23,7 +23,8 @@ class Config {
     return {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
       CLIENT_ID: process.env.CLIENT_ID || "",
-      APP_TABLE: process.env.APP_TABLE || process.env.TABLE_NAME || "ph-tax-table",
+      APP_TABLE:
+        process.env.APP_TABLE || process.env.TABLE_NAME || "ph-tax-table",
       AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || "ph-tax-audit-log",
       REGION: process.env.REGION || process.env.AWS_REGION || "ap-southeast-1",
       TZ: process.env.TZ || "Asia/Manila",
@@ -31,7 +32,9 @@ class Config {
     }
   }
 
-  get<K extends keyof SupplierEnvironmentConfig>(key: K): SupplierEnvironmentConfig[K] {
+  get<K extends keyof SupplierEnvironmentConfig>(
+    key: K
+  ): SupplierEnvironmentConfig[K] {
     return this.config[key]
   }
 
