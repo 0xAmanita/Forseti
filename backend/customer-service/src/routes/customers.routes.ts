@@ -5,6 +5,7 @@
 
 import { Hono } from "hono"
 import { CustomerService } from "../services/customer.service"
+import { AuditService } from "../services/audit.service"
 import { requireAuth } from "../middleware/auth.middleware"
 import { requirePermission } from "../middleware/rbac.middleware"
 import { logger } from "../utils/logger"
@@ -71,6 +72,12 @@ customers.post(
       const currentUser = c.get("user") as ContextUser
 
       const customer = await CustomerService.create(body, currentUser)
+
+      await AuditService.logCustomerCreated(
+        customer,
+        currentUser.userId,
+        currentUser.email
+      )
 
       logger.info("Customer created via API", {
         customerId: customer.customerId,
@@ -294,6 +301,14 @@ customers.patch(
           "Customer has been modified by another request. Please re-fetch and retry."
         )
       }
+
+      await AuditService.logCustomerUpdated(
+        customerId,
+        { ...existing, version: existing.version } as Record<string, unknown>,
+        { ...updated, version: updated.version } as Record<string, unknown>,
+        currentUser.userId,
+        currentUser.email
+      )
 
       logger.info("Customer updated via API", {
         customerId,
