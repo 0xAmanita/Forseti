@@ -30,6 +30,26 @@ interface AuditLog {
   metadata?: Record<string, any>;
 }
 
+const toPlaygroundInvoice = (inv: {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerTin: string;
+  subtotal: number;
+  vatAmount: number;
+  status: 'DRAFT' | 'ISSUED';
+  createdAt?: string;
+}): Invoice => ({
+  id: inv.invoiceId,
+  invoiceNumber: inv.invoiceNumber,
+  taxpayerName: inv.customerName,
+  tin: inv.customerTin,
+  amount: inv.subtotal,
+  taxAmount: inv.vatAmount,
+  status: inv.status,
+  createdAt: inv.createdAt || '',
+});
+
 export default function AuditLogPage() {
   const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
@@ -92,9 +112,9 @@ export default function AuditLogPage() {
 
   const fetchInvoices = async () => {
     try {
-      const res = await api.listInvoices();
-      if (res.success && res.data) {
-        setInvoicesList(res.data);
+      const res = await api.listInvoicesV2();
+      if (res.success && res.data?.invoices) {
+        setInvoicesList(res.data.invoices.map(toPlaygroundInvoice));
       }
     } catch (err) {
       console.error('Failed to fetch invoices', err);
@@ -126,15 +146,22 @@ export default function AuditLogPage() {
 
     setCreating(true);
     try {
-      const res = await api.createInvoice({
-        invoiceNumber,
-        taxpayerName,
-        tin: tinResult.normalized || tin,
-        amount: parseFloat(amount),
+const today = new Date().toISOString().slice(0, 10);
+      const due = new Date();
+      due.setDate(due.getDate() + 30);
+      const res = await api.createInvoiceV2({
+        customerName: taxpayerName,
+        customerAddress: taxpayerName,
+        customerTin: tinResult.normalized || tin,
+        lineItems: [{ description: invoiceNumber || 'Invoice', quantity: 1, unitPrice: parseFloat(amount) }],
+        vatRate: 0.12,
+        invoiceDate: today,
+        dueDate: due.toISOString().slice(0, 10),
       });
 
       if (res.success && res.data) {
-        setInvoicesList((prev) => [res.data, ...prev]);
+        const inv = toPlaygroundInvoice(res.data);
+        setInvoicesList((prev) => [inv, ...prev]);
         setInvoiceNumber('');
         setTaxpayerName('');
         setTin('');
