@@ -1,0 +1,37 @@
+{
+  "name": "ph-tax-customer-service",
+  "version": "1.0.0",
+  "description": "Customer master data service for Philippine Tax Invoicing App",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --external:@aws-sdk/* --sourcemap",
+    "build:watch": "npm run build -- --watch",
+    "deploy": "npm run build && cd ../../infra && cdk deploy",
+    "test": "vitest",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "hono",
+    "customers",
+    "dynamodb"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.637.0",
+    "@aws-sdk/lib-dynamodb": "^3.637.0",
+    "aws-jwt-verify": "^4.0.1",
+    "hono": "^4.5.11",
+    "uuid": "^14.0.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^20.14.15",
+    "@types/uuid": "^10.0.0",
+    "esbuild": "^0.28.1",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.10"
+  }
+}
