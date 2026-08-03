@@ -17,6 +17,7 @@ from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
 from infra.constructs.profile_api_construct import ProfileApiConstruct
 from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
+from infra.constructs.supplier_api_construct import SupplierApiConstruct
 
 
 class InfraStack(Stack):
@@ -117,6 +118,19 @@ class InfraStack(Stack):
         tax_rate_api = TaxRateApiConstruct(
             self,
             "TaxRateApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # SUPPLIER MASTER DATA INFRASTRUCTURE (MD-02-BE)
+        # ====================================================================
+
+        supplier_api = SupplierApiConstruct(
+            self,
+            "SupplierApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
@@ -229,7 +243,15 @@ class InfraStack(Stack):
             self,
             "AppTableName",
             value=database.app_table.table_name,
-            description="Shared single-table DynamoDB table name (currently houses TaxRates only)",
+            description="Shared single-table DynamoDB table name (houses TaxRates and Suppliers)",
+        )
+
+        # Supplier outputs
+        cdk.CfnOutput(
+            self,
+            "SupplierApiUrl",
+            value=supplier_api.api.url,
+            description="Supplier Master Data API Gateway URL",
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:
