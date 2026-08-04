@@ -4,11 +4,44 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
 export type InvoiceStatus = "DRAFT" | "ISSUED"
 
+export type VatClassification =
+  | "VATABLE"
+  | "ZERO_RATED"
+  | "VAT_EXEMPT"
+  | "SPECIAL_DISCOUNT_EXEMPT"
+
+export type VatStatus = "VAT_REGISTERED" | "NON_VAT" | "EXEMPT_ENTITY"
+
+export type PricingModel = "VAT_INCLUSIVE" | "VAT_EXCLUSIVE"
+
+export type ZeroRatingType =
+  | "DIRECT_EXPORT"
+  | "PEZA_REE_DIRECT_ATTRIBUTABLE"
+  | "FOREIGN_CURRENCY_SERVICE"
+  | "INTERNATIONAL_SHIPPING_AIR"
+
+export type TaxIdType =
+  | "TIN"
+  | "SENIOR_CITIZEN"
+  | "PWD"
+  | "SOLO_PARENT"
+
+export interface ZeroRatingMetadata {
+  type: ZeroRatingType
+  certificate_number?: string
+  valid_until?: string
+}
+
 export interface LineItem {
   description: string
   quantity: number
   unitPrice: number
   amount: number
+  item_id?: string
+  classification?: VatClassification
+  zero_rating_metadata?: ZeroRatingMetadata
+  is_sc_pwd_eligible?: boolean
+  discount_amount?: number
 }
 
 export interface Invoice {
@@ -33,6 +66,8 @@ export interface Invoice {
   updatedAt?: string
   issuedAt?: string
   issuedBy?: string
+  pricingModel?: PricingModel
+  summaryTotals?: SummaryTotals
 }
 
 export interface InvoiceItem extends Invoice {
@@ -52,6 +87,7 @@ export interface CreateInvoiceRequest {
   invoiceDate: string
   dueDate: string
   notes?: string
+  pricingModel?: PricingModel
 }
 
 export interface UpdateInvoiceRequest {
@@ -63,6 +99,95 @@ export interface UpdateInvoiceRequest {
   invoiceDate?: string
   dueDate?: string
   notes?: string
+  pricingModel?: PricingModel
+}
+
+export interface ClassifyLineItemInput {
+  item_id?: string
+  description: string
+  quantity: number
+  unit_price: number
+  discount_amount?: number
+  suggested_classification?: VatClassification
+  zero_rating_metadata?: ZeroRatingMetadata
+  is_sc_pwd_eligible?: boolean
+}
+
+export interface ScPwdBreakdown {
+  vat_inclusive_original: number
+  vat_removed_base: number
+  sc_pwd_discount_20pct: number
+  final_exempt_price: number
+}
+
+export interface ClassifiedLineItem {
+  item_id?: string
+  description: string
+  classification: VatClassification
+  vat_rate: number
+  gross_amount: number
+  vatable_sales: number
+  vat_amount: number
+  zero_rated_sales: number
+  vat_exempt_sales: number
+  discount_amount: number
+  net_line_total: number
+  sc_pwd_breakdown?: ScPwdBreakdown
+}
+
+export interface SummaryTotals {
+  vatable_sales: number
+  vat_amount: number
+  zero_rated_sales: number
+  vat_exempt_sales: number
+  gross_subtotal: number
+  total_discounts: number
+  net_sales: number
+  total_amount_due: number
+}
+
+export interface ClassificationValidationErrorDetail {
+  field: string
+  code: string
+  message: string
+}
+
+export interface ClassificationValidationResults {
+  is_valid: boolean
+  warnings: ClassificationValidationErrorDetail[]
+  errors: ClassificationValidationErrorDetail[]
+}
+
+export interface SellerInfo {
+  tin: string
+  registered_name: string
+  vat_status: VatStatus
+}
+
+export interface BuyerInfo {
+  tin?: string
+  name?: string
+  tax_entity_type?: string
+  id_type?: TaxIdType
+  id_number?: string
+}
+
+export interface ClassifyInvoiceRequest {
+  invoice_id?: string
+  issue_date?: string
+  pricing_model?: PricingModel
+  seller?: SellerInfo
+  buyer?: BuyerInfo
+  line_items?: ClassifyLineItemInput[]
+}
+
+export interface ClassifyInvoiceResponse {
+  status: "SUCCESS" | "VALIDATION_FAILED"
+  invoice_id: string
+  classified_at: string
+  summary_totals: SummaryTotals
+  classified_line_items: ClassifiedLineItem[]
+  validation_results: ClassificationValidationResults
 }
 
 export interface ListInvoicesQuery {
@@ -136,7 +261,10 @@ export interface ValidationError {
 }
 
 export type AuditEventType =
-  "INVOICE_CREATED" | "INVOICE_UPDATED" | "INVOICE_ISSUED"
+  | "INVOICE_CREATED"
+  | "INVOICE_UPDATED"
+  | "INVOICE_ISSUED"
+  | "INVOICE_CLASSIFIED"
 
 export interface AuditLogEntry {
   entityId: string
