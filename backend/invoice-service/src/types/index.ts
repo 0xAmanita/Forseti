@@ -4,11 +4,14 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
 export type InvoiceStatus = "DRAFT" | "ISSUED"
 
+export type VatType = "VATABLE" | "ZERO_RATED" | "EXEMPT"
+
 export interface LineItem {
   description: string
   quantity: number
   unitPrice: number
   amount: number
+  vatType: VatType
 }
 
 export interface Invoice {
@@ -23,6 +26,13 @@ export interface Invoice {
   vatRate: number
   vatAmount: number
   grandTotal: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  outputVat: number
+  vatRateEffectiveFrom?: string
+  computedAt?: string
+  computedBy?: string
   invoiceDate: string
   dueDate: string
   notes?: string
@@ -47,7 +57,7 @@ export interface CreateInvoiceRequest {
   customerName: string
   customerAddress: string
   customerTin: string
-  lineItems: Omit<LineItem, "amount">[]
+  lineItems: (Omit<LineItem, "amount" | "vatType"> & { vatType?: VatType })[]
   vatRate: number
   invoiceDate: string
   dueDate: string
@@ -58,7 +68,7 @@ export interface UpdateInvoiceRequest {
   customerName?: string
   customerAddress?: string
   customerTin?: string
-  lineItems?: Omit<LineItem, "amount">[]
+  lineItems?: (Omit<LineItem, "amount" | "vatType"> & { vatType?: VatType })[]
   vatRate?: number
   invoiceDate?: string
   dueDate?: string
@@ -101,7 +111,6 @@ export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
   APP_TABLE: string
-  AUDIT_LOG_TABLE: string
   REGION: string
   TZ: string
   NODE_ENV: string
@@ -115,6 +124,7 @@ export enum ErrorCode {
   CONFLICT = "CONFLICT",
   UNPROCESSABLE_ENTITY = "UNPROCESSABLE_ENTITY",
   INTERNAL_ERROR = "INTERNAL_ERROR",
+  TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
 }
 
 export class AppError extends Error {
@@ -136,7 +146,10 @@ export interface ValidationError {
 }
 
 export type AuditEventType =
-  "INVOICE_CREATED" | "INVOICE_UPDATED" | "INVOICE_ISSUED"
+  | "INVOICE_CREATED"
+  | "INVOICE_UPDATED"
+  | "INVOICE_ISSUED"
+  | "INVOICE_VAT_COMPUTED"
 
 export interface AuditLogEntry {
   entityId: string
