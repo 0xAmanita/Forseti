@@ -8,7 +8,8 @@
     "invoice-service",
     "profile-service",
     "audit-service",
-    "tax-rate-service"
+    "tax-rate-service",
+    "invoice-series-service"
   ],
   "scripts": {
     "format": "prettier --write .",

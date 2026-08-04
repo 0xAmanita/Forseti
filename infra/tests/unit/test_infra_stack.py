@@ -298,3 +298,55 @@ def test_tax_rates_methods_require_cognito_authorization():
         m for m in methods if m["Properties"]["HttpMethod"] == "OPTIONS"
     ]
     assert options_method["Properties"]["AuthorizationType"] == "NONE"
+
+
+def test_invoice_series_table_and_issuance_table_are_retained():
+    template = _synth_template()
+
+    template.has_resource(
+        "AWS::DynamoDB::Table",
+        {
+            "DeletionPolicy": "Retain",
+            "UpdateReplacePolicy": "Retain",
+            "Properties": Match.object_like({"TableName": "ph-tax-table"}),
+        },
+    )
+
+    template.has_resource(
+        "AWS::DynamoDB::Table",
+        {
+            "DeletionPolicy": "Retain",
+            "UpdateReplacePolicy": "Retain",
+            "Properties": Match.object_like({"TableName": "ph-tax-invoice-issuance"}),
+        },
+    )
+
+
+def test_invoice_series_lambda_role_has_no_delete_permissions():
+    template = _synth_template()
+
+    role_logical_id = _find_role_logical_id_for_function(
+        template, "ph-tax-invoice-series-service"
+    )
+    statements = _policy_statements_for_role(template, role_logical_id)
+    assert statements, (
+        "expected at least one IAM policy statement for invoice series role"
+    )
+
+    forbidden_actions = {
+        "dynamodb:DeleteItem",
+    }
+
+    granted_actions: set = set()
+    for statement in statements:
+        actions = statement.get("Action")
+        if actions is None:
+            continue
+        if isinstance(actions, str):
+            actions = [actions]
+        granted_actions.update(actions)
+
+    overlap = granted_actions & forbidden_actions
+    assert not overlap, (
+        f"invoice series lambda role must never be granted DeleteItem, found: {overlap}"
+    )

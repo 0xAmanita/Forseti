@@ -220,17 +220,21 @@ class DatabaseConstruct(Construct):
             point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
                 point_in_time_recovery_enabled=True
             ),
-            removal_policy=RemovalPolicy.RETAIN,  # Drives tax calculations - never lose it
+            removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
             # No time_to_live_attribute: old TaxRate versions are closed
             # (effectiveTo set), never expired/deleted - history must stay
             # resolvable.
         )
 
-        # GSI1: Overloaded index for entity status queries. Currently
-        # used by invoices to query by status:
-        #   GSI1PK = "INVOICE#STATUS#<status>"  e.g. "INVOICE#STATUS#DRAFT"
-        #   GSI1SK = "<createdAt>"
+        # GSI1: Overloaded index for single-table secondary access patterns.
+        # Currently used by:
+        #   1) Invoice Series slot lookups:
+        #      GSI1PK = COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+        #      GSI1SK = RANGESTART#{rangeStart zero-padded 12 digits}
+        #   2) Invoice status queries:
+        #      GSI1PK = INVOICE#STATUS#<status> (e.g. "INVOICE#STATUS#DRAFT")
+        #      GSI1SK = <createdAt>
         # Future entity types that join this table can overload this
         # same index with their own key conventions.
         self.app_table.add_global_secondary_index(
@@ -242,6 +246,26 @@ class DatabaseConstruct(Construct):
                 name="GSI1SK", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # Alias for invoice series service (integrated into AppTable single-table design)
+        self.invoice_series_table = self.app_table
+
+        # Invoice Issuance Table - Append-only log of issued invoice sequence numbers
+        self.invoice_issuance_table = dynamodb.Table(
+            self,
+            "InvoiceIssuanceTable",
+            table_name="ph-tax-invoice-issuance",
+            partition_key=dynamodb.Attribute(
+                name="PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(name="SK", type=dynamodb.AttributeType.STRING),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+            stream=dynamodb.StreamViewType.NEW_IMAGE,
         )
 
         # GSI2/GSI3 are reserved slots for future entity types.
