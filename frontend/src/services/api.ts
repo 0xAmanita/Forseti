@@ -1,8 +1,10 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
 
-function getBaseUrl(path: string): string {
-  return path.startsWith('/invoice-series') ? SERIES_API_BASE : API_BASE;
+function getBaseUrl(path: string, base: string = API_BASE): string {
+  if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
+  return base;
 }
 
 let isRefreshing = false;
@@ -17,7 +19,7 @@ function onRefreshed(token: string) {
   refreshSubscribers = [];
 }
 
-async function request(path: string, options: RequestInit = {}): Promise<any> {
+async function request(path: string, options: RequestInit = {}, base: string = API_BASE): Promise<any> {
   let token = localStorage.getItem('authToken');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -25,7 +27,7 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const baseUrl = getBaseUrl(path);
+  const baseUrl = getBaseUrl(path, base);
   const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
@@ -187,6 +189,42 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ adjustmentAmount }),
     }),
+
+  // Sales-invoice API (single-table design)
+  listInvoicesV2: (params?: { status?: string; customerName?: string; invoiceNumber?: string; dateFrom?: string; dateTo?: string; limit?: number }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/sales-invoices${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  getInvoiceV2: (invoiceId: string) => request(`/sales-invoices/${invoiceId}`, {}, INVOICE_API_BASE),
+
+  createInvoiceV2: (data: {
+    customerName: string;
+    customerAddress: string;
+    customerTin: string;
+    lineItems: { description: string; quantity: number; unitPrice: number }[];
+    vatRate: number;
+    invoiceDate: string;
+    dueDate: string;
+    notes?: string;
+  }) =>
+    request('/sales-invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  updateInvoiceV2: (invoiceId: string, data: Record<string, unknown>, version: number) =>
+    request(`/sales-invoices/${invoiceId}`, {
+      method: 'PATCH',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  validateInvoiceV2: (invoiceId: string) =>
+    request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }, INVOICE_API_BASE),
 
   // Invoice Series API endpoints (local Hono backend)
   listInvoiceSeries: (companyId: string) =>

@@ -15,6 +15,7 @@ from infra.constructs.attachment_storage_construct import AttachmentStorageConst
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.invoice_api_construct import InvoiceApiConstruct
 from infra.constructs.profile_api_construct import ProfileApiConstruct
 from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
@@ -118,6 +119,22 @@ class InfraStack(Stack):
         tax_rate_api = TaxRateApiConstruct(
             self,
             "TaxRateApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # INVOICE INFRASTRUCTURE
+        # ====================================================================
+
+        # 8. Invoice API with its own Lambda and API Gateway, backed by the
+        #    shared single-table app_table alongside TaxRates. Invoice items
+        #    use PK/SK = "INVOICE#<invoiceId>" and query by status via GSI1.
+        invoice_api = InvoiceApiConstruct(
+            self,
+            "InvoiceApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
@@ -241,11 +258,19 @@ class InfraStack(Stack):
             description="Tax Rate API Gateway URL",
         )
 
+        # Invoice outputs
+        cdk.CfnOutput(
+            self,
+            "InvoiceApiUrl",
+            value=invoice_api.api.url,
+            description="Invoice API Gateway URL",
+        )
+
         cdk.CfnOutput(
             self,
             "AppTableName",
             value=database.app_table.table_name,
-            description="Shared single-table DynamoDB table name (currently houses TaxRates only)",
+            description="Shared single-table DynamoDB table name (currently houses TaxRates and Invoices)",
         )
 
         # Invoice Series outputs

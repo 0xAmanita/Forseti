@@ -25,8 +25,9 @@ class DatabaseConstruct(Construct):
       this table must never lose rows.
     - AppTable: Single-table design (CP-03). Generic PK/SK with an
       entity-type prefix per item, so multiple entity types can share this
-      table without a schema change. Currently houses only TaxRates
-      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates) -
+      table without a schema change. Currently houses TaxRates
+      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates)
+      and Invoices (sales invoices with status-based GSI1 queries) -
       Users/AuditLog/Attachments stay in their own tables for now, but a
       future ticket may fold them into this table too. Old TaxRate
       versions are closed (effectiveTo set), never deleted, so historical
@@ -221,11 +222,21 @@ class DatabaseConstruct(Construct):
             ),
             removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+            # No time_to_live_attribute: old TaxRate versions are closed
+            # (effectiveTo set), never expired/deleted - history must stay
+            # resolvable.
         )
 
-        # GSI1 for single-table secondary access patterns (e.g. InvoiceSeries slot lookups)
-        # GSI1PK: e.g. COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
-        # GSI1SK: e.g. RANGESTART#{rangeStart zero-padded 12 digits}
+        # GSI1: Overloaded index for single-table secondary access patterns.
+        # Currently used by:
+        #   1) Invoice Series slot lookups:
+        #      GSI1PK = COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+        #      GSI1SK = RANGESTART#{rangeStart zero-padded 12 digits}
+        #   2) Invoice status queries:
+        #      GSI1PK = INVOICE#STATUS#<status> (e.g. "INVOICE#STATUS#DRAFT")
+        #      GSI1SK = <createdAt>
+        # Future entity types that join this table can overload this
+        # same index with their own key conventions.
         self.app_table.add_global_secondary_index(
             index_name="GSI1",
             partition_key=dynamodb.Attribute(
@@ -256,3 +267,5 @@ class DatabaseConstruct(Construct):
             removal_policy=RemovalPolicy.RETAIN,
             stream=dynamodb.StreamViewType.NEW_IMAGE,
         )
+
+        # GSI2/GSI3 are reserved slots for future entity types.

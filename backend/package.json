@@ -5,6 +5,7 @@
     "shared",
     "auth-service",
     "attachment-service",
+    "invoice-service",
     "profile-service",
     "audit-service",
     "tax-rate-service",

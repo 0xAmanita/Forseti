@@ -12,6 +12,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }}>
         <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>PH Tax App</span>
         <NavLink to="/" end style={linkStyle}>Dashboard</NavLink>
+        <NavLink to="/invoices" style={linkStyle}>Invoices</NavLink>
         <NavLink to="/invoice-series" style={linkStyle}>Invoice Series</NavLink>
         {user?.role === 'Admin' && <NavLink to="/users" style={linkStyle}>Users</NavLink>}
         {(user?.role === 'Admin' || user?.role === 'Accountant') && (
