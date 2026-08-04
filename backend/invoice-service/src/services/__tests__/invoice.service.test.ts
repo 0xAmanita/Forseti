@@ -114,16 +114,33 @@ const {
           string
         >
         const gsi1pk = values?.[":gsi1pk"]
-        const filtered = gsi1pk
-          ? items.filter((i) => i.GSI1PK === gsi1pk)
-          : items
-        return { Items: filtered }
+        if (gsi1pk) {
+          const filtered = items.filter((i) => i.GSI1PK === gsi1pk)
+          return { Items: filtered }
+        }
+
+        const pk = values?.[":pk"]
+        if (pk) {
+          const sk = values?.[":sk"]
+          if (sk !== undefined) {
+            const matched = items
+              .filter((i) => i.PK === pk && (i.SK as string) <= sk)
+              .sort((a, b) => ((a.SK as string) < (b.SK as string) ? 1 : -1))
+            return { Items: matched.slice(0, 1) }
+          }
+          return { Items: items.filter((i) => i.PK === pk) }
+        }
+
+        return { Items: items }
       }
 
       if (command instanceof ScanCommand) {
-        let items = Array.from(store.values())
         const values = command.input.ExpressionAttributeValues as
           Record<string, string> | undefined
+        const entityType = values?.[":entityType"] ?? "INVOICE"
+        let items = Array.from(store.values()).filter(
+          (i) => i.entityType === entityType
+        )
 
         if (values) {
           if (values[":customerName"]) {
@@ -212,8 +229,45 @@ const validCreateRequest = {
 }
 
 describe("InvoiceService", () => {
+  function seedVatRate(overrides: Partial<FakeItem> = {}): void {
+    store.set("TAXRATE#VAT", {
+      PK: "TAXRATE#VAT",
+      SK: "RATE#2020-01-01",
+      entityType: "TAX_RATE",
+      rateKey: "VAT",
+      effectiveFrom: "2020-01-01",
+      effectiveTo: null,
+      rate: 0.12,
+      createdBy: "system",
+      createdAt: "2020-01-01T00:00:00.000Z",
+      ...overrides,
+    })
+  }
+
+  function seedSellerProfile(overrides: Partial<FakeItem> = {}): void {
+    store.set("PROFILE#seller-1", {
+      PK: "PROFILE#seller-1",
+      SK: "PROFILE#METADATA",
+      entityType: "PROFILE",
+      profileId: "seller-1",
+      registeredName: "Acme Trading Inc.",
+      tin: "123456789",
+      rdoCode: "123",
+      registeredAddress: "123 Rizal St, Makati City",
+      lineOfBusiness: "Retail",
+      taxType: "VAT",
+      taxpayerClassification: "Small",
+      version: 1,
+      createdBy: "user-1",
+      createdAt: "2020-01-01T00:00:00.000Z",
+      ...overrides,
+    })
+  }
+
   beforeEach(() => {
     store.clear()
+    seedVatRate()
+    seedSellerProfile()
     send.mockClear()
   })
 
@@ -363,6 +417,392 @@ describe("InvoiceService", () => {
       const result = await InvoiceService.list({ customerName: "Acme" })
       expect(result).toHaveLength(1)
       expect(result[0].customerName).toBe("Acme Corp")
+    })
+  })
+
+  describe("validate", () => {
+    async function stored(invoiceId: string): Promise<FakeItem> {
+      const item = store.get(`INVOICE#${invoiceId}`)
+      if (!item) throw new Error("Invoice not found in store")
+      return item
+    }
+
+    it("returns no errors for a complete draft invoice", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const errors = await InvoiceService.validate(created.invoiceId)
+      expect(errors).toEqual([])
+    })
+
+    it("rejects invoice with missing mandatory fields", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.customerName = ""
+      item.customerAddress = ""
+      item.customerTin = ""
+      item.invoiceNumber = ""
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "invoiceNumber" }),
+          expect.objectContaining({ field: "customerName" }),
+          expect.objectContaining({ field: "customerAddress" }),
+          expect.objectContaining({ field: "customerTin" }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an invalid customer TIN", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.customerTin = "12345A789"
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "customerTin",
+            message: "TIN must contain digits only.",
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an all-zeros customer TIN", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.customerTin = "000000000"
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "customerTin",
+            message: "TIN cannot contain all zeros.",
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice without line items", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.lineItems = []
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "lineItems",
+            message: "At least one line item is required",
+          }),
+        ])
+      )
+    })
+
+    it("rejects line items with invalid quantity or unit price", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.lineItems = [
+        { description: "Bad", quantity: 0, unitPrice: -5, amount: 0 },
+      ]
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "lineItems[0].quantity" }),
+          expect.objectContaining({ field: "lineItems[0].unitPrice" }),
+        ])
+      )
+    })
+
+    it("rejects line item with a mismatched amount", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      const lineItems = item.lineItems as FakeItem[]
+      lineItems[0].amount = 999
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "lineItems[0].amount" }),
+        ])
+      )
+    })
+
+    it("rejects invoice when due date precedes invoice date", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.dueDate = "2024-06-30"
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "dueDate",
+            message: "Due date must be on or after the invoice date",
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an invalid VAT rate", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.vatRate = 1.5
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: "vatRate" })])
+      )
+    })
+
+    it("rejects invoice whose VAT rate does not match the configured rate", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.vatRate = 0.1
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "vatRate",
+            message: expect.stringMatching(/configured rate/),
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice when no VAT rate is configured for the date", async () => {
+      store.delete("TAXRATE#VAT")
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "vatRate",
+            message: "No VAT rate is configured for the invoice date",
+          }),
+        ])
+      )
+    })
+
+    it("uses the version of the VAT rate active on the invoice date", async () => {
+      store.set("TAXRATE#VAT", {
+        PK: "TAXRATE#VAT",
+        SK: "RATE#2024-06-01",
+        entityType: "TAX_RATE",
+        rateKey: "VAT",
+        effectiveFrom: "2024-06-01",
+        effectiveTo: null,
+        rate: 0.15,
+        createdBy: "system",
+        createdAt: "2024-06-01T00:00:00.000Z",
+      })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.vatRate = 0.15
+      item.vatAmount = 90.0
+      item.grandTotal = 690.0
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual([])
+    })
+
+    it("rejects invoice when no seller profile is configured", async () => {
+      store.delete("PROFILE#seller-1")
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "seller",
+            message: expect.stringMatching(/profile/i),
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an incomplete seller profile", async () => {
+      seedSellerProfile({ registeredName: "", tin: "", registeredAddress: "" })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "seller.registeredName" }),
+          expect.objectContaining({ field: "seller.tin" }),
+          expect.objectContaining({ field: "seller.registeredAddress" }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an invalid seller TIN", async () => {
+      seedSellerProfile({ tin: "ABC" })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "seller.tin" }),
+        ])
+      )
+    })
+
+    it("rejects invoice without VAT when the seller is VAT-registered", async () => {
+      seedSellerProfile({ taxType: "VAT" })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.vatRate = 0
+      item.vatAmount = 0
+      item.grandTotal = item.subtotal
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "vatRate",
+            message: expect.stringMatching(/VAT-registered/),
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice with VAT when the seller is non-VAT", async () => {
+      seedSellerProfile({ taxType: "Non-VAT" })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "vatRate",
+            message: expect.stringMatching(/non-VAT/),
+          }),
+        ])
+      )
+    })
+
+    it("rejects an incorrect subtotal", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.subtotal = 999
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "subtotal",
+            message: "Subtotal does not match line item totals",
+          }),
+        ])
+      )
+    })
+
+    it("rejects an incorrect VAT amount", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.vatAmount = 1
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "vatAmount",
+            message: "VAT amount should be 72.00",
+          }),
+        ])
+      )
+    })
+
+    it("rejects an incorrect grand total", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.grandTotal = 1
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "grandTotal" }),
+        ])
+      )
+    })
+
+    it("rejects a line-item amount mismatch and a tampered subtotal", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.subtotal = 900
+      item.vatAmount = 5
+      item.grandTotal = 905
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "subtotal" }),
+          expect.objectContaining({ field: "vatAmount" }),
+          expect.objectContaining({ field: "grandTotal" }),
+        ])
+      )
+    })
+
+    it("rejects invoice with a non-DRAFT status", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.status = "ISSUED"
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: "status",
+            message: "Only DRAFT invoices can be validated",
+          }),
+        ])
+      )
+    })
+
+    it("rejects invoice with an invalid invoice number format", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.invoiceNumber = "not-a-number"
+
+      const errors = await InvoiceService.validate(created.invoiceId)
+
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "invoiceNumber" }),
+        ])
+      )
+    })
+
+    it("returns a not found error for a missing invoice", async () => {
+      const errors = await InvoiceService.validate("nonexistent-id")
+      expect(errors).toEqual([
+        { field: "invoiceId", message: "Invoice not found" },
+      ])
     })
   })
 })

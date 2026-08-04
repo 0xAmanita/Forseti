@@ -76,6 +76,7 @@ export default function InvoicesPage() {
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [validatedSuccess, setValidatedSuccess] = useState<boolean | null>(null);
 
   const [form, setForm] = useState({
     customerName: '',
@@ -204,15 +205,23 @@ export default function InvoicesPage() {
     setValidationErrors([]);
   };
 
-  const handleValidate = async (inv: Invoice) => {
+const handleValidate = async (inv: Invoice) => {
     setValidatingId(inv.invoiceId);
     setValidationErrors([]);
+    setValidatedSuccess(null);
     try {
       const res = await api.validateInvoiceV2(inv.invoiceId);
-      if (res.success) { setInvoices((prev) => prev.map((i) => (i.invoiceId === inv.invoiceId ? { ...i, ...res.data } : i))); }
-      else { setValidationErrors(res.errors || [{ field: 'general', message: res.error || 'Validation failed' }]); }
-    } catch (err: any) { setValidationErrors([{ field: 'general', message: err.message || 'Validation request failed' }]); }
-    finally { setValidatingId(null); }
+      if (res.success) {
+        setInvoices((prev) => prev.map((i) => (i.invoiceId === inv.invoiceId ? { ...i, ...res.data } : i)));
+        setValidatedSuccess(true);
+      } else {
+        setValidationErrors(res.errors || [{ field: 'general', message: res.error || 'Validation failed' }]);
+        setValidatedSuccess(false);
+      }
+    } catch (err: any) {
+      setValidationErrors([{ field: 'general', message: err?.message || 'Validation failed' }]);
+      setValidatedSuccess(false);
+    } finally { setValidatingId(null); }
   };
 
   const formatCurrency = (n: number): string => '₱' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -239,8 +248,23 @@ export default function InvoicesPage() {
         </button>
       </div>
 
-      {error && (
+{error && (
         <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{error}</div>
+      )}
+
+      {validatedSuccess === true && (
+        <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>
+          Invoice validated successfully.
+        </div>
+      )}
+
+      {validatedSuccess === false && validationErrors.length > 0 && (
+        <div style={{ background: '#450a0a', border: '1px solid #991b1b', borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
+          <h4 style={{ margin: '0 0 8px 0', fontSize: 12, color: '#fca5a5' }}>Validation Failed</h4>
+          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12, color: '#fca5a5' }}>
+            {validationErrors.map((ve, idx) => <li key={idx}><strong>{ve.field}:</strong> {ve.message}</li>)}
+          </ul>
+        </div>
       )}
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
