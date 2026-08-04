@@ -17,6 +17,7 @@ import {
   HonoVariables,
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
+  ClassifyInvoiceRequest,
   ValidationError,
 } from "../types"
 
@@ -340,6 +341,70 @@ invoices.post("/:invoiceId/validate", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to validate invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.post("/:invoiceId/classify", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    let payload: ClassifyInvoiceRequest = {}
+    try {
+      payload = (await c.req.json()) as ClassifyInvoiceRequest
+    } catch {
+      payload = {}
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const response = await InvoiceService.classifyInvoice(
+      invoiceId,
+      payload,
+      currentUser
+    )
+
+    if (response.status === "VALIDATION_FAILED") {
+      logger.warn("Invoice VAT classification validation failed", {
+        invoiceId,
+        errorCount: response.validation_results.errors.length,
+      })
+
+      return c.json(response, 422)
+    }
+
+    logger.info("Invoice VAT classification succeeded", {
+      invoiceId,
+      totalAmountDue: response.summary_totals.total_amount_due,
+    })
+
+    return c.json(response, 200)
+  } catch (error) {
+    logger.error("Failed to classify invoice VAT line items", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        status: "VALIDATION_FAILED",
+        error: "Failed to classify invoice line items",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
