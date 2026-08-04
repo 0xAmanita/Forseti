@@ -28,7 +28,8 @@ export class VatClassificationService {
   ): ClassifyInvoiceResponse {
     const invoiceId = request.invoice_id || "DRAFT-INVOICE"
     const pricingModel: PricingModel = request.pricing_model || "VAT_INCLUSIVE"
-    const sellerVatStatus: VatStatus = request.seller?.vat_status || "VAT_REGISTERED"
+    const sellerVatStatus: VatStatus =
+      request.seller?.vat_status || "VAT_REGISTERED"
     const lineItemsInput = request.line_items || []
 
     const errors: ClassificationValidationErrorDetail[] = []
@@ -142,7 +143,10 @@ export class VatClassificationService {
     let totalDiscount = baseDiscount
     let scPwdBreakdown: ScPwdBreakdown | undefined
 
-    if (classification === "SPECIAL_DISCOUNT_EXEMPT" || item.is_sc_pwd_eligible) {
+    if (
+      classification === "SPECIAL_DISCOUNT_EXEMPT" ||
+      item.is_sc_pwd_eligible
+    ) {
       classification = "SPECIAL_DISCOUNT_EXEMPT"
       lineVatRate = 0
 
@@ -150,7 +154,7 @@ export class VatClassificationService {
       // 1. Unbundle 12% VAT
       const vatRemovedBase = halfUpRound(grossAmount / (1 + activeVatRate))
       // 2. Apply 20% statutory discount
-      const scDiscount20pct = halfUpRound(vatRemovedBase * 0.20)
+      const scDiscount20pct = halfUpRound(vatRemovedBase * 0.2)
       // 3. Compute final net exempt price
       const finalExemptPrice = halfUpRound(vatRemovedBase - scDiscount20pct)
 
@@ -167,7 +171,9 @@ export class VatClassificationService {
     } else if (classification === "VATABLE") {
       lineVatRate = activeVatRate
       if (pricingModel === "VAT_INCLUSIVE") {
-        const netBase = halfUpRound((grossAmount - baseDiscount) / (1 + activeVatRate))
+        const netBase = halfUpRound(
+          (grossAmount - baseDiscount) / (1 + activeVatRate)
+        )
         vatableSales = netBase
         vatAmount = halfUpRound(grossAmount - baseDiscount - netBase)
       } else {
@@ -204,9 +210,7 @@ export class VatClassificationService {
     }
   }
 
-  private static aggregateTotals(
-    items: ClassifiedLineItem[]
-  ): SummaryTotals {
+  private static aggregateTotals(items: ClassifiedLineItem[]): SummaryTotals {
     const vatable_sales = halfUpRound(
       items.reduce((acc, curr) => acc + curr.vatable_sales, 0)
     )

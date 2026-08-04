@@ -5,10 +5,7 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 export type InvoiceStatus = "DRAFT" | "ISSUED"
 
 export type VatClassification =
-  | "VATABLE"
-  | "ZERO_RATED"
-  | "VAT_EXEMPT"
-  | "SPECIAL_DISCOUNT_EXEMPT"
+  "VATABLE" | "ZERO_RATED" | "VAT_EXEMPT" | "SPECIAL_DISCOUNT_EXEMPT"
 
 export type VatStatus = "VAT_REGISTERED" | "NON_VAT" | "EXEMPT_ENTITY"
 
@@ -20,11 +17,7 @@ export type ZeroRatingType =
   | "FOREIGN_CURRENCY_SERVICE"
   | "INTERNATIONAL_SHIPPING_AIR"
 
-export type TaxIdType =
-  | "TIN"
-  | "SENIOR_CITIZEN"
-  | "PWD"
-  | "SOLO_PARENT"
+export type TaxIdType = "TIN" | "SENIOR_CITIZEN" | "PWD" | "SOLO_PARENT"
 
 export interface ZeroRatingMetadata {
   type: ZeroRatingType

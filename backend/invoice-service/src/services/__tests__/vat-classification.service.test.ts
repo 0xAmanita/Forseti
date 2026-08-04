@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { VatClassificationService, halfUpRound } from "../vat-classification.service"
+import {
+  VatClassificationService,
+  halfUpRound,
+} from "../vat-classification.service"
 import { ClassifyInvoiceRequest } from "../../types"
 
 describe("VatClassificationService (BIR RR 7-2024 / EOPT Act)", () => {

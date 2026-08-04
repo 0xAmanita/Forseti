@@ -450,7 +450,11 @@ export class InvoiceService {
 
     const sellerProfile = await resolveSellerProfile()
     const activeVatRate =
-      (await resolveVatRate(payload.issue_date || existing?.invoiceDate || getCurrentTimestamp().split("T")[0])) ?? 0.12
+      (await resolveVatRate(
+        payload.issue_date ||
+          existing?.invoiceDate ||
+          getCurrentTimestamp().split("T")[0]
+      )) ?? 0.12
 
     let lineItemsToClassify: ClassifyLineItemInput[] = payload.line_items || []
 
@@ -469,12 +473,17 @@ export class InvoiceService {
 
     const classifyRequest: ClassifyInvoiceRequest = {
       invoice_id: invoiceId,
-      issue_date: payload.issue_date || existing?.invoiceDate || getCurrentTimestamp().split("T")[0],
-      pricing_model: payload.pricing_model || existing?.pricingModel || "VAT_INCLUSIVE",
+      issue_date:
+        payload.issue_date ||
+        existing?.invoiceDate ||
+        getCurrentTimestamp().split("T")[0],
+      pricing_model:
+        payload.pricing_model || existing?.pricingModel || "VAT_INCLUSIVE",
       seller: payload.seller || {
         tin: sellerProfile?.tin || "000-000-000-00000",
         registered_name: sellerProfile?.registeredName || "Company Seller",
-        vat_status: sellerProfile?.taxType === "VAT" ? "VAT_REGISTERED" : "NON_VAT",
+        vat_status:
+          sellerProfile?.taxType === "VAT" ? "VAT_REGISTERED" : "NON_VAT",
       },
       buyer: payload.buyer || {
         tin: existing?.customerTin,
@@ -483,18 +492,31 @@ export class InvoiceService {
       line_items: lineItemsToClassify,
     }
 
-    const response = VatClassificationService.classify(classifyRequest, activeVatRate)
+    const response = VatClassificationService.classify(
+      classifyRequest,
+      activeVatRate
+    )
 
-    if (response.status === "SUCCESS" && existing && existing.status === "DRAFT") {
-      const updatedLineItems: LineItem[] = response.classified_line_items.map((item) => ({
-        item_id: item.item_id,
-        description: item.description,
-        quantity: lineItemsToClassify.find(l => l.description === item.description)?.quantity || 1,
-        unitPrice: lineItemsToClassify.find(l => l.description === item.description)?.unit_price || item.gross_amount,
-        amount: item.net_line_total,
-        classification: item.classification,
-        discount_amount: item.discount_amount,
-      }))
+    if (
+      response.status === "SUCCESS" &&
+      existing &&
+      existing.status === "DRAFT"
+    ) {
+      const updatedLineItems: LineItem[] = response.classified_line_items.map(
+        (item) => ({
+          item_id: item.item_id,
+          description: item.description,
+          quantity:
+            lineItemsToClassify.find((l) => l.description === item.description)
+              ?.quantity || 1,
+          unitPrice:
+            lineItemsToClassify.find((l) => l.description === item.description)
+              ?.unit_price || item.gross_amount,
+          amount: item.net_line_total,
+          classification: item.classification,
+          discount_amount: item.discount_amount,
+        })
+      )
 
       await docClient.send(
         new UpdateCommand({
