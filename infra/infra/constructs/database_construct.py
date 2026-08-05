@@ -18,7 +18,12 @@ class DatabaseConstruct(Construct):
 
     Tables:
     - Users: Extended user profiles with role and permissions
-    - AuditLog: Immutable event log with 10-year retention
+    - AuditLog: Immutable event log with 10-year retention. Still written by
+      auth-service, attachment-service, profile-service, tax-rate-service,
+      and invoice-series-service - invoice-service has migrated its audit
+      writes into AppTable instead (see SPECIFICATIONS.md Section 4), and
+      the remaining five services are expected to follow suit in their own
+      tickets before this table can be retired.
     - Attachments: Metadata for uploaded files, referenced by any business
       entity (invoices, purchases, returns, etc.). Retained indefinitely -
       no `ttl` attribute, since DynamoDB TTL performs an actual delete and
@@ -26,12 +31,14 @@ class DatabaseConstruct(Construct):
     - AppTable: Single-table design (CP-03). Generic PK/SK with an
       entity-type prefix per item, so multiple entity types can share this
       table without a schema change. Currently houses TaxRates
-      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates)
-      and Invoices (sales invoices with status-based GSI1 queries) -
-      Users/AuditLog/Attachments stay in their own tables for now, but a
-      future ticket may fold them into this table too. Old TaxRate
-      versions are closed (effectiveTo set), never deleted, so historical
-      transactions keep resolving to the rate that was active on their date.
+      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates),
+      Invoices (sales invoices with status-based GSI1 queries), and
+      invoice-service's AuditLog entries (GSI2/GSI3/GSI4) - Users/
+      Attachments, and the other five services' AuditLog writes, stay in
+      their own tables for now, but future tickets may fold them into this
+      table too. Old TaxRate versions are closed (effectiveTo set), never
+      deleted, so historical transactions keep resolving to the rate that
+      was active on their date.
     """
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -202,9 +209,13 @@ class DatabaseConstruct(Construct):
 
         # App Table - single-table design (CP-03). Generic PK/SK so more
         # entity types can share this table later without a schema change.
-        # Currently the only occupant is TaxRates:
-        #   PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT", "TAXRATE#EWT#WC160"
-        #   SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
+        # Occupants:
+        #   TaxRates:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
+        #              SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
+        #   AuditLog (invoice-service only so far, see SPECIFICATIONS.md
+        #   Section 4 - other services still use audit_log_table below):
+        #              PK = "AUDITLOG#<entityId>"
+        #              SK = "LOG#<timestamp>"
         # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ...) are
         # stored redundantly alongside PK/SK rather than parsed back out of
         # them - see SPECIFICATIONS.md for the full single-table contract.
@@ -222,9 +233,12 @@ class DatabaseConstruct(Construct):
             ),
             removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-            # No time_to_live_attribute: old TaxRate versions are closed
-            # (effectiveTo set), never expired/deleted - history must stay
-            # resolvable.
+            # Only AuditLog items set the `ttl` attribute (10-year retention).
+            # TaxRate/Invoice items never set it, so DynamoDB TTL - which only
+            # expires items that actually carry the attribute - leaves them
+            # alone: old TaxRate versions stay closed (effectiveTo set), never
+            # expired/deleted, so history stays resolvable.
+            time_to_live_attribute="ttl",
         )
 
         # GSI1: Overloaded index for single-table secondary access patterns.
@@ -244,6 +258,45 @@ class DatabaseConstruct(Construct):
             ),
             sort_key=dynamodb.Attribute(
                 name="GSI1SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # GSI2/GSI3/GSI4: replace ph-tax-audit-log's EventTypeIndex/ActorIndex/
+        # ResourceIndex for AuditLog items migrated in from invoice-service
+        # (see SPECIFICATIONS.md Section 4). Each is a single independent
+        # access pattern, so unlike GSI1 they can't be collapsed into one
+        # overloaded index:
+        #   GSI2PK = AUDITLOG#EVENTTYPE#<eventType>, GSI2SK = <timestamp>
+        #   GSI3PK = AUDITLOG#ACTOR#<actorId>,       GSI3SK = <timestamp>
+        #   GSI4PK = AUDITLOG#RESOURCE#<resource>,   GSI4SK = <timestamp>
+        self.app_table.add_global_secondary_index(
+            index_name="GSI2",
+            partition_key=dynamodb.Attribute(
+                name="GSI2PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI2SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+        self.app_table.add_global_secondary_index(
+            index_name="GSI3",
+            partition_key=dynamodb.Attribute(
+                name="GSI3PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI3SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+        self.app_table.add_global_secondary_index(
+            index_name="GSI4",
+            partition_key=dynamodb.Attribute(
+                name="GSI4PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI4SK", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
         )

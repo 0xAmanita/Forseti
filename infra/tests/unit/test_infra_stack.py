@@ -205,10 +205,46 @@ def test_app_table_has_expected_key_schema_and_is_retained():
         is True
     )
 
-    # No TimeToLiveSpecification: old TaxRate versions are closed
-    # (effectiveTo set), never expired/deleted - history must stay
-    # resolvable indefinitely.
-    assert "TimeToLiveSpecification" not in table["Properties"]
+    # TTL is enabled on the `ttl` attribute for AuditLog items (10-year
+    # retention, migrated in from invoice-service - see SPECIFICATIONS.md
+    # Section 4). TaxRate/Invoice items never set `ttl`, so DynamoDB TTL -
+    # which only expires items that actually carry the attribute - leaves
+    # them alone: old TaxRate versions stay closed (effectiveTo set), never
+    # expired/deleted, so history stays resolvable indefinitely.
+    assert table["Properties"]["TimeToLiveSpecification"] == {
+        "AttributeName": "ttl",
+        "Enabled": True,
+    }
+
+
+def test_app_table_has_four_gsis_for_invoice_series_status_and_audit_log_queries():
+    """
+    GSI1 is overloaded for Invoice Series slot lookups and Invoice status
+    queries. GSI2/GSI3/GSI4 replace ph-tax-audit-log's EventTypeIndex/
+    ActorIndex/ResourceIndex for the AuditLog items invoice-service now
+    writes into this table (see SPECIFICATIONS.md Section 4).
+    """
+    template = _synth_template()
+
+    tables = template.find_resources(
+        "AWS::DynamoDB::Table",
+        {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
+    )
+    (table,) = tables.values()
+
+    gsis = {
+        gsi["IndexName"]: {
+            entry["AttributeName"]: entry["KeyType"] for entry in gsi["KeySchema"]
+        }
+        for gsi in table["Properties"]["GlobalSecondaryIndexes"]
+    }
+
+    assert set(gsis.keys()) == {"GSI1", "GSI2", "GSI3", "GSI4"}
+    for index_name in ("GSI1", "GSI2", "GSI3", "GSI4"):
+        assert gsis[index_name] == {
+            f"{index_name}PK": "HASH",
+            f"{index_name}SK": "RANGE",
+        }
 
 
 def test_other_tables_remain_unaffected_by_single_table_migration():

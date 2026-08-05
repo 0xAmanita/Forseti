@@ -132,13 +132,15 @@ class InfraStack(Stack):
         # 8. Invoice API with its own Lambda and API Gateway, backed by the
         #    shared single-table app_table alongside TaxRates. Invoice items
         #    use PK/SK = "INVOICE#<invoiceId>" and query by status via GSI1.
+        #    Audit log entries also live in app_table (AUDITLOG#<entityId> /
+        #    LOG#<timestamp>, via GSI2/GSI3/GSI4) - no separate audit_log_table
+        #    dependency for this service, per SPECIFICATIONS.md Section 4.
         invoice_api = InvoiceApiConstruct(
             self,
             "InvoiceApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
-            audit_log_table=database.audit_log_table,
         )
 
         # ====================================================================
