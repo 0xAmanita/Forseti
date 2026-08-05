@@ -152,7 +152,7 @@ vi.mock("@aws-sdk/lib-dynamodb", () => ({
 
 vi.mock("../audit.service", () => ({
   AuditService: {
-    logEvent: vi.fn(),
+    log: vi.fn(),
   },
 }))
 

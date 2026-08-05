@@ -94,7 +94,7 @@ async function fetchSupplier(supplierId: string): Promise<SupplierRecord | null>
 
     return result.Item as SupplierRecord
   } catch (error) {
-    logger.warn(`Failed to fetch supplier details for ID: ${supplierId}`, error)
+    logger.warn(`Failed to fetch supplier details for ID: ${supplierId}`, { error: String(error) })
     return null
   }
 }
@@ -246,7 +246,7 @@ export class PurchaseInvoiceService {
 
     const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...purchaseInvoice } = invoiceRecord
 
-    AuditService.logEvent({
+    AuditService.log({
       entityId: purchaseInvoiceId,
       eventType: "PURCHASE_INVOICE_CREATED",
       actorId: currentUser.userId,
@@ -255,7 +255,6 @@ export class PurchaseInvoiceService {
       action: "CREATE_PURCHASE_INVOICE",
       resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
       afterState: purchaseInvoice as unknown as Record<string, unknown>,
-      success: true,
       metadata: { supplierId: payload.supplierId, supplierInvoiceNumber: payload.supplierInvoiceNumber },
     })
 
@@ -414,7 +413,7 @@ export class PurchaseInvoiceService {
       ":gsi2sk": buildGSI2SK(supplierInvoiceNumber),
     }
 
-    if (newStatus === "POSTED" && existingRecord.status !== "POSTED") {
+    if (newStatus === "POSTED") {
       updateExpressions.push("#postedAt = :postedAt", "#postedBy = :postedBy")
       expressionAttributeNames["#postedAt"] = "postedAt"
       expressionAttributeNames["#postedBy"] = "postedBy"
@@ -443,7 +442,7 @@ export class PurchaseInvoiceService {
 
       const auditEventType = newStatus === "POSTED" ? "PURCHASE_INVOICE_POSTED" : "PURCHASE_INVOICE_UPDATED"
 
-      AuditService.logEvent({
+      AuditService.log({
         entityId: purchaseInvoiceId,
         eventType: auditEventType,
         actorId: currentUser.userId,
@@ -453,8 +452,8 @@ export class PurchaseInvoiceService {
         resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
         beforeState: existingRecord as unknown as Record<string, unknown>,
         afterState: updatedInvoice as unknown as Record<string, unknown>,
-        success: true,
       })
+
 
       return updatedInvoice
     } catch (error) {
