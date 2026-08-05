@@ -4,6 +4,7 @@ import {
   assertValidVatRate,
   assertValidLineItems,
   assertValidDates,
+  assertValidVoidReason,
   generateInvoiceNumber,
 } from "../validators"
 
@@ -97,6 +98,42 @@ describe("assertValidDates", () => {
     expect(() => assertValidDates("not-a-date", "2024-07-15")).toThrow(
       "Invalid invoice date"
     )
+  })
+})
+
+describe("assertValidVoidReason", () => {
+  it("accepts a valid trimmed reason", () => {
+    expect(() =>
+      assertValidVoidReason("Duplicate billing, cancelled per customer request")
+    ).not.toThrow()
+  })
+
+  it("rejects an empty string", () => {
+    expect(() => assertValidVoidReason("")).toThrow("Void reason is required")
+  })
+
+  it("rejects a whitespace-only string", () => {
+    expect(() => assertValidVoidReason("   ")).toThrow("Void reason is required")
+  })
+
+  it("rejects undefined", () => {
+    expect(() => assertValidVoidReason(undefined)).toThrow(
+      "Void reason is required"
+    )
+  })
+
+  it("rejects a non-string value", () => {
+    expect(() => assertValidVoidReason(12345)).toThrow("Void reason is required")
+  })
+
+  it("rejects a reason over 500 characters", () => {
+    expect(() => assertValidVoidReason("a".repeat(501))).toThrow(
+      "500 characters or fewer"
+    )
+  })
+
+  it("accepts a reason exactly at the 500 character limit", () => {
+    expect(() => assertValidVoidReason("a".repeat(500))).not.toThrow()
   })
 })
 
