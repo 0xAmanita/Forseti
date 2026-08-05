@@ -805,4 +805,135 @@ describe("InvoiceService", () => {
       ])
     })
   })
+
+  describe("computeVat", () => {
+    async function stored(invoiceId: string): Promise<FakeItem> {
+      const item = store.get(`INVOICE#${invoiceId}`)
+      if (!item) throw new Error("Invoice not found in store")
+      return item
+    }
+
+    it("computes VAT for a DRAFT invoice, persists the breakdown, and increments the version", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const computed = await InvoiceService.computeVat(
+        created.invoiceId,
+        created.version,
+        testUser
+      )
+
+      expect(computed).not.toBeNull()
+      expect(computed?.version).toBe(created.version + 1)
+      expect(computed?.taxableSales).toBe(600.0)
+      expect(computed?.outputVat).toBe(72.0)
+      expect(computed?.zeroRatedSales).toBe(0)
+      expect(computed?.vatExemptSales).toBe(0)
+      expect(computed?.grandTotal).toBe(672.0)
+      expect(computed?.vatRateEffectiveFrom).toBe("2020-01-01")
+      expect(computed?.computedBy).toBe(testUser.userId)
+      expect(computed?.computedAt).toBeDefined()
+
+      const persisted = await stored(created.invoiceId)
+      expect(persisted.taxableSales).toBe(600.0)
+      expect(persisted.version).toBe(created.version + 1)
+    })
+
+    it("throws TAX_RATE_NOT_CONFIGURED when no VAT rate covers the invoice date", async () => {
+      store.delete("TAXRATE#VAT")
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      await expect(
+        InvoiceService.computeVat(created.invoiceId, created.version, testUser)
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "TAX_RATE_NOT_CONFIGURED",
+      })
+    })
+
+    it("treats an expired VAT rate (effectiveTo <= invoiceDate) as not configured", async () => {
+      store.set("TAXRATE#VAT", {
+        PK: "TAXRATE#VAT",
+        SK: "RATE#2020-01-01",
+        entityType: "TAX_RATE",
+        rateKey: "VAT",
+        effectiveFrom: "2020-01-01",
+        effectiveTo: "2024-07-01", // expires on the invoice's own date
+        rate: 0.12,
+        createdBy: "system",
+        createdAt: "2020-01-01T00:00:00.000Z",
+      })
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      await expect(
+        InvoiceService.computeVat(created.invoiceId, created.version, testUser)
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "TAX_RATE_NOT_CONFIGURED",
+      })
+    })
+
+    it("rejects computing VAT for a non-DRAFT invoice", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.status = "ISSUED"
+
+      await expect(
+        InvoiceService.computeVat(created.invoiceId, created.version, testUser)
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "UNPROCESSABLE_ENTITY",
+      })
+    })
+
+    it("returns null on a version mismatch (optimistic lock conflict)", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const result = await InvoiceService.computeVat(
+        created.invoiceId,
+        created.version + 1,
+        testUser
+      )
+
+      expect(result).toBeNull()
+    })
+
+    it("picks the VAT rate version active on the invoice date when multiple rates exist", async () => {
+      // Rate active from 2020, then a rate change effective mid-2024.
+      store.set("TAXRATE#VAT#OLD", {
+        PK: "TAXRATE#VAT",
+        SK: "RATE#2020-01-01",
+        entityType: "TAX_RATE",
+        rateKey: "VAT",
+        effectiveFrom: "2020-01-01",
+        effectiveTo: "2024-06-01",
+        rate: 0.12,
+        createdBy: "system",
+        createdAt: "2020-01-01T00:00:00.000Z",
+      })
+      store.set("TAXRATE#VAT", {
+        PK: "TAXRATE#VAT",
+        SK: "RATE#2024-06-01",
+        entityType: "TAX_RATE",
+        rateKey: "VAT",
+        effectiveFrom: "2024-06-01",
+        effectiveTo: null,
+        rate: 0.15,
+        createdBy: "system",
+        createdAt: "2024-06-01T00:00:00.000Z",
+      })
+
+      // Invoice dated after the rate change (validCreateRequest.invoiceDate = "2024-07-01").
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const computed = await InvoiceService.computeVat(
+        created.invoiceId,
+        created.version,
+        testUser
+      )
+
+      expect(computed?.vatRate).toBe(0.15)
+      expect(computed?.vatRateEffectiveFrom).toBe("2024-06-01")
+      expect(computed?.outputVat).toBe(90.0) // 600 * 0.15
+    })
+  })
 })
