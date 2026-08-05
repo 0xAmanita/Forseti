@@ -206,11 +206,11 @@ invoices.patch("/:invoiceId", requireAuth, async (c) => {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
     }
 
-    if (existing.status === "ISSUED") {
+    if (existing.status !== "DRAFT") {
       throw new AppError(
         422,
         ErrorCode.UNPROCESSABLE_ENTITY,
-        "Cannot edit an issued invoice"
+        `Cannot edit invoice in ${existing.status} status`
       )
     }
 
@@ -428,6 +428,87 @@ invoices.post("/:invoiceId/compute", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to compute invoice VAT",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.post("/:invoiceId/issue", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const versionHeader = c.req.header("If-Match")
+    if (!versionHeader) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header with current version is required"
+      )
+    }
+
+    const version = parseInt(versionHeader, 10)
+    if (isNaN(version) || version < 1) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header must contain a valid positive integer version"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const issued = await InvoiceService.issue(invoiceId, version, currentUser)
+    if (!issued) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "Invoice has been modified by another request. Please re-fetch and retry."
+      )
+    }
+
+    AuditService.logInvoiceIssued(
+      invoiceId,
+      issued.invoiceNumber,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice issued via API", {
+      invoiceId,
+      issuedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: issued })
+  } catch (error) {
+    logger.error("Failed to issue invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to issue invoice",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
