@@ -936,4 +936,87 @@ describe("InvoiceService", () => {
       expect(computed?.outputVat).toBe(90.0) // 600 * 0.15
     })
   })
+
+  describe("issue", () => {
+    async function stored(invoiceId: string): Promise<FakeItem> {
+      const item = store.get(`INVOICE#${invoiceId}`)
+      if (!item) throw new Error("Invoice not found in store")
+      return item
+    }
+
+    it("issues a valid DRAFT invoice, sets issuedAt/issuedBy/GSI1PK, and bumps the version", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const issued = await InvoiceService.issue(
+        created.invoiceId,
+        created.version,
+        testUser
+      )
+
+      expect(issued).not.toBeNull()
+      expect(issued?.status).toBe("ISSUED")
+      expect(issued?.issuedBy).toBe(testUser.userId)
+      expect(issued?.issuedAt).toBeDefined()
+      expect(issued?.version).toBe(created.version + 1)
+
+      const persisted = await stored(created.invoiceId)
+      expect(persisted.status).toBe("ISSUED")
+      expect(persisted.GSI1PK).toBe("INVOICE#STATUS#ISSUED")
+      expect(persisted.version).toBe(created.version + 1)
+    })
+
+    it("rejects issuing an invoice that is already ISSUED", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const item = await stored(created.invoiceId)
+      item.status = "ISSUED"
+
+      await expect(
+        InvoiceService.issue(created.invoiceId, created.version, testUser)
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "UNPROCESSABLE_ENTITY",
+      })
+    })
+
+    it("rejects issuing an invoice that fails validation, and leaves it in DRAFT", async () => {
+      store.delete("PROFILE#seller-1")
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      await expect(
+        InvoiceService.issue(created.invoiceId, created.version, testUser)
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "UNPROCESSABLE_ENTITY",
+        message: "Cannot issue invoice: validation failed",
+        details: {
+          errors: expect.arrayContaining([
+            expect.objectContaining({ field: "seller" }),
+          ]),
+        },
+      })
+
+      const persisted = await stored(created.invoiceId)
+      expect(persisted.status).toBe("DRAFT")
+    })
+
+    it("returns null when the invoice does not exist", async () => {
+      const result = await InvoiceService.issue("nonexistent-id", 1, testUser)
+      expect(result).toBeNull()
+    })
+
+    it("returns null on a version mismatch (optimistic lock conflict)", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      const result = await InvoiceService.issue(
+        created.invoiceId,
+        created.version + 1,
+        testUser
+      )
+
+      expect(result).toBeNull()
+
+      const persisted = await stored(created.invoiceId)
+      expect(persisted.status).toBe("DRAFT")
+    })
+  })
 })
