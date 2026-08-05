@@ -5,10 +5,13 @@
     "shared",
     "auth-service",
     "attachment-service",
+    "invoice-service",
     "profile-service",
     "audit-service",
     "tax-rate-service",
     "customer-service"
+    "invoice-series-service",
+    "supplier-service"
   ],
   "scripts": {
     "format": "prettier --write .",

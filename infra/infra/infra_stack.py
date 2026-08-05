@@ -16,7 +16,10 @@ from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.customer_api_construct import CustomerApiConstruct
 from infra.constructs.database_construct import DatabaseConstruct
+from infra.constructs.invoice_api_construct import InvoiceApiConstruct
+from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
 from infra.constructs.profile_api_construct import ProfileApiConstruct
+from infra.constructs.supplier_api_construct import SupplierApiConstruct
 from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 
 
@@ -52,7 +55,7 @@ class InfraStack(Stack):
             refresh_token_validity_days=refresh_token_validity_days,
         )
 
-        # 2. DynamoDB tables for users and audit logs
+        # 2. DynamoDB tables for users, audit logs, series, and issuances
         database = DatabaseConstruct(self, "Database")
 
         # 3. Auth API with Lambda and API Gateway
@@ -133,6 +136,45 @@ class InfraStack(Stack):
         customer_api = CustomerApiConstruct(
             self,
             "CustomerApi",
+        # INVOICE INFRASTRUCTURE
+        # ====================================================================
+
+        # 8. Invoice API with its own Lambda and API Gateway, backed by the
+        #    shared single-table app_table alongside TaxRates. Invoice items
+        #    use PK/SK = "INVOICE#<invoiceId>" and query by status via GSI1.
+        #    Audit log entries also live in app_table (AUDITLOG#<entityId> /
+        #    LOG#<timestamp>, via GSI2/GSI3/GSI4) - no separate audit_log_table
+        #    dependency for this service, per SPECIFICATIONS.md Section 4.
+        invoice_api = InvoiceApiConstruct(
+            self,
+            "InvoiceApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+        )
+
+        # ====================================================================
+        # INVOICE SERIES INFRASTRUCTURE (CP-02 / SI-01)
+        # ====================================================================
+
+        # 7. Invoice Series API with its own Lambda and API Gateway
+        invoice_series_api = InvoiceSeriesApiConstruct(
+            self,
+            "InvoiceSeriesApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            invoice_series_table=database.invoice_series_table,
+            invoice_issuance_table=database.invoice_issuance_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # SUPPLIER MASTER DATA INFRASTRUCTURE (MD-02-BE)
+        # ====================================================================
+
+        supplier_api = SupplierApiConstruct(
+            self,
+            "SupplierApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
@@ -241,6 +283,14 @@ class InfraStack(Stack):
             description="Tax Rate API Gateway URL",
         )
 
+        # Invoice outputs
+        cdk.CfnOutput(
+            self,
+            "InvoiceApiUrl",
+            value=invoice_api.api.url,
+            description="Invoice API Gateway URL",
+        )
+
         cdk.CfnOutput(
             self,
             "AppTableName",
@@ -254,6 +304,37 @@ class InfraStack(Stack):
             "CustomerApiUrl",
             value=customer_api.api.url,
             description="Customer API Gateway URL",
+            description="Shared single-table DynamoDB table name (houses TaxRates, Invoices, and Suppliers)",
+        )
+
+        # Supplier outputs
+        cdk.CfnOutput(
+            self,
+            "SupplierApiUrl",
+            value=supplier_api.api.url,
+            description="Supplier Master Data API Gateway URL",
+        )
+
+        # Invoice Series outputs
+        cdk.CfnOutput(
+            self,
+            "InvoiceSeriesApiUrl",
+            value=invoice_series_api.api.url,
+            description="Invoice Series API Gateway URL",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "InvoiceSeriesTableName",
+            value=database.invoice_series_table.table_name,
+            description="Invoice Series DynamoDB Table Name",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "InvoiceIssuanceTableName",
+            value=database.invoice_issuance_table.table_name,
+            description="Invoice Issuance DynamoDB Table Name",
         )
 
     def _resolve_int_setting(self, context_key: str, env_var: str, default: int) -> int:

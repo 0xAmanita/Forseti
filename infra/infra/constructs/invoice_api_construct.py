@@ -1,0 +1,204 @@
+"""
+Invoice API Construct for Lambda and API Gateway
+Implements sales invoice CRUD (POST, GET, PATCH /sales-invoices)
+"""
+
+from aws_cdk import (
+    Duration,
+    Stack,
+)
+from aws_cdk import (
+    aws_apigateway as apigateway,
+)
+from aws_cdk import (
+    aws_lambda as _lambda,
+)
+from aws_cdk import (
+    aws_logs as logs,
+)
+from constructs import Construct
+
+
+class InvoiceApiConstruct(Construct):
+    """
+    API Gateway and Lambda for sales invoice management.
+
+    Features:
+    - HonoJS Lambda function (Node.js 20.x)
+    - Cognito authorizer on all routes
+    - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
+      PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
+      POST /sales-invoices/{id}/compute
+    - IAM permissions for DynamoDB read/write/query/scan on the shared
+      app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
+      Section 4 - this service no longer uses a separate audit log table)
+    """
+
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        user_pool,
+        user_pool_client,
+        app_table,
+        **kwargs,
+    ) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+
+        # Invoice Lambda (HonoJS)
+        self.invoice_lambda = _lambda.Function(
+            self,
+            "InvoiceLambda",
+            function_name="ph-tax-invoice-service",
+            runtime=_lambda.Runtime.NODEJS_20_X,
+            code=_lambda.Code.from_asset("../backend/invoice-service/dist"),
+            handler="index.handler",
+            timeout=Duration.seconds(30),
+            memory_size=512,
+            environment={
+                "USER_POOL_ID": user_pool.user_pool_id,
+                "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "APP_TABLE": app_table.table_name,
+                "REGION": Stack.of(self).region,
+                "TZ": "Asia/Manila",
+                "NODE_ENV": "production",
+            },
+            log_retention=logs.RetentionDays.ONE_MONTH,
+            tracing=_lambda.Tracing.ACTIVE,
+        )
+
+        # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
+        # covers writing AuditLog items (AUDITLOG#<entityId> / LOG#<timestamp>)
+        # into this same table - see SPECIFICATIONS.md Section 4.
+        app_table.grant(
+            self.invoice_lambda,
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:Query",
+            "dynamodb:Scan",
+        )
+
+        # Cognito Authorizer
+        authorizer = apigateway.CognitoUserPoolsAuthorizer(
+            self,
+            "InvoiceCognitoAuthorizer",
+            cognito_user_pools=[user_pool],
+            identity_source="method.request.header.Authorization",
+            results_cache_ttl=Duration.minutes(5),
+            authorizer_name="ph-tax-invoice-cognito-authorizer",
+        )
+
+        # API Gateway
+        self.api = apigateway.RestApi(
+            self,
+            "InvoiceApi",
+            rest_api_name="ph-tax-invoice-api",
+            description="Sales Invoice Management API for PH Tax App",
+            default_cors_preflight_options=apigateway.CorsOptions(
+                allow_origins=apigateway.Cors.ALL_ORIGINS,
+                allow_methods=apigateway.Cors.ALL_METHODS,
+                allow_headers=[
+                    "Content-Type",
+                    "Authorization",
+                    "If-Match",
+                    "X-Requested-With",
+                    "X-Api-Key",
+                ],
+                allow_credentials=True,
+            ),
+            deploy_options=apigateway.StageOptions(
+                stage_name="prod",
+                throttling_rate_limit=100,
+                throttling_burst_limit=200,
+                logging_level=apigateway.MethodLoggingLevel.INFO,
+                data_trace_enabled=True,
+                metrics_enabled=True,
+            ),
+            cloud_watch_role=True,
+        )
+
+        # CORS headers on Gateway error responses
+        cors_error_headers = {
+            "Access-Control-Allow-Origin": "'*'",
+            "Access-Control-Allow-Headers": "'Content-Type,Authorization,If-Match,X-Requested-With,X-Api-Key'",
+            "Access-Control-Allow-Methods": "'GET,POST,PATCH,DELETE,OPTIONS'",
+        }
+        self.api.add_gateway_response(
+            "Default4xxCors",
+            type=apigateway.ResponseType.DEFAULT_4_XX,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "Default5xxCors",
+            type=apigateway.ResponseType.DEFAULT_5_XX,
+            response_headers=cors_error_headers,
+        )
+
+        # Lambda integration
+        integration = apigateway.LambdaIntegration(
+            self.invoice_lambda, proxy=True, allow_test_invoke=True
+        )
+
+        # Health check (public)
+        self.api.root.add_resource("health").add_method("GET", integration)
+
+        # /sales-invoices
+        sales_invoices_resource = self.api.root.add_resource("sales-invoices")
+
+        # POST /sales-invoices - Create a draft invoice
+        sales_invoices_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # GET /sales-invoices - List invoices with filtering
+        sales_invoices_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}
+        invoice_id_resource = sales_invoices_resource.add_resource("{id}")
+
+        # GET /sales-invoices/{id} - Get invoice details
+        invoice_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # PATCH /sales-invoices/{id} - Update draft invoice
+        invoice_id_resource.add_method(
+            "PATCH",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/validate
+        validate_resource = invoice_id_resource.add_resource("validate")
+
+        # POST /sales-invoices/{id}/validate - Validate draft invoice
+        validate_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/compute
+        compute_resource = invoice_id_resource.add_resource("compute")
+
+        # POST /sales-invoices/{id}/compute - Compute VAT and invoice totals
+        compute_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )

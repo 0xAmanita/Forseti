@@ -192,6 +192,8 @@ export type Permission =
   | "tax-rates:write"
   | "customers:read"
   | "customers:write"
+  | "suppliers:read"
+  | "suppliers:write"
   | "*"
 
 // Role Permissions Map
@@ -214,6 +216,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "tax-rates:write",
     "customers:read",
     "customers:write",
+    "suppliers:read",
+    "suppliers:write",
   ],
   Encoder: [
     "invoices:read",
@@ -224,6 +228,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "tax-rates:read",
     "customers:read",
     "customers:write",
+    "suppliers:read",
+    "suppliers:write",
   ],
   ReadOnly: [
     "invoices:read",
@@ -232,6 +238,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "reports:read",
     "tax-rates:read",
     "customers:read",
+    "suppliers:read",
   ],
 }
 

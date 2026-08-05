@@ -18,7 +18,12 @@ class DatabaseConstruct(Construct):
 
     Tables:
     - Users: Extended user profiles with role and permissions
-    - AuditLog: Immutable event log with 10-year retention
+    - AuditLog: Immutable event log with 10-year retention. Still written by
+      auth-service, attachment-service, profile-service, tax-rate-service,
+      and invoice-series-service - invoice-service has migrated its audit
+      writes into AppTable instead (see SPECIFICATIONS.md Section 4), and
+      the remaining five services are expected to follow suit in their own
+      tickets before this table can be retired.
     - Attachments: Metadata for uploaded files, referenced by any business
       entity (invoices, purchases, returns, etc.). Retained indefinitely -
       no `ttl` attribute, since DynamoDB TTL performs an actual delete and
@@ -32,6 +37,15 @@ class DatabaseConstruct(Construct):
       into this table too. Old TaxRate versions are closed (effectiveTo
       set), never deleted, so historical transactions keep resolving to the
       rate that was active on their date.
+      table without a schema change. Currently houses TaxRates
+      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates),
+      Invoices (sales invoices with status-based GSI1 queries), and
+      invoice-service's AuditLog entries (GSI2/GSI3/GSI4) - Users/
+      Attachments, and the other five services' AuditLog writes, stay in
+      their own tables for now, but future tickets may fold them into this
+      table too. Old TaxRate versions are closed (effectiveTo set), never
+      deleted, so historical transactions keep resolving to the rate that
+      was active on their date.
     """
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
@@ -211,6 +225,18 @@ class DatabaseConstruct(Construct):
         # customerName, tin, ...) are stored redundantly alongside PK/SK
         # rather than parsed back out of them - see SPECIFICATIONS.md for
         # the full single-table contract.
+        # App Table - single-table design (CP-03). Generic PK/SK so more
+        # entity types can share this table later without a schema change.
+        # Occupants:
+        #   TaxRates:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
+        #              SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
+        #   AuditLog (invoice-service only so far, see SPECIFICATIONS.md
+        #   Section 4 - other services still use audit_log_table below):
+        #              PK = "AUDITLOG#<entityId>"
+        #              SK = "LOG#<timestamp>"
+        # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ...) are
+        # stored redundantly alongside PK/SK rather than parsed back out of
+        # them - see SPECIFICATIONS.md for the full single-table contract.
         self.app_table = dynamodb.Table(
             self,
             "AppTable",
@@ -266,4 +292,94 @@ class DatabaseConstruct(Construct):
                 name="nameLower", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
+            removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
+            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
+            # Only AuditLog items set the `ttl` attribute (10-year retention).
+            # TaxRate/Invoice items never set it, so DynamoDB TTL - which only
+            # expires items that actually carry the attribute - leaves them
+            # alone: old TaxRate versions stay closed (effectiveTo set), never
+            # expired/deleted, so history stays resolvable.
+            time_to_live_attribute="ttl",
         )
+
+        # GSI1: Overloaded index for single-table secondary access patterns.
+        # Currently used by:
+        #   1) Invoice Series slot lookups:
+        #      GSI1PK = COMPANY#{companyId}#BRANCH#{branchCode}#DOC#{documentType}
+        #      GSI1SK = RANGESTART#{rangeStart zero-padded 12 digits}
+        #   2) Invoice status queries:
+        #      GSI1PK = INVOICE#STATUS#<status> (e.g. "INVOICE#STATUS#DRAFT")
+        #      GSI1SK = <createdAt>
+        # Future entity types that join this table can overload this
+        # same index with their own key conventions.
+        self.app_table.add_global_secondary_index(
+            index_name="GSI1",
+            partition_key=dynamodb.Attribute(
+                name="GSI1PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI1SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # GSI2/GSI3/GSI4: replace ph-tax-audit-log's EventTypeIndex/ActorIndex/
+        # ResourceIndex for AuditLog items migrated in from invoice-service
+        # (see SPECIFICATIONS.md Section 4). Each is a single independent
+        # access pattern, so unlike GSI1 they can't be collapsed into one
+        # overloaded index:
+        #   GSI2PK = AUDITLOG#EVENTTYPE#<eventType>, GSI2SK = <timestamp>
+        #   GSI3PK = AUDITLOG#ACTOR#<actorId>,       GSI3SK = <timestamp>
+        #   GSI4PK = AUDITLOG#RESOURCE#<resource>,   GSI4SK = <timestamp>
+        self.app_table.add_global_secondary_index(
+            index_name="GSI2",
+            partition_key=dynamodb.Attribute(
+                name="GSI2PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI2SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+        self.app_table.add_global_secondary_index(
+            index_name="GSI3",
+            partition_key=dynamodb.Attribute(
+                name="GSI3PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI3SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+        self.app_table.add_global_secondary_index(
+            index_name="GSI4",
+            partition_key=dynamodb.Attribute(
+                name="GSI4PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="GSI4SK", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # Alias for invoice series service (integrated into AppTable single-table design)
+        self.invoice_series_table = self.app_table
+
+        # Invoice Issuance Table - Append-only log of issued invoice sequence numbers
+        self.invoice_issuance_table = dynamodb.Table(
+            self,
+            "InvoiceIssuanceTable",
+            table_name="ph-tax-invoice-issuance",
+            partition_key=dynamodb.Attribute(
+                name="PK", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(name="SK", type=dynamodb.AttributeType.STRING),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+            stream=dynamodb.StreamViewType.NEW_IMAGE,
+        )
+
+        # GSI2/GSI3 are reserved slots for future entity types.
