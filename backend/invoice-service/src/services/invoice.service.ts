@@ -81,7 +81,15 @@ async function resolveSellerProfile(): Promise<SellerProfile | null> {
   }
 }
 
-async function resolveVatRate(asOfDate: string): Promise<number | null> {
+interface ResolvedVatRate {
+  rate: number
+  effectiveFrom: string
+  effectiveTo: string | null
+}
+
+async function resolveVatRateDetailed(
+  asOfDate: string
+): Promise<ResolvedVatRate | null> {
   if (!asOfDate || isNaN(new Date(asOfDate).getTime())) {
     return null
   }
@@ -110,7 +118,16 @@ async function resolveVatRate(asOfDate: string): Promise<number | null> {
     return null
   }
 
-  return item.rate
+  return {
+    rate: item.rate,
+    effectiveFrom: item.effectiveFrom,
+    effectiveTo: item.effectiveTo,
+  }
+}
+
+async function resolveVatRate(asOfDate: string): Promise<number | null> {
+  const resolved = await resolveVatRateDetailed(asOfDate)
+  return resolved?.rate ?? null
 }
 
 function toInvoice(item: InvoiceItem): Invoice {
