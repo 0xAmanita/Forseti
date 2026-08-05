@@ -77,6 +77,9 @@ export interface Invoice {
   issuedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
+  totalCreditMemos?: number
+  totalDebitMemos?: number
+  netPayableBalance?: number
 }
 
 export interface InvoiceItem extends Invoice {

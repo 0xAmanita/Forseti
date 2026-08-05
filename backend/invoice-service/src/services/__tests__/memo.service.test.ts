@@ -78,6 +78,7 @@ describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => 
         .mockResolvedValueOnce({ Item: mockIssuedInvoice }) // getInvoice
         .mockResolvedValueOnce({ Items: [] }) // listMemosForInvoice
         .mockResolvedValueOnce({}) // PutCommand
+        .mockResolvedValueOnce({}) // UpdateCommand (invoice balance)
 
       const result = await MemoService.createCreditMemo(
         {
@@ -153,7 +154,9 @@ describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => 
     it("successfully creates a Debit Memo for an ISSUED invoice", async () => {
       mockSend
         .mockResolvedValueOnce({ Item: mockIssuedInvoice }) // getInvoice
-        .mockResolvedValueOnce({}) // PutCommand
+        .mockResolvedValueOnce({}) // PutCommand (memo)
+        .mockResolvedValueOnce({ Items: [] }) // listMemosForInvoice
+        .mockResolvedValueOnce({}) // UpdateCommand (invoice balance)
 
       const result = await MemoService.createDebitMemo(
         {

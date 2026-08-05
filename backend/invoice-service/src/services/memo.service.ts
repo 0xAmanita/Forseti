@@ -11,6 +11,7 @@ import {
   GetCommand,
   PutCommand,
   QueryCommand,
+  UpdateCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
 import { config } from "../utils/config"
@@ -164,6 +165,25 @@ export class MemoService {
         })
       )
 
+      // Update invoice balances on target Sales Invoice in DynamoDB
+      const netPayableBalance = halfUpRound(invoiceTotal - newCumulativeCredit)
+      await docClient.send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: {
+            PK: `INVOICE#${invoice.invoiceId}`,
+            SK: `METADATA#${invoice.invoiceId}`,
+          },
+          UpdateExpression:
+            "SET totalCreditMemos = :cm, netPayableBalance = :balance, updatedAt = :updatedAt",
+          ExpressionAttributeValues: {
+            ":cm": newCumulativeCredit,
+            ":balance": netPayableBalance,
+            ":updatedAt": now,
+          },
+        })
+      )
+
       logger.info("Credit Memo created successfully", {
         memoId,
         memoNumber,
@@ -273,6 +293,39 @@ export class MemoService {
           TableName: TABLE_NAME,
           Item: memoItem,
           ConditionExpression: "attribute_not_exists(PK)",
+        })
+      )
+
+      // Query existing memos to calculate updated net payable balance
+      const existingMemos = await this.listMemosForInvoice(
+        input.originalInvoiceId
+      )
+      const existingCreditTotal = existingMemos
+        .filter((m) => m.type === "CREDIT")
+        .reduce((sum, m) => sum + m.totalAdjustmentAmount, 0)
+      const newDebitTotal = existingMemos
+        .filter((m) => m.type === "DEBIT")
+        .reduce((sum, m) => sum + m.totalAdjustmentAmount, 0)
+
+      const invoiceTotal = invoice.grandTotal ?? invoice.subtotal ?? 0
+      const netPayableBalance = halfUpRound(
+        invoiceTotal - existingCreditTotal + newDebitTotal
+      )
+
+      await docClient.send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: {
+            PK: `INVOICE#${invoice.invoiceId}`,
+            SK: `METADATA#${invoice.invoiceId}`,
+          },
+          UpdateExpression:
+            "SET totalDebitMemos = :dm, netPayableBalance = :balance, updatedAt = :updatedAt",
+          ExpressionAttributeValues: {
+            ":dm": newDebitTotal,
+            ":balance": netPayableBalance,
+            ":updatedAt": now,
+          },
         })
       )
 
