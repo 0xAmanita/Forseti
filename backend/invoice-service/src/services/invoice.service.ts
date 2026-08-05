@@ -15,6 +15,7 @@ import { validateTIN } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import { getCurrentTimestamp, generateInvoiceNumber } from "../utils/validators"
+import { computeInvoiceVat } from "./vat-computation.service"
 import {
   Invoice,
   InvoiceItem,
@@ -25,6 +26,8 @@ import {
   LineItem,
   ContextUser,
   ValidationError,
+  AppError,
+  ErrorCode,
   ClassifyInvoiceRequest,
   ClassifyInvoiceResponse,
   ClassifyLineItemInput,
@@ -85,7 +88,15 @@ async function resolveSellerProfile(): Promise<SellerProfile | null> {
   }
 }
 
-async function resolveVatRate(asOfDate: string): Promise<number | null> {
+interface ResolvedVatRate {
+  rate: number
+  effectiveFrom: string
+  effectiveTo: string | null
+}
+
+async function resolveVatRateDetailed(
+  asOfDate: string
+): Promise<ResolvedVatRate | null> {
   if (!asOfDate || isNaN(new Date(asOfDate).getTime())) {
     return null
   }
@@ -114,7 +125,16 @@ async function resolveVatRate(asOfDate: string): Promise<number | null> {
     return null
   }
 
-  return item.rate
+  return {
+    rate: item.rate,
+    effectiveFrom: item.effectiveFrom,
+    effectiveTo: item.effectiveTo,
+  }
+}
+
+async function resolveVatRate(asOfDate: string): Promise<number | null> {
+  const resolved = await resolveVatRateDetailed(asOfDate)
+  return resolved?.rate ?? null
 }
 
 function toInvoice(item: InvoiceItem): Invoice {
@@ -130,6 +150,13 @@ function toInvoice(item: InvoiceItem): Invoice {
     vatRate: item.vatRate,
     vatAmount: item.vatAmount,
     grandTotal: item.grandTotal,
+    taxableSales: item.taxableSales,
+    zeroRatedSales: item.zeroRatedSales,
+    vatExemptSales: item.vatExemptSales,
+    outputVat: item.outputVat,
+    vatRateEffectiveFrom: item.vatRateEffectiveFrom,
+    computedAt: item.computedAt,
+    computedBy: item.computedBy,
     invoiceDate: item.invoiceDate,
     dueDate: item.dueDate,
     notes: item.notes,
@@ -170,10 +197,7 @@ export class InvoiceService {
   ): Promise<Invoice> {
     const now = getCurrentTimestamp()
     const invoiceId = uuidv4()
-    const { lineItems, subtotal, vatAmount, grandTotal } = calculateTotals(
-      data.lineItems,
-      data.vatRate
-    )
+    const result = computeInvoiceVat(data.lineItems, data.vatRate)
 
     const item: InvoiceItem = {
       PK: buildPK(invoiceId),
@@ -187,11 +211,15 @@ export class InvoiceService {
       customerName: data.customerName,
       customerAddress: data.customerAddress,
       customerTin: data.customerTin,
-      lineItems,
-      subtotal,
+      lineItems: result.lineItems,
+      subtotal: result.subtotal,
       vatRate: data.vatRate,
-      vatAmount,
-      grandTotal,
+      vatAmount: result.outputVat,
+      grandTotal: result.grandTotal,
+      taxableSales: result.taxableSales,
+      zeroRatedSales: result.zeroRatedSales,
+      vatExemptSales: result.vatExemptSales,
+      outputVat: result.outputVat,
       invoiceDate: data.invoiceDate,
       dueDate: data.dueDate,
       notes: data.notes,
@@ -274,6 +302,7 @@ export class InvoiceService {
         description: li.description,
         quantity: li.quantity,
         unitPrice: li.unitPrice,
+        vatType: li.vatType ?? "VATABLE",
       }))
 
       const { lineItems, subtotal, vatAmount, grandTotal } = calculateTotals(
@@ -338,6 +367,112 @@ export class InvoiceService {
 
       return result.Attributes
         ? toInvoice(result.Attributes as InvoiceItem)
+        : null
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        logger.warn("Optimistic lock conflict", {
+          invoiceId,
+          expectedVersion: version,
+        })
+        return null
+      }
+      throw error
+    }
+  }
+
+  static async computeVat(
+    invoiceId: string,
+    version: number,
+    currentUser: ContextUser
+  ): Promise<Invoice | null> {
+    const invoice = await this.getById(invoiceId)
+    if (!invoice) {
+      return null
+    }
+
+    if (invoice.status !== "DRAFT") {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot compute VAT for a non-draft invoice"
+      )
+    }
+    if (!invoice.lineItems || invoice.lineItems.length === 0) {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "At least one line item is required to compute VAT"
+      )
+    }
+
+    const resolvedRate = await resolveVatRateDetailed(invoice.invoiceDate)
+    if (!resolvedRate) {
+      throw new AppError(
+        422,
+        ErrorCode.TAX_RATE_NOT_CONFIGURED,
+        `No VAT rate is configured for invoice date ${invoice.invoiceDate}`
+      )
+    }
+
+    const result = computeInvoiceVat(invoice.lineItems, resolvedRate.rate)
+    const now = getCurrentTimestamp()
+
+    try {
+      const updated = await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
+          UpdateExpression:
+            "SET #lineItems = :lineItems, #subtotal = :subtotal, #vatRate = :vatRate, " +
+            "#vatAmount = :vatAmount, #grandTotal = :grandTotal, #taxableSales = :taxableSales, " +
+            "#zeroRatedSales = :zeroRatedSales, #vatExemptSales = :vatExemptSales, " +
+            "#outputVat = :outputVat, #vatRateEffectiveFrom = :vatRateEffectiveFrom, " +
+            "#computedAt = :computedAt, #computedBy = :computedBy, #version = :newVersion",
+          ConditionExpression: "#version = :expectedVersion",
+          ExpressionAttributeNames: {
+            "#lineItems": "lineItems",
+            "#subtotal": "subtotal",
+            "#vatRate": "vatRate",
+            "#vatAmount": "vatAmount",
+            "#grandTotal": "grandTotal",
+            "#taxableSales": "taxableSales",
+            "#zeroRatedSales": "zeroRatedSales",
+            "#vatExemptSales": "vatExemptSales",
+            "#outputVat": "outputVat",
+            "#vatRateEffectiveFrom": "vatRateEffectiveFrom",
+            "#computedAt": "computedAt",
+            "#computedBy": "computedBy",
+            "#version": "version",
+          },
+          ExpressionAttributeValues: {
+            ":lineItems": result.lineItems,
+            ":subtotal": result.subtotal,
+            ":vatRate": resolvedRate.rate,
+            ":vatAmount": result.outputVat,
+            ":grandTotal": result.grandTotal,
+            ":taxableSales": result.taxableSales,
+            ":zeroRatedSales": result.zeroRatedSales,
+            ":vatExemptSales": result.vatExemptSales,
+            ":outputVat": result.outputVat,
+            ":vatRateEffectiveFrom": resolvedRate.effectiveFrom,
+            ":computedAt": now,
+            ":computedBy": currentUser.userId,
+            ":newVersion": version + 1,
+            ":expectedVersion": version,
+          },
+          ReturnValues: "ALL_NEW",
+        })
+      )
+
+      logger.info("Invoice VAT computed", {
+        invoiceId,
+        computedBy: currentUser.userId,
+        outputVat: result.outputVat,
+        grandTotal: result.grandTotal,
+      })
+
+      return updated.Attributes
+        ? toInvoice(updated.Attributes as InvoiceItem)
         : null
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {

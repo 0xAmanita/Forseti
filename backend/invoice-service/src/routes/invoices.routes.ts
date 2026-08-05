@@ -348,6 +348,93 @@ invoices.post("/:invoiceId/validate", requireAuth, async (c) => {
   }
 })
 
+invoices.post("/:invoiceId/compute", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const versionHeader = c.req.header("If-Match")
+    if (!versionHeader) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header with current version is required"
+      )
+    }
+
+    const version = parseInt(versionHeader, 10)
+    if (isNaN(version) || version < 1) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header must contain a valid positive integer version"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const computed = await InvoiceService.computeVat(
+      invoiceId,
+      version,
+      currentUser
+    )
+    if (!computed) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "Invoice has been modified by another request. Please re-fetch and retry."
+      )
+    }
+
+    AuditService.logInvoiceComputed(
+      invoiceId,
+      computed.outputVat,
+      computed.grandTotal,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice VAT computed via API", {
+      invoiceId,
+      outputVat: computed.outputVat,
+      grandTotal: computed.grandTotal,
+    })
+
+    return c.json({ success: true, data: computed })
+  } catch (error) {
+    logger.error("Failed to compute invoice VAT", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to compute invoice VAT",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
 invoices.post("/:invoiceId/classify", requireAuth, async (c) => {
   try {
     const invoiceId = c.req.param("invoiceId")

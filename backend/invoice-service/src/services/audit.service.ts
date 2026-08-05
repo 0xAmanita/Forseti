@@ -9,7 +9,14 @@ import { AuditLogEntry } from "../types"
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
 
-const AUDIT_LOG_TABLE = config.get("AUDIT_LOG_TABLE")
+const APP_TABLE = config.get("APP_TABLE")
+
+function buildAuditLogPK(entityId: string): string {
+  return `AUDITLOG#${entityId}`
+}
+function buildAuditLogSK(timestamp: string): string {
+  return `LOG#${timestamp}`
+}
 
 type LogInput = Omit<AuditLogEntry, "eventId" | "timestamp" | "success"> & {
   success?: boolean
@@ -18,10 +25,11 @@ type LogInput = Omit<AuditLogEntry, "eventId" | "timestamp" | "success"> & {
 export class AuditService {
   static async log(entry: LogInput): Promise<void> {
     const now = new Date()
+    const timestamp = getCurrentTimestamp()
 
     const logEntry: AuditLogEntry = {
       eventId: uuidv4(),
-      timestamp: getCurrentTimestamp(),
+      timestamp,
       success: true,
       ...entry,
     }
@@ -31,8 +39,22 @@ export class AuditService {
     try {
       await docClient.send(
         new PutCommand({
-          TableName: AUDIT_LOG_TABLE,
-          Item: { ...logEntry, ttl },
+          TableName: APP_TABLE,
+          Item: {
+            PK: buildAuditLogPK(logEntry.entityId),
+            SK: buildAuditLogSK(timestamp),
+            entityType: "AUDIT_LOG",
+            // Overloaded GSIs replacing the old ph-tax-audit-log table's
+            // EventTypeIndex / ActorIndex / ResourceIndex, all sorted by timestamp.
+            GSI2PK: `AUDITLOG#EVENTTYPE#${logEntry.eventType}`,
+            GSI2SK: timestamp,
+            GSI3PK: `AUDITLOG#ACTOR#${logEntry.actorId}`,
+            GSI3SK: timestamp,
+            GSI4PK: `AUDITLOG#RESOURCE#${logEntry.resource}`,
+            GSI4SK: timestamp,
+            ...logEntry,
+            ttl,
+          },
         })
       )
 
@@ -81,6 +103,24 @@ export class AuditService {
       resource: "Invoice",
       beforeState,
       afterState,
+    })
+  }
+
+  static async logInvoiceComputed(
+    invoiceId: string,
+    outputVat: number,
+    grandTotal: number,
+    actorId: string,
+    actorEmail: string
+  ): Promise<void> {
+    await this.log({
+      entityId: invoiceId,
+      eventType: "INVOICE_VAT_COMPUTED",
+      actorId,
+      actorEmail,
+      action: "COMPUTE_INVOICE_VAT",
+      resource: "Invoice",
+      afterState: { invoiceId, outputVat, grandTotal },
     })
   }
 }

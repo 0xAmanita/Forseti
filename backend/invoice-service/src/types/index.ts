@@ -4,6 +4,8 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
 export type InvoiceStatus = "DRAFT" | "ISSUED"
 
+export type VatType = "VATABLE" | "ZERO_RATED" | "EXEMPT"
+
 export type VatClassification =
   "VATABLE" | "ZERO_RATED" | "VAT_EXEMPT" | "SPECIAL_DISCOUNT_EXEMPT"
 
@@ -30,11 +32,18 @@ export interface LineItem {
   quantity: number
   unitPrice: number
   amount: number
+  vatType?: VatType
   item_id?: string
   classification?: VatClassification
   zero_rating_metadata?: ZeroRatingMetadata
   is_sc_pwd_eligible?: boolean
   discount_amount?: number
+}
+
+// Line item shape accepted from API callers: `amount` is always server-computed,
+// and `vatType` may be omitted (defaults to "VATABLE").
+export type LineItemInput = Omit<LineItem, "amount" | "vatType"> & {
+  vatType?: VatType
 }
 
 export interface Invoice {
@@ -49,6 +58,13 @@ export interface Invoice {
   vatRate: number
   vatAmount: number
   grandTotal: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  outputVat: number
+  vatRateEffectiveFrom?: string
+  computedAt?: string
+  computedBy?: string
   invoiceDate: string
   dueDate: string
   notes?: string
@@ -75,7 +91,7 @@ export interface CreateInvoiceRequest {
   customerName: string
   customerAddress: string
   customerTin: string
-  lineItems: Omit<LineItem, "amount">[]
+  lineItems: LineItemInput[]
   vatRate: number
   invoiceDate: string
   dueDate: string
@@ -87,7 +103,7 @@ export interface UpdateInvoiceRequest {
   customerName?: string
   customerAddress?: string
   customerTin?: string
-  lineItems?: Omit<LineItem, "amount">[]
+  lineItems?: LineItemInput[]
   vatRate?: number
   invoiceDate?: string
   dueDate?: string
@@ -219,7 +235,6 @@ export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
   APP_TABLE: string
-  AUDIT_LOG_TABLE: string
   REGION: string
   TZ: string
   NODE_ENV: string
@@ -233,6 +248,7 @@ export enum ErrorCode {
   CONFLICT = "CONFLICT",
   UNPROCESSABLE_ENTITY = "UNPROCESSABLE_ENTITY",
   INTERNAL_ERROR = "INTERNAL_ERROR",
+  TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
 }
 
 export class AppError extends Error {
@@ -257,6 +273,7 @@ export type AuditEventType =
   | "INVOICE_CREATED"
   | "INVOICE_UPDATED"
   | "INVOICE_ISSUED"
+  | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
 
 export interface AuditLogEntry {

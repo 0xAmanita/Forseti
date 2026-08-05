@@ -27,8 +27,11 @@ class InvoiceApiConstruct(Construct):
     - HonoJS Lambda function (Node.js 20.x)
     - Cognito authorizer on all routes
     - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
-      PATCH /sales-invoices/{id}
-    - IAM permissions for DynamoDB read/write/query/scan on invoices table
+      PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
+      POST /sales-invoices/{id}/compute
+    - IAM permissions for DynamoDB read/write/query/scan on the shared
+      app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
+      Section 4 - this service no longer uses a separate audit log table)
     """
 
     def __init__(
@@ -38,7 +41,6 @@ class InvoiceApiConstruct(Construct):
         user_pool,
         user_pool_client,
         app_table,
-        audit_log_table,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -57,7 +59,6 @@ class InvoiceApiConstruct(Construct):
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "APP_TABLE": app_table.table_name,
-                "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
@@ -66,7 +67,9 @@ class InvoiceApiConstruct(Construct):
             tracing=_lambda.Tracing.ACTIVE,
         )
 
-        # Grant DynamoDB permissions - explicitly excludes DeleteItem
+        # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
+        # covers writing AuditLog items (AUDITLOG#<entityId> / LOG#<timestamp>)
+        # into this same table - see SPECIFICATIONS.md Section 4.
         app_table.grant(
             self.invoice_lambda,
             "dynamodb:GetItem",
@@ -75,9 +78,6 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:Query",
             "dynamodb:Scan",
         )
-
-        # Grant write-only for audit logging
-        audit_log_table.grant(self.invoice_lambda, "dynamodb:PutItem")
 
         # Cognito Authorizer
         authorizer = apigateway.CognitoUserPoolsAuthorizer(
@@ -186,6 +186,17 @@ class InvoiceApiConstruct(Construct):
 
         # POST /sales-invoices/{id}/validate - Validate draft invoice
         validate_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/compute
+        compute_resource = invoice_id_resource.add_resource("compute")
+
+        # POST /sales-invoices/{id}/compute - Compute VAT and invoice totals
+        compute_resource.add_method(
             "POST",
             integration,
             authorizer=authorizer,
