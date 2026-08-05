@@ -1,6 +1,7 @@
 import {
   DynamoDBClient,
   ConditionalCheckFailedException,
+  TransactionCanceledException,
 } from "@aws-sdk/client-dynamodb"
 import {
   DynamoDBDocumentClient,
@@ -9,9 +10,10 @@ import {
   UpdateCommand,
   QueryCommand,
   ScanCommand,
+  TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
-import { validateTIN } from "@ph-tax/shared"
+import { validateTIN, round2 } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import { getCurrentTimestamp, generateInvoiceNumber } from "../utils/validators"
@@ -31,6 +33,11 @@ import {
   ClassifyInvoiceRequest,
   ClassifyInvoiceResponse,
   ClassifyLineItemInput,
+  Payment,
+  PaymentItem,
+  RecordPaymentRequest,
+  PaymentStatus,
+  Bir2307,
 } from "../types"
 import { VatClassificationService } from "./vat-classification.service"
 
@@ -41,6 +48,13 @@ const APP_TABLE = config.get("APP_TABLE")
 
 function buildPK(invoiceId: string): string {
   return `INVOICE#${invoiceId}`
+}
+
+// Collections are stored as child items of the invoice, so all payments for
+// an invoice live under its own partition key and are retrievable with a
+// single range query (no scan, no extra GSI).
+function buildPaymentSK(paymentId: string): string {
+  return `PAYMENT#${paymentId}`
 }
 
 function buildGSI1PK(status: InvoiceStatus): string {
@@ -71,7 +85,6 @@ async function resolveSellerProfile(): Promise<SellerProfile | null> {
       FilterExpression: "#entityType = :entityType",
       ExpressionAttributeNames: { "#entityType": "entityType" },
       ExpressionAttributeValues: { ":entityType": "PROFILE" },
-      Limit: 1,
     })
   )
 
@@ -167,7 +180,45 @@ function toInvoice(item: InvoiceItem): Invoice {
     updatedAt: item.updatedAt,
     issuedAt: item.issuedAt,
     issuedBy: item.issuedBy,
+    appliedAmount: item.appliedAmount ?? 0,
+    outstandingAmount: item.outstandingAmount ?? item.grandTotal,
+    paymentStatus: item.paymentStatus ?? "UNPAID",
   }
+}
+
+function toPayment(item: PaymentItem): Payment {
+  return {
+    paymentId: item.paymentId,
+    invoiceId: item.invoiceId,
+    paymentDate: item.paymentDate,
+    amount: item.amount,
+    appliedAmount: item.appliedAmount,
+    ewtAmount: item.ewtAmount,
+    ...(item.ewtRate !== undefined ? { ewtRate: item.ewtRate } : {}),
+    ...(item.ewtAtcCode !== undefined ? { ewtAtcCode: item.ewtAtcCode } : {}),
+    paymentMethod: item.paymentMethod,
+    ...(item.referenceNumber !== undefined
+      ? { referenceNumber: item.referenceNumber }
+      : {}),
+    ...(item.notes !== undefined ? { notes: item.notes } : {}),
+    ...(item.bir2307 !== undefined ? { bir2307: item.bir2307 } : {}),
+    createdBy: item.createdBy,
+    createdAt: item.createdAt,
+  }
+}
+
+function derivePaymentStatus(
+  grandTotal: number,
+  appliedAmount: number
+): PaymentStatus {
+  const outstanding = round2(grandTotal - appliedAmount)
+  if (outstanding <= 0.005) {
+    return "PAID"
+  }
+  if (appliedAmount > 0) {
+    return "PARTIALLY_PAID"
+  }
+  return "UNPAID"
 }
 
 function calculateTotals(
@@ -226,6 +277,9 @@ export class InvoiceService {
       version: 1,
       createdBy: currentUser.userId,
       createdAt: now,
+      appliedAmount: 0,
+      outstandingAmount: result.grandTotal,
+      paymentStatus: "UNPAID",
     }
 
     await docClient.send(
@@ -255,6 +309,290 @@ export class InvoiceService {
     )
 
     return result.Item ? toInvoice(result.Item as InvoiceItem) : null
+  }
+
+  /**
+   * Records a customer collection against an invoice and, atomically,
+   * updates the invoice's applied/outstanding amounts and derived payment
+   * status. The payment row and the invoice balance/status update run in a
+   * single TransactWriteItems so a payment can never be persisted without
+   * its corresponding balance/status change.
+   *
+   * `amount` is the cash actually received; `ewtAmount` (when the buyer
+   * withholds EWT) settles that portion of the invoice too, so the amount
+   * applied to the invoice is `amount + ewtAmount`. Overpayments are
+   * rejected up front (422) and optimistically locked via the invoice's
+   * `version` attribute (returns null on a race so the caller can 409).
+   */
+  static async recordPayment(
+    invoiceId: string,
+    data: RecordPaymentRequest,
+    currentUser: ContextUser
+  ): Promise<{ payment: Payment; invoice: Invoice } | null> {
+    const invoice = await this.getById(invoiceId)
+    if (!invoice) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const amount = round2(data.amount)
+    const ewtAmount = round2(data.ewtAmount ?? 0)
+    const appliedAmount = round2(amount + ewtAmount)
+
+    if (ewtAmount > amount) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "EWT amount cannot exceed the cash payment amount",
+        { field: "ewtAmount" }
+      )
+    }
+
+    const currentApplied = round2(invoice.appliedAmount ?? 0)
+    const outstanding = round2(invoice.grandTotal - currentApplied)
+    if (appliedAmount > outstanding) {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        `Payment exceeds the outstanding balance of ${outstanding.toFixed(2)}`,
+        {
+          field: "amount",
+          outstandingAmount: outstanding,
+          appliedAmount,
+        }
+      )
+    }
+
+    const bir2307 = this.validateAndBuildBir2307(data, ewtAmount)
+
+    const paymentId = uuidv4()
+    const now = getCurrentTimestamp()
+
+    const paymentItem: PaymentItem = {
+      PK: buildPK(invoiceId),
+      SK: buildPaymentSK(paymentId),
+      entityType: "PAYMENT",
+      paymentId,
+      invoiceId,
+      paymentDate: data.paymentDate,
+      amount,
+      appliedAmount,
+      ewtAmount,
+      ...(data.ewtRate !== undefined ? { ewtRate: data.ewtRate } : {}),
+      ...(data.ewtAtcCode !== undefined ? { ewtAtcCode: data.ewtAtcCode } : {}),
+      paymentMethod: data.paymentMethod,
+      ...(data.referenceNumber !== undefined && data.referenceNumber.trim()
+        ? { referenceNumber: data.referenceNumber.trim() }
+        : {}),
+      ...(data.notes !== undefined && data.notes.trim()
+        ? { notes: data.notes.trim() }
+        : {}),
+      ...(bir2307 !== undefined ? { bir2307 } : {}),
+      createdBy: currentUser.userId,
+      createdAt: now,
+    }
+
+    const newApplied = round2(currentApplied + appliedAmount)
+    const newOutstanding = round2(Math.max(0, invoice.grandTotal - newApplied))
+    const newPaymentStatus = derivePaymentStatus(
+      invoice.grandTotal,
+      newApplied
+    )
+
+    try {
+      await docClient.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Put: {
+                TableName: APP_TABLE,
+                Item: paymentItem,
+                ConditionExpression: "attribute_not_exists(PK)",
+              },
+            },
+            {
+              Update: {
+                TableName: APP_TABLE,
+                Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
+                UpdateExpression:
+                  "SET #appliedAmount = :appliedAmount, " +
+                  "#outstandingAmount = :outstandingAmount, " +
+                  "#paymentStatus = :paymentStatus, " +
+                  "#version = :newVersion, " +
+                  "#updatedBy = :updatedBy, " +
+                  "#updatedAt = :updatedAt",
+                ConditionExpression: "#version = :expectedVersion",
+                ExpressionAttributeNames: {
+                  "#appliedAmount": "appliedAmount",
+                  "#outstandingAmount": "outstandingAmount",
+                  "#paymentStatus": "paymentStatus",
+                  "#version": "version",
+                  "#updatedBy": "updatedBy",
+                  "#updatedAt": "updatedAt",
+                },
+                ExpressionAttributeValues: {
+                  ":appliedAmount": newApplied,
+                  ":outstandingAmount": newOutstanding,
+                  ":paymentStatus": newPaymentStatus,
+                  ":newVersion": invoice.version + 1,
+                  ":updatedBy": currentUser.userId,
+                  ":updatedAt": now,
+                  ":expectedVersion": invoice.version,
+                },
+              },
+            },
+          ],
+        })
+      )
+    } catch (error) {
+      if (
+        error instanceof TransactionCanceledException ||
+        error instanceof ConditionalCheckFailedException
+      ) {
+        logger.warn("Payment optimistic lock conflict", {
+          invoiceId,
+          expectedVersion: invoice.version,
+        })
+        return null
+      }
+      throw error
+    }
+
+    logger.info("Payment recorded", {
+      paymentId,
+      invoiceId,
+      amount,
+      ewtAmount,
+      appliedAmount,
+      newOutstanding,
+      paymentStatus: newPaymentStatus,
+      recordedBy: currentUser.userId,
+    })
+
+    const updatedInvoice: Invoice = {
+      ...invoice,
+      appliedAmount: newApplied,
+      outstandingAmount: newOutstanding,
+      paymentStatus: newPaymentStatus,
+      version: invoice.version + 1,
+      updatedBy: currentUser.userId,
+      updatedAt: now,
+    }
+
+    return { payment: toPayment(paymentItem), invoice: updatedInvoice }
+  }
+
+  /** Lists all collections for an invoice, most recent first. */
+  static async listPayments(invoiceId: string): Promise<Payment[]> {
+    const result = await docClient.send(
+      new QueryCommand({
+        TableName: APP_TABLE,
+        KeyConditionExpression: "PK = :pk AND begins_with(#sk, :skPrefix)",
+        ExpressionAttributeNames: { "#sk": "SK" },
+        ExpressionAttributeValues: {
+          ":pk": buildPK(invoiceId),
+          ":skPrefix": "PAYMENT#",
+        },
+        ScanIndexForward: false,
+      })
+    )
+
+    const payments = ((result.Items as PaymentItem[]) || []).map(toPayment)
+    payments.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+    return payments
+  }
+
+  /**
+   * Validates the BIR Form 2307 fields supplied on a collection and returns
+   * the normalized record to persist, or undefined when no EWT was withheld.
+   * 2307 information is only meaningful when EWT applies; a RECEIVED 2307
+   * requires a reference number, and an EXPECTED 2307 must not yet have one.
+   */
+  private static validateAndBuildBir2307(
+    data: RecordPaymentRequest,
+    ewtAmount: number
+  ): Bir2307 | undefined {
+    const hasBir2307Fields =
+      data.bir2307Status !== undefined ||
+      data.bir2307ReferenceNumber !== undefined ||
+      data.bir2307TaxPeriod !== undefined ||
+      data.bir2307IssuedAt !== undefined
+
+    if (hasBir2307Fields && ewtAmount <= 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "BIR Form 2307 information requires an EWT amount on the payment",
+        { field: "bir2307Status" }
+      )
+    }
+
+    if (ewtAmount <= 0) {
+      return undefined
+    }
+
+    const status = data.bir2307Status
+    if (status === undefined && data.bir2307ReferenceNumber === undefined) {
+      // EWT withheld but no 2307 details supplied - default to expected.
+      return { status: "EXPECTED" }
+    }
+
+    if (status === undefined && data.bir2307ReferenceNumber !== undefined) {
+      return {
+        status: "RECEIVED",
+        ...(data.bir2307ReferenceNumber !== undefined
+          ? { referenceNumber: data.bir2307ReferenceNumber.trim() }
+          : {}),
+        ...(data.bir2307TaxPeriod !== undefined
+          ? { taxPeriod: data.bir2307TaxPeriod }
+          : {}),
+        ...(data.bir2307IssuedAt !== undefined
+          ? { issuedAt: data.bir2307IssuedAt }
+          : {}),
+      }
+    }
+
+    if (status === "EXPECTED") {
+      if (data.bir2307ReferenceNumber !== undefined) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "A reference number cannot be provided while the 2307 is still EXPECTED",
+          { field: "bir2307ReferenceNumber" }
+        )
+      }
+      return {
+        status: "EXPECTED",
+        ...(data.bir2307TaxPeriod !== undefined
+          ? { taxPeriod: data.bir2307TaxPeriod }
+          : {}),
+      }
+    }
+
+    // status === "RECEIVED"
+    if (
+      data.bir2307ReferenceNumber === undefined ||
+      !data.bir2307ReferenceNumber.trim()
+    ) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "bir2307ReferenceNumber is required when the 2307 is RECEIVED",
+        { field: "bir2307ReferenceNumber" }
+      )
+    }
+    return {
+      status: "RECEIVED",
+      referenceNumber: data.bir2307ReferenceNumber.trim(),
+      ...(data.bir2307TaxPeriod !== undefined
+        ? { taxPeriod: data.bir2307TaxPeriod }
+        : {}),
+      ...(data.bir2307IssuedAt !== undefined
+        ? { issuedAt: data.bir2307IssuedAt }
+        : {}),
+    }
   }
 
   static async update(

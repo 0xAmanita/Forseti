@@ -70,6 +70,8 @@ class InvoiceApiConstruct(Construct):
         # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
         # covers writing AuditLog items (AUDITLOG#<entityId> / LOG#<timestamp>)
         # into this same table - see SPECIFICATIONS.md Section 4.
+        # TransactWriteItems backs the atomic payment + invoice balance/status
+        # write used by the collections feature.
         app_table.grant(
             self.invoice_lambda,
             "dynamodb:GetItem",
@@ -77,6 +79,7 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:UpdateItem",
             "dynamodb:Query",
             "dynamodb:Scan",
+            "dynamodb:TransactWriteItems",
         )
 
         # Cognito Authorizer
@@ -197,6 +200,25 @@ class InvoiceApiConstruct(Construct):
 
         # POST /sales-invoices/{id}/compute - Compute VAT and invoice totals
         compute_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/payments
+        payments_resource = invoice_id_resource.add_resource("payments")
+
+        # GET /sales-invoices/{id}/payments - List payments for an invoice
+        payments_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # POST /sales-invoices/{id}/payments - Record a customer payment
+        payments_resource.add_method(
             "POST",
             integration,
             authorizer=authorizer,
