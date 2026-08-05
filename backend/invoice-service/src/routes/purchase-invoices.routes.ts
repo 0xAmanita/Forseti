@@ -39,7 +39,10 @@ purchaseInvoices.post("/", requireAuth, async (c) => {
 
     const currentUser = c.get("user") as ContextUser
 
-    const purchaseInvoice = await PurchaseInvoiceService.create(body, currentUser)
+    const purchaseInvoice = await PurchaseInvoiceService.create(
+      body,
+      currentUser
+    )
 
     logger.info("Purchase invoice created via API", {
       purchaseInvoiceId: purchaseInvoice.purchaseInvoiceId,
@@ -80,7 +83,9 @@ purchaseInvoices.get("/", requireAuth, async (c) => {
       supplierId: c.req.query("supplierId"),
       invoiceNumber: c.req.query("invoiceNumber"),
       status: c.req.query("status") as ListPurchaseInvoicesQuery["status"],
-      limit: c.req.query("limit") ? parseInt(c.req.query("limit")!, 10) : undefined,
+      limit: c.req.query("limit")
+        ? parseInt(c.req.query("limit")!, 10)
+        : undefined,
     }
 
     const result = await PurchaseInvoiceService.search(query)
@@ -124,7 +129,11 @@ purchaseInvoices.get("/:id", requireAuth, async (c) => {
     const id = c.req.param("id")
 
     if (!id) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Purchase invoice ID is required")
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
     }
 
     const purchaseInvoice = await PurchaseInvoiceService.getById(id)
@@ -166,12 +175,20 @@ purchaseInvoices.patch("/:id", requireAuth, async (c) => {
     const body = (await c.req.json()) as UpdatePurchaseInvoiceRequest
 
     if (!id) {
-      throw new AppError(400, ErrorCode.INVALID_INPUT, "Purchase invoice ID is required")
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
     }
 
     const currentUser = c.get("user") as ContextUser
 
-    const updatedInvoice = await PurchaseInvoiceService.update(id, body, currentUser)
+    const updatedInvoice = await PurchaseInvoiceService.update(
+      id,
+      body,
+      currentUser
+    )
 
     logger.info("Purchase invoice updated via API", {
       purchaseInvoiceId: id,

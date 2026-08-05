@@ -46,7 +46,8 @@ vi.mock("../../services/audit.service", () => ({
 }))
 
 const { default: app } = await import("../../app")
-const { PurchaseInvoiceService } = await import("../../services/purchase-invoice.service")
+const { PurchaseInvoiceService } =
+  await import("../../services/purchase-invoice.service")
 
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
@@ -95,7 +96,9 @@ describe("Purchase Invoices Routes", () => {
 
   describe("POST /purchase-invoices", () => {
     it("creates a draft purchase invoice", async () => {
-      vi.mocked(PurchaseInvoiceService.create).mockResolvedValue(mockPurchaseInvoice as any)
+      vi.mocked(PurchaseInvoiceService.create).mockResolvedValue(
+        mockPurchaseInvoice as any
+      )
 
       const res = await app.request("/purchase-invoices", {
         method: "POST",
@@ -167,7 +170,9 @@ describe("Purchase Invoices Routes", () => {
 
   describe("GET /purchase-invoices/:id", () => {
     it("returns purchase invoice by ID", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(mockPurchaseInvoice as any)
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        mockPurchaseInvoice as any
+      )
 
       const res = await app.request("/purchase-invoices/pi-123", {
         method: "GET",
@@ -218,7 +223,11 @@ describe("Purchase Invoices Routes", () => {
     it("returns 400 IMMUTABLE_RECORD error when attempting to update posted purchase invoice", async () => {
       const { AppError, ErrorCode } = await import("../../types")
       vi.mocked(PurchaseInvoiceService.update).mockRejectedValue(
-        new AppError(400, ErrorCode.IMMUTABLE_RECORD, "Posted purchase invoices cannot be modified")
+        new AppError(
+          400,
+          ErrorCode.IMMUTABLE_RECORD,
+          "Posted purchase invoices cannot be modified"
+        )
       )
 
       const res = await app.request("/purchase-invoices/pi-posted", {

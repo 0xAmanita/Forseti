@@ -392,4 +392,3 @@ export interface AuditLogEntry {
   metadata?: Record<string, unknown>
   ttl?: number
 }
-

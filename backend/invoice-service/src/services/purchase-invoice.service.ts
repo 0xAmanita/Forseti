@@ -15,7 +15,6 @@ import { round2 } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 
-
 import {
   getCurrentTimestamp,
   assertValidSupplierTin,
@@ -76,7 +75,9 @@ interface SupplierRecord {
   isActive: boolean
 }
 
-async function fetchSupplier(supplierId: string): Promise<SupplierRecord | null> {
+async function fetchSupplier(
+  supplierId: string
+): Promise<SupplierRecord | null> {
   try {
     const result = await docClient.send(
       new GetCommand({
@@ -94,7 +95,9 @@ async function fetchSupplier(supplierId: string): Promise<SupplierRecord | null>
 
     return result.Item as SupplierRecord
   } catch (error) {
-    logger.warn(`Failed to fetch supplier details for ID: ${supplierId}`, { error: String(error) })
+    logger.warn(`Failed to fetch supplier details for ID: ${supplierId}`, {
+      error: String(error),
+    })
     return null
   }
 }
@@ -134,8 +137,10 @@ function computePurchaseLineItems(
       vatExemptSales = round2(vatExemptSales + lineAmount)
     }
 
-    const effectiveEwtRate = item.ewtRate !== undefined ? item.ewtRate : defaultEwtRate || 0
-    const lineEwt = effectiveEwtRate > 0 ? round2(lineAmount * effectiveEwtRate) : 0
+    const effectiveEwtRate =
+      item.ewtRate !== undefined ? item.ewtRate : defaultEwtRate || 0
+    const lineEwt =
+      effectiveEwtRate > 0 ? round2(lineAmount * effectiveEwtRate) : 0
     totalWithholdingTax = round2(totalWithholdingTax + lineEwt)
 
     return {
@@ -216,7 +221,11 @@ export class PurchaseInvoiceService {
       purchaseInvoiceId,
       supplierId: payload.supplierId,
       supplierInvoiceNumber: payload.supplierInvoiceNumber.trim(),
-      supplierName: payload.supplierName || supplier?.registeredName || supplier?.name || "",
+      supplierName:
+        payload.supplierName ||
+        supplier?.registeredName ||
+        supplier?.name ||
+        "",
       supplierTin: payload.supplierTin,
       supplierAddress: payload.supplierAddress,
       status: "DRAFT",
@@ -244,7 +253,16 @@ export class PurchaseInvoiceService {
       })
     )
 
-    const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...purchaseInvoice } = invoiceRecord
+    const {
+      PK,
+      SK,
+      GSI1PK,
+      GSI1SK,
+      GSI2PK,
+      GSI2SK,
+      entityType,
+      ...purchaseInvoice
+    } = invoiceRecord
 
     AuditService.log({
       entityId: purchaseInvoiceId,
@@ -255,7 +273,10 @@ export class PurchaseInvoiceService {
       action: "CREATE_PURCHASE_INVOICE",
       resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
       afterState: purchaseInvoice as unknown as Record<string, unknown>,
-      metadata: { supplierId: payload.supplierId, supplierInvoiceNumber: payload.supplierInvoiceNumber },
+      metadata: {
+        supplierId: payload.supplierId,
+        supplierInvoiceNumber: payload.supplierInvoiceNumber,
+      },
     })
 
     return purchaseInvoice
@@ -264,7 +285,9 @@ export class PurchaseInvoiceService {
   /**
    * Retrieve purchase invoice by ID
    */
-  static async getById(purchaseInvoiceId: string): Promise<PurchaseInvoice | null> {
+  static async getById(
+    purchaseInvoiceId: string
+  ): Promise<PurchaseInvoice | null> {
     const result = await docClient.send(
       new GetCommand({
         TableName: APP_TABLE,
@@ -279,8 +302,16 @@ export class PurchaseInvoiceService {
       return null
     }
 
-    const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...purchaseInvoice } =
-      result.Item as PurchaseInvoiceItem
+    const {
+      PK,
+      SK,
+      GSI1PK,
+      GSI1SK,
+      GSI2PK,
+      GSI2SK,
+      entityType,
+      ...purchaseInvoice
+    } = result.Item as PurchaseInvoiceItem
     return purchaseInvoice
   }
 
@@ -337,8 +368,11 @@ export class PurchaseInvoiceService {
     )
 
     const now = getCurrentTimestamp()
-    const newStatus: PurchaseInvoiceStatus = payload.status || existingRecord.status
-    const supplierInvoiceNumber = (payload.supplierInvoiceNumber || existingRecord.supplierInvoiceNumber).trim()
+    const newStatus: PurchaseInvoiceStatus =
+      payload.status || existingRecord.status
+    const supplierInvoiceNumber = (
+      payload.supplierInvoiceNumber || existingRecord.supplierInvoiceNumber
+    ).trim()
 
     const updateExpressions: string[] = [
       "#supplierId = :supplierId",
@@ -393,7 +427,10 @@ export class PurchaseInvoiceService {
       ":supplierInvoiceNumber": supplierInvoiceNumber,
       ":supplierName": payload.supplierName || existingRecord.supplierName,
       ":supplierTin": payload.supplierTin || existingRecord.supplierTin,
-      ":supplierAddress": payload.supplierAddress !== undefined ? payload.supplierAddress : existingRecord.supplierAddress,
+      ":supplierAddress":
+        payload.supplierAddress !== undefined
+          ? payload.supplierAddress
+          : existingRecord.supplierAddress,
       ":status": newStatus,
       ":invoiceDate": invoiceDate,
       ":dueDate": dueDate,
@@ -405,7 +442,8 @@ export class PurchaseInvoiceService {
       ":totalVatAmount": totalVatAmount,
       ":totalWithholdingTax": totalWithholdingTax,
       ":totalAmountDue": totalAmountDue,
-      ":notes": payload.notes !== undefined ? payload.notes : existingRecord.notes,
+      ":notes":
+        payload.notes !== undefined ? payload.notes : existingRecord.notes,
       ":updatedBy": currentUser.userId,
       ":updatedAt": now,
       ":inc": 1,
@@ -438,9 +476,21 @@ export class PurchaseInvoiceService {
       )
 
       const updatedItem = result.Attributes as PurchaseInvoiceItem
-      const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...updatedInvoice } = updatedItem
+      const {
+        PK,
+        SK,
+        GSI1PK,
+        GSI1SK,
+        GSI2PK,
+        GSI2SK,
+        entityType,
+        ...updatedInvoice
+      } = updatedItem
 
-      const auditEventType = newStatus === "POSTED" ? "PURCHASE_INVOICE_POSTED" : "PURCHASE_INVOICE_UPDATED"
+      const auditEventType =
+        newStatus === "POSTED"
+          ? "PURCHASE_INVOICE_POSTED"
+          : "PURCHASE_INVOICE_UPDATED"
 
       AuditService.log({
         entityId: purchaseInvoiceId,
@@ -448,12 +498,14 @@ export class PurchaseInvoiceService {
         actorId: currentUser.userId,
         actorEmail: currentUser.email,
         actorRole: currentUser.role,
-        action: newStatus === "POSTED" ? "POST_PURCHASE_INVOICE" : "UPDATE_PURCHASE_INVOICE",
+        action:
+          newStatus === "POSTED"
+            ? "POST_PURCHASE_INVOICE"
+            : "UPDATE_PURCHASE_INVOICE",
         resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
         beforeState: existingRecord as unknown as Record<string, unknown>,
         afterState: updatedInvoice as unknown as Record<string, unknown>,
       })
-
 
       return updatedInvoice
     } catch (error) {
@@ -479,7 +531,8 @@ export class PurchaseInvoiceService {
         new QueryCommand({
           TableName: APP_TABLE,
           IndexName: "GSI1",
-          KeyConditionExpression: "GSI1PK = :gsi1pk AND begins_with(GSI1SK, :gsi1sk)",
+          KeyConditionExpression:
+            "GSI1PK = :gsi1pk AND begins_with(GSI1SK, :gsi1sk)",
           ExpressionAttributeValues: {
             ":gsi1pk": "PURCHASE_INVOICES",
             ":gsi1sk": `SUPPLIER#${query.supplierId}`,
@@ -493,7 +546,10 @@ export class PurchaseInvoiceService {
         items = items.filter((item) => item.status === query.status)
       }
 
-      const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+      const mapped = items.map(
+        ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) =>
+          rest
+      )
       return { items: mapped, count: mapped.length }
     }
 
@@ -502,7 +558,8 @@ export class PurchaseInvoiceService {
         new QueryCommand({
           TableName: APP_TABLE,
           IndexName: "GSI2",
-          KeyConditionExpression: "GSI2PK = :gsi2pk AND begins_with(GSI2SK, :gsi2sk)",
+          KeyConditionExpression:
+            "GSI2PK = :gsi2pk AND begins_with(GSI2SK, :gsi2sk)",
           ExpressionAttributeValues: {
             ":gsi2pk": "PURCHASE_INVOICES",
             ":gsi2sk": `INVOICE_NUM#${query.invoiceNumber.trim().toUpperCase()}`,
@@ -516,7 +573,10 @@ export class PurchaseInvoiceService {
         items = items.filter((item) => item.status === query.status)
       }
 
-      const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+      const mapped = items.map(
+        ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) =>
+          rest
+      )
       return { items: mapped, count: mapped.length }
     }
 
@@ -536,7 +596,9 @@ export class PurchaseInvoiceService {
       items = items.filter((item) => item.status === query.status)
     }
 
-    const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+    const mapped = items.map(
+      ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest
+    )
     return { items: mapped, count: mapped.length }
   }
 }

@@ -45,8 +45,18 @@ describe("assertValidPurchaseLineItems", () => {
   it("accepts valid purchase line items with vatType", () => {
     expect(() =>
       assertValidPurchaseLineItems([
-        { description: "Raw Material A", quantity: 10, unitPrice: 150, vatType: "VATABLE" },
-        { description: "Exempt Goods B", quantity: 5, unitPrice: 200, vatType: "EXEMPT" },
+        {
+          description: "Raw Material A",
+          quantity: 10,
+          unitPrice: 150,
+          vatType: "VATABLE",
+        },
+        {
+          description: "Exempt Goods B",
+          quantity: 5,
+          unitPrice: 200,
+          vatType: "EXEMPT",
+        },
       ])
     ).not.toThrow()
   })
@@ -54,12 +64,16 @@ describe("assertValidPurchaseLineItems", () => {
   it("rejects invalid vatType", () => {
     expect(() =>
       assertValidPurchaseLineItems([
-        { description: "Raw Material", quantity: 1, unitPrice: 100, vatType: "INVALID_TYPE" },
+        {
+          description: "Raw Material",
+          quantity: 1,
+          unitPrice: 100,
+          vatType: "INVALID_TYPE",
+        },
       ])
     ).toThrow("Invalid line item vatType")
   })
 })
-
 
 describe("assertValidVatRate", () => {
   it("accepts 0.12", () => {

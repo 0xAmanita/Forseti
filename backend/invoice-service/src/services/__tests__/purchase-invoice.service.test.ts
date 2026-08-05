@@ -55,11 +55,7 @@ const {
   const send = vi.fn(
     async (
       command:
-        | PutCommand
-        | GetCommand
-        | UpdateCommand
-        | QueryCommand
-        | ScanCommand
+        PutCommand | GetCommand | UpdateCommand | QueryCommand | ScanCommand
     ) => {
       if (command instanceof PutCommand) {
         const item = command.input.Item as FakeItem
@@ -103,10 +99,24 @@ const {
       if (command instanceof QueryCommand) {
         const items = Array.from(store.values()).filter((item) => {
           if (item.entityType !== "PURCHASE_INVOICE") return false
-          const gsi1sk = command.input.ExpressionAttributeValues?.[":gsi1sk"] as string | undefined
-          const gsi2sk = command.input.ExpressionAttributeValues?.[":gsi2sk"] as string | undefined
-          if (gsi1sk && typeof item.GSI1SK === "string" && item.GSI1SK.startsWith(gsi1sk)) return true
-          if (gsi2sk && typeof item.GSI2SK === "string" && item.GSI2SK.startsWith(gsi2sk)) return true
+          const gsi1sk = command.input.ExpressionAttributeValues?.[
+            ":gsi1sk"
+          ] as string | undefined
+          const gsi2sk = command.input.ExpressionAttributeValues?.[
+            ":gsi2sk"
+          ] as string | undefined
+          if (
+            gsi1sk &&
+            typeof item.GSI1SK === "string" &&
+            item.GSI1SK.startsWith(gsi1sk)
+          )
+            return true
+          if (
+            gsi2sk &&
+            typeof item.GSI2SK === "string" &&
+            item.GSI2SK.startsWith(gsi2sk)
+          )
+            return true
           return false
         })
         return { Items: items }
@@ -205,8 +215,18 @@ describe("PurchaseInvoiceService", () => {
           invoiceDate: "2026-08-01",
           dueDate: "2026-08-31",
           lineItems: [
-            { description: "Office Supplies", quantity: 10, unitPrice: 100, vatType: "VATABLE" },
-            { description: "Exempt Books", quantity: 2, unitPrice: 500, vatType: "EXEMPT" },
+            {
+              description: "Office Supplies",
+              quantity: 10,
+              unitPrice: 100,
+              vatType: "VATABLE",
+            },
+            {
+              description: "Exempt Books",
+              quantity: 2,
+              unitPrice: 500,
+              vatType: "EXEMPT",
+            },
           ],
         },
         mockUser
@@ -273,7 +293,9 @@ describe("PurchaseInvoiceService", () => {
         mockUser
       )
 
-      const fetched = await PurchaseInvoiceService.getById(created.purchaseInvoiceId)
+      const fetched = await PurchaseInvoiceService.getById(
+        created.purchaseInvoiceId
+      )
       expect(fetched).not.toBeNull()
       expect(fetched?.purchaseInvoiceId).toBe(created.purchaseInvoiceId)
     })
@@ -303,7 +325,9 @@ describe("PurchaseInvoiceService", () => {
         created.purchaseInvoiceId,
         {
           notes: "Updated purchase notes",
-          lineItems: [{ description: "Item 1 Updated", quantity: 2, unitPrice: 500 }],
+          lineItems: [
+            { description: "Item 1 Updated", quantity: 2, unitPrice: 500 },
+          ],
         },
         mockUser
       )
@@ -359,7 +383,9 @@ describe("PurchaseInvoiceService", () => {
         mockUser
       )
 
-      const result = await PurchaseInvoiceService.search({ supplierId: "supp-001" })
+      const result = await PurchaseInvoiceService.search({
+        supplierId: "supp-001",
+      })
       expect(result.count).toBe(1)
       expect(result.items[0].supplierId).toBe("supp-001")
     })
@@ -378,7 +404,9 @@ describe("PurchaseInvoiceService", () => {
         mockUser
       )
 
-      const result = await PurchaseInvoiceService.search({ invoiceNumber: "INV-UNIQUE-888" })
+      const result = await PurchaseInvoiceService.search({
+        invoiceNumber: "INV-UNIQUE-888",
+      })
       expect(result.count).toBe(1)
       expect(result.items[0].supplierInvoiceNumber).toBe("INV-UNIQUE-888")
     })
