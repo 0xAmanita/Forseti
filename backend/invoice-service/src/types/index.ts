@@ -249,6 +249,7 @@ export enum ErrorCode {
   UNPROCESSABLE_ENTITY = "UNPROCESSABLE_ENTITY",
   INTERNAL_ERROR = "INTERNAL_ERROR",
   TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
+  IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
 }
 
 export class AppError extends Error {
@@ -275,6 +276,104 @@ export type AuditEventType =
   | "INVOICE_ISSUED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "PURCHASE_INVOICE_CREATED"
+  | "PURCHASE_INVOICE_UPDATED"
+  | "PURCHASE_INVOICE_POSTED"
+
+export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
+
+export interface PurchaseInvoiceLineItem {
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  vatType: VatType
+  vatAmount: number
+  atcCode?: string
+  ewtRate?: number
+  ewtAmount?: number
+}
+
+export type PurchaseInvoiceLineItemInput = {
+  description: string
+  quantity: number
+  unitPrice: number
+  vatType?: VatType
+  atcCode?: string
+  ewtRate?: number
+}
+
+export interface PurchaseInvoice {
+  purchaseInvoiceId: string
+  supplierId: string
+  supplierInvoiceNumber: string
+  supplierName: string
+  supplierTin: string
+  supplierAddress?: string
+  status: PurchaseInvoiceStatus
+  invoiceDate: string
+  dueDate: string
+  lineItems: PurchaseInvoiceLineItem[]
+  subtotal: number
+  totalVatAmount: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  totalWithholdingTax: number
+  totalAmountDue: number
+  notes?: string
+  version: number
+  createdBy: string
+  createdAt: string
+  updatedBy?: string
+  updatedAt?: string
+  postedAt?: string
+  postedBy?: string
+}
+
+export interface PurchaseInvoiceItem extends PurchaseInvoice {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  GSI2PK: string
+  GSI2SK: string
+  entityType: "PURCHASE_INVOICE"
+}
+
+export interface CreatePurchaseInvoiceRequest {
+  supplierId: string
+  supplierInvoiceNumber: string
+  supplierName: string
+  supplierTin: string
+  supplierAddress?: string
+  lineItems: PurchaseInvoiceLineItemInput[]
+  invoiceDate: string
+  dueDate: string
+  notes?: string
+}
+
+export interface UpdatePurchaseInvoiceRequest {
+  supplierId?: string
+  supplierInvoiceNumber?: string
+  supplierName?: string
+  supplierTin?: string
+  supplierAddress?: string
+  lineItems?: PurchaseInvoiceLineItemInput[]
+  invoiceDate?: string
+  dueDate?: string
+  notes?: string
+  status?: PurchaseInvoiceStatus
+}
+
+export interface ListPurchaseInvoicesQuery {
+  status?: PurchaseInvoiceStatus
+  supplierId?: string
+  invoiceNumber?: string
+  dateFrom?: string
+  dateTo?: string
+  limit?: number
+}
 
 export interface AuditLogEntry {
   entityId: string
@@ -293,3 +392,4 @@ export interface AuditLogEntry {
   metadata?: Record<string, unknown>
   ttl?: number
 }
+

@@ -112,3 +112,54 @@ export function generateInvoiceNumber(): string {
   const rand = Math.random().toString(36).substring(2, 6).toUpperCase()
   return `INV-${yymmdd}-${rand}`
 }
+
+export function assertValidSupplierTin(tin: string): void {
+  const result = validateTIN(tin)
+  if (!result.valid) {
+    throw new AppError(400, ErrorCode.INVALID_INPUT, result.message, {
+      field: "supplierTin",
+    })
+  }
+}
+
+export function assertValidPurchaseLineItems(
+  items: { quantity: number; unitPrice: number; vatType?: string }[]
+): void {
+  if (!items || items.length === 0) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "At least one line item is required"
+    )
+  }
+
+  const validVatTypes = ["VATABLE", "ZERO_RATED", "EXEMPT"]
+
+  items.forEach((item, index) => {
+    if (item.quantity <= 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Line item quantity must be greater than 0",
+        { index, field: "quantity" }
+      )
+    }
+    if (item.unitPrice < 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Line item unit price cannot be negative",
+        { index, field: "unitPrice" }
+      )
+    }
+    if (item.vatType && !validVatTypes.includes(item.vatType)) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        `Invalid line item vatType '${item.vatType}'. Must be one of: VATABLE, ZERO_RATED, EXEMPT`,
+        { index, field: "vatType" }
+      )
+    }
+  })
+}
+
