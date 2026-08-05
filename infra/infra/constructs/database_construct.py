@@ -214,29 +214,29 @@ class DatabaseConstruct(Construct):
             projection_type=dynamodb.ProjectionType.ALL,
         )
 
-        # App Table - single-table design (CP-03, extended by MD-01). Generic
-        # PK/SK so more entity types can share this table without a schema
-        # change. Current occupants:
-        #   TaxRate:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT", "TAXRATE#EWT#WC160"
+        # App Table - single-table design (CP-03, extended by MD-01 and the
+        # invoice/invoice-series work). Generic PK/SK so more entity types
+        # can share this table without a schema change. Current occupants:
+        #   TaxRate:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
         #             SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
         #   Customer: PK = "CUSTOMER#<customerId>"
         #             SK = "CUSTOMER#METADATA"
+        #   Invoice:  PK = "INVOICE#<invoiceId>" / "INVOICE#STATUS#<status>"
+        #             (status queries via GSI1)
+        #   AuditLog: PK = "AUDITLOG#<entityId>"   (invoice-service only so
+        #             far, see SPECIFICATIONS.md Section 4)
+        #             SK = "LOG#<timestamp>"
         # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ... /
         # customerName, tin, ...) are stored redundantly alongside PK/SK
         # rather than parsed back out of them - see SPECIFICATIONS.md for
         # the full single-table contract.
-        # App Table - single-table design (CP-03). Generic PK/SK so more
-        # entity types can share this table later without a schema change.
-        # Occupants:
-        #   TaxRates:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
-        #              SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
-        #   AuditLog (invoice-service only so far, see SPECIFICATIONS.md
-        #   Section 4 - other services still use audit_log_table below):
-        #              PK = "AUDITLOG#<entityId>"
-        #              SK = "LOG#<timestamp>"
-        # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ...) are
-        # stored redundantly alongside PK/SK rather than parsed back out of
-        # them - see SPECIFICATIONS.md for the full single-table contract.
+        #
+        # TTL is enabled on the `ttl` attribute, but only AuditLog items set
+        # it (10-year retention). DynamoDB TTL only expires items that
+        # actually carry the attribute, so TaxRate/Customer/Invoice items -
+        # which never set `ttl` - are never expired: old TaxRate versions
+        # stay closed (effectiveTo set) and Customer/Invoice records are
+        # retained indefinitely.
         self.app_table = dynamodb.Table(
             self,
             "AppTable",
@@ -251,10 +251,7 @@ class DatabaseConstruct(Construct):
             ),
             removal_policy=RemovalPolicy.RETAIN,  # Drives tax calcs & customer master data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-            # No time_to_live_attribute: old TaxRate versions are closed
-            # (effectiveTo set) rather than expired, and Customer records
-            # have no expiry concept either - nothing in this table should
-            # ever be TTL-deleted.
+            time_to_live_attribute="ttl",
         )
 
         # EntityNameIndex (MD-01) - name-prefix search and name-sorted
@@ -292,14 +289,6 @@ class DatabaseConstruct(Construct):
                 name="nameLower", type=dynamodb.AttributeType.STRING
             ),
             projection_type=dynamodb.ProjectionType.ALL,
-            removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
-            stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-            # Only AuditLog items set the `ttl` attribute (10-year retention).
-            # TaxRate/Invoice items never set it, so DynamoDB TTL - which only
-            # expires items that actually carry the attribute - leaves them
-            # alone: old TaxRate versions stay closed (effectiveTo set), never
-            # expired/deleted, so history stays resolvable.
-            time_to_live_attribute="ttl",
         )
 
         # GSI1: Overloaded index for single-table secondary access patterns.

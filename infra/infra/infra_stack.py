@@ -136,6 +136,13 @@ class InfraStack(Stack):
         customer_api = CustomerApiConstruct(
             self,
             "CustomerApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
         # INVOICE INFRASTRUCTURE
         # ====================================================================
 
@@ -304,7 +311,6 @@ class InfraStack(Stack):
             "CustomerApiUrl",
             value=customer_api.api.url,
             description="Customer API Gateway URL",
-            description="Shared single-table DynamoDB table name (houses TaxRates, Invoices, and Suppliers)",
         )
 
         # Supplier outputs

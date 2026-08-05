@@ -239,7 +239,7 @@ def test_app_table_has_four_gsis_for_invoice_series_status_and_audit_log_queries
         for gsi in table["Properties"]["GlobalSecondaryIndexes"]
     }
 
-    assert set(gsis.keys()) == {"GSI1", "GSI2", "GSI3", "GSI4"}
+    assert {"GSI1", "GSI2", "GSI3", "GSI4"}.issubset(gsis.keys())
     for index_name in ("GSI1", "GSI2", "GSI3", "GSI4"):
         assert gsis[index_name] == {
             f"{index_name}PK": "HASH",
@@ -355,7 +355,7 @@ def test_app_table_has_customer_gsis():
         gsi["IndexName"]: gsi
         for gsi in table["Properties"].get("GlobalSecondaryIndexes", [])
     }
-    assert set(gsis.keys()) == {"EntityNameIndex", "MissingTinIndex"}
+    assert {"EntityNameIndex", "MissingTinIndex"}.issubset(gsis.keys())
 
     # EntityNameIndex: PK=entityType, SK=nameLower - name-prefix search and
     # name-sorted listing, reusable by any future entity type that also
@@ -388,6 +388,23 @@ def test_customer_lambda_role_is_never_granted_delete_permissions():
     assert statements, "expected at least one IAM policy statement for the role"
 
     forbidden_actions = {"dynamodb:DeleteItem"}
+
+    granted_actions: set = set()
+    for statement in statements:
+        actions = statement.get("Action")
+        if actions is None:
+            continue
+        if isinstance(actions, str):
+            actions = [actions]
+        granted_actions.update(actions)
+
+    overlap = granted_actions & forbidden_actions
+    assert not overlap, (
+        "customer lambda role must never be granted delete permissions, "
+        f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
+    )
+
+
 def test_invoice_series_table_and_issuance_table_are_retained():
     template = _synth_template()
 
@@ -436,7 +453,7 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
 
     overlap = granted_actions & forbidden_actions
     assert not overlap, (
-        "customer lambda role must never be granted delete permissions, "
+        "invoice series lambda role must never be granted DeleteItem, "
         f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
     )
 
@@ -481,5 +498,3 @@ def test_customers_methods_require_cognito_authorization():
     assert len(options_methods) == 2
     for options_method in options_methods:
         assert options_method["Properties"]["AuthorizationType"] == "NONE"
-        f"invoice series lambda role must never be granted DeleteItem, found: {overlap}"
-    )
