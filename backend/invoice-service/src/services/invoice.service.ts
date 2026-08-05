@@ -167,6 +167,9 @@ function toInvoice(item: InvoiceItem): Invoice {
     updatedAt: item.updatedAt,
     issuedAt: item.issuedAt,
     issuedBy: item.issuedBy,
+    voidReason: item.voidReason,
+    voidedAt: item.voidedAt,
+    voidedBy: item.voidedBy,
   }
 }
 
@@ -473,6 +476,86 @@ export class InvoiceService {
 
       return updated.Attributes
         ? toInvoice(updated.Attributes as InvoiceItem)
+        : null
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        logger.warn("Optimistic lock conflict", {
+          invoiceId,
+          expectedVersion: version,
+        })
+        return null
+      }
+      throw error
+    }
+  }
+
+  static async issue(
+    invoiceId: string,
+    version: number,
+    currentUser: ContextUser
+  ): Promise<Invoice | null> {
+    const invoice = await this.getById(invoiceId)
+    if (!invoice) {
+      return null
+    }
+
+    if (invoice.status !== "DRAFT") {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        `Cannot issue invoice in ${invoice.status} status; only DRAFT invoices can be issued`
+      )
+    }
+
+    const errors = await this.validate(invoiceId)
+    if (errors.length > 0) {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot issue invoice: validation failed",
+        { errors }
+      )
+    }
+
+    const now = getCurrentTimestamp()
+
+    try {
+      const result = await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
+          UpdateExpression:
+            "SET #status = :newStatus, #issuedAt = :issuedAt, #issuedBy = :issuedBy, " +
+            "#gsi1pk = :gsi1pk, #version = :newVersion",
+          ConditionExpression:
+            "#version = :expectedVersion AND #status = :expectedStatus",
+          ExpressionAttributeNames: {
+            "#status": "status",
+            "#issuedAt": "issuedAt",
+            "#issuedBy": "issuedBy",
+            "#gsi1pk": "GSI1PK",
+            "#version": "version",
+          },
+          ExpressionAttributeValues: {
+            ":newStatus": "ISSUED",
+            ":issuedAt": now,
+            ":issuedBy": currentUser.userId,
+            ":gsi1pk": buildGSI1PK("ISSUED"),
+            ":newVersion": version + 1,
+            ":expectedVersion": version,
+            ":expectedStatus": "DRAFT",
+          },
+          ReturnValues: "ALL_NEW",
+        })
+      )
+
+      logger.info("Invoice issued", {
+        invoiceId,
+        issuedBy: currentUser.userId,
+      })
+
+      return result.Attributes
+        ? toInvoice(result.Attributes as InvoiceItem)
         : null
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
