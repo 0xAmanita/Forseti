@@ -240,4 +240,3 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
-
