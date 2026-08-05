@@ -10,10 +10,7 @@ export type InvoiceStatus = "DRAFT" | "ISSUED"
 export type PaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID"
 
 export type PaymentMethod =
-  | "CASH"
-  | "BANK_TRANSFER"
-  | "CHECK"
-  | "ONLINE_TRANSFER"
+  "CASH" | "BANK_TRANSFER" | "CHECK" | "ONLINE_TRANSFER"
 
 // Tracks whether the BIR Form 2307 (certificate of final/information return)
 // for withheld EWT has been received from the customer or is still expected.

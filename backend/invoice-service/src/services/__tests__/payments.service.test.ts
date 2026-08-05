@@ -64,9 +64,8 @@ const {
   }
 
   async function throwConditionalFailed(): Promise<never> {
-    const { ConditionalCheckFailedException } = await import(
-      "@aws-sdk/client-dynamodb"
-    )
+    const { ConditionalCheckFailedException } =
+      await import("@aws-sdk/client-dynamodb")
     throw new ConditionalCheckFailedException({
       message: "Conditional check failed",
       $metadata: {},
@@ -74,9 +73,8 @@ const {
   }
 
   async function throwTransactionCanceled(): Promise<never> {
-    const { TransactionCanceledException } = await import(
-      "@aws-sdk/client-dynamodb"
-    )
+    const { TransactionCanceledException } =
+      await import("@aws-sdk/client-dynamodb")
     throw new TransactionCanceledException({
       message: "Transaction canceled",
       $metadata: {},
@@ -125,10 +123,12 @@ const {
             }
             staged.set(key, { ...item })
           } else if (op.Update) {
-            const key = compositeKey(op.Update.Key as FakeItem & {
-              PK: string
-              SK: string
-            })
+            const key = compositeKey(
+              op.Update.Key as FakeItem & {
+                PK: string
+                SK: string
+              }
+            )
             const existing = store.get(key) ?? staged.get(key)
             const values = op.Update.ExpressionAttributeValues as Record<
               string,
@@ -179,18 +179,22 @@ const {
       }
 
       if (command instanceof GetCommand) {
-        const key = compositeKey(command.input.Key as FakeItem & {
-          PK: string
-          SK: string
-        })
+        const key = compositeKey(
+          command.input.Key as FakeItem & {
+            PK: string
+            SK: string
+          }
+        )
         return { Item: store.get(key) || null }
       }
 
       if (command instanceof UpdateCommand) {
-        const key = compositeKey(command.input.Key as FakeItem & {
-          PK: string
-          SK: string
-        })
+        const key = compositeKey(
+          command.input.Key as FakeItem & {
+            PK: string
+            SK: string
+          }
+        )
         const item = store.get(key)
         const values = command.input.ExpressionAttributeValues as Record<
           string,
@@ -231,18 +235,14 @@ const {
                   typeof i.SK === "string" &&
                   (i.SK as string).startsWith(prefix)
               )
-              .sort((a, b) =>
-                (a.SK as string) < (b.SK as string) ? 1 : -1
-              )
+              .sort((a, b) => ((a.SK as string) < (b.SK as string) ? 1 : -1))
             return { Items: matched }
           }
           const sk = values?.[":sk"]
           if (sk !== undefined) {
             const matched = items
               .filter((i) => i.PK === pk && (i.SK as string) <= sk)
-              .sort((a, b) =>
-                (a.SK as string) < (b.SK as string) ? 1 : -1
-              )
+              .sort((a, b) => ((a.SK as string) < (b.SK as string) ? 1 : -1))
             return { Items: matched.slice(0, 1) }
           }
           return { Items: items.filter((i) => i.PK === pk) }
@@ -252,8 +252,7 @@ const {
 
       if (command instanceof ScanCommand) {
         const values = command.input.ExpressionAttributeValues as
-          | Record<string, string>
-          | undefined
+          Record<string, string> | undefined
         const entityType = values?.[":entityType"] ?? "INVOICE"
         return {
           Items: Array.from(store.values()).filter(
@@ -421,7 +420,10 @@ describe("InvoiceService payments", () => {
 
       const p3 = await InvoiceService.recordPayment(
         invoiceId,
-        paymentPayload({ amount: grandTotal - 70000, referenceNumber: "PAY-3" }),
+        paymentPayload({
+          amount: grandTotal - 70000,
+          referenceNumber: "PAY-3",
+        }),
         testUser
       )
       expect(p3?.invoice.outstandingAmount).toBe(0)
@@ -481,7 +483,10 @@ describe("InvoiceService payments", () => {
       // writer has already bumped the stored version to 2 by commit time.
       const current = await InvoiceService.getById(invoiceId)
       expect(current).not.toBeNull()
-      const staleRead = { ...(current as NonNullable<typeof current>), version: 1 }
+      const staleRead = {
+        ...(current as NonNullable<typeof current>),
+        version: 1,
+      }
       const spy = vi
         .spyOn(InvoiceService, "getById")
         .mockResolvedValueOnce(staleRead)

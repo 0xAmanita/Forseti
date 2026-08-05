@@ -516,11 +516,7 @@ invoices.post("/:invoiceId/payments", requireAuth, async (c) => {
 
     const body = (await c.req.json()) as RecordPaymentRequest
 
-    validateRequiredFields(body, [
-      "paymentDate",
-      "amount",
-      "paymentMethod",
-    ])
+    validateRequiredFields(body, ["paymentDate", "amount", "paymentMethod"])
     assertValidPaymentDate(body.paymentDate)
     assertValidPaymentAmount(body.amount)
     assertValidPaymentMethod(body.paymentMethod)

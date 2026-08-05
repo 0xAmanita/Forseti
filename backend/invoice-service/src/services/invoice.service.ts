@@ -393,10 +393,7 @@ export class InvoiceService {
 
     const newApplied = round2(currentApplied + appliedAmount)
     const newOutstanding = round2(Math.max(0, invoice.grandTotal - newApplied))
-    const newPaymentStatus = derivePaymentStatus(
-      invoice.grandTotal,
-      newApplied
-    )
+    const newPaymentStatus = derivePaymentStatus(invoice.grandTotal, newApplied)
 
     try {
       await docClient.send(

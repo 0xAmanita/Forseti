@@ -160,7 +160,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/invoice-1/payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 50, paymentMethod: "CASH" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 50,
+        paymentMethod: "CASH",
+      }),
     })
 
     expect(res.status).toBe(401)
@@ -188,7 +192,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/invoice-1/payments", {
       method: "POST",
       headers: { Authorization: "Bearer token" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 0, paymentMethod: "CASH" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 0,
+        paymentMethod: "CASH",
+      }),
     })
 
     expect(res.status).toBe(400)
@@ -203,7 +211,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/invoice-1/payments", {
       method: "POST",
       headers: { Authorization: "Bearer token" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 50, paymentMethod: "PAYPAL" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 50,
+        paymentMethod: "PAYPAL",
+      }),
     })
 
     expect(res.status).toBe(400)
@@ -221,7 +233,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/unknown/payments", {
       method: "POST",
       headers: { Authorization: "Bearer token" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 50, paymentMethod: "CASH" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 50,
+        paymentMethod: "CASH",
+      }),
     })
 
     expect(res.status).toBe(404)
@@ -243,7 +259,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/invoice-1/payments", {
       method: "POST",
       headers: { Authorization: "Bearer token" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 500, paymentMethod: "CASH" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 500,
+        paymentMethod: "CASH",
+      }),
     })
 
     expect(res.status).toBe(422)
@@ -259,7 +279,11 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const res = await app.request("/sales-invoices/invoice-1/payments", {
       method: "POST",
       headers: { Authorization: "Bearer token" },
-      body: JSON.stringify({ paymentDate: "2024-07-10", amount: 50, paymentMethod: "CASH" }),
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 50,
+        paymentMethod: "CASH",
+      }),
     })
 
     expect(res.status).toBe(409)
