@@ -115,7 +115,7 @@ export class MemoService {
         422,
         ErrorCode.INVOICE_OVER_CREDIT_EXCEEDED,
         `Credit Memo amount (${financials.totalAdjustmentAmount}) exceeds remaining invoice balance. ` +
-        `Cumulative credits (${newCumulativeCredit}) cannot exceed invoice total (${invoiceTotal}).`,
+          `Cumulative credits (${newCumulativeCredit}) cannot exceed invoice total (${invoiceTotal}).`,
         {
           existingCreditTotal,
           newAdjustmentAmount: financials.totalAdjustmentAmount,
