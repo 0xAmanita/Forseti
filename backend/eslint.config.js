@@ -20,6 +20,8 @@ export default [
             "auth-service/vitest.config.ts",
             "profile-service/vitest.config.ts",
             "audit-service/vitest.config.ts",
+            "supplier-service/vitest.config.ts",
+            "tax-rate-service/vitest.config.ts",
           ],
         },
         tsconfigRootDir: import.meta.dirname,
