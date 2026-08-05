@@ -14,6 +14,12 @@ export interface LineItem {
   vatType: VatType
 }
 
+// Line item shape accepted from API callers: `amount` is always server-computed,
+// and `vatType` may be omitted (defaults to "VATABLE").
+export type LineItemInput = Omit<LineItem, "amount" | "vatType"> & {
+  vatType?: VatType
+}
+
 export interface Invoice {
   invoiceId: string
   invoiceNumber: string
@@ -57,7 +63,7 @@ export interface CreateInvoiceRequest {
   customerName: string
   customerAddress: string
   customerTin: string
-  lineItems: (Omit<LineItem, "amount" | "vatType"> & { vatType?: VatType })[]
+  lineItems: LineItemInput[]
   vatRate: number
   invoiceDate: string
   dueDate: string
@@ -68,7 +74,7 @@ export interface UpdateInvoiceRequest {
   customerName?: string
   customerAddress?: string
   customerTin?: string
-  lineItems?: (Omit<LineItem, "amount" | "vatType"> & { vatType?: VatType })[]
+  lineItems?: LineItemInput[]
   vatRate?: number
   invoiceDate?: string
   dueDate?: string

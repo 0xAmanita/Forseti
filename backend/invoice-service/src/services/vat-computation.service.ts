@@ -1,5 +1,5 @@
 import { round2, multiply, sum } from "@ph-tax/shared"
-import { LineItem } from "../types"
+import { LineItem, LineItemInput } from "../types"
 
 export interface VatComputationResult {
   lineItems: LineItem[] // amount recalculated per line (quantity * unitPrice), vatType defaulted
@@ -12,7 +12,7 @@ export interface VatComputationResult {
 }
 
 export function computeInvoiceVat(
-  rawLineItems: Omit<LineItem, "amount">[],
+  rawLineItems: LineItemInput[],
   vatRate: number
 ): VatComputationResult {
   const lineItems: LineItem[] = rawLineItems.map((li) => ({
