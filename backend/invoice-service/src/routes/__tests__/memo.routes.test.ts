@@ -73,7 +73,9 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         adjustedVatAmount: 120,
         totalAdjustmentAmount: 1120,
       }
-      vi.mocked(MemoService.createCreditMemo).mockResolvedValueOnce(mockMemo as any)
+      vi.mocked(MemoService.createCreditMemo).mockResolvedValueOnce(
+        mockMemo as any
+      )
 
       const res = await app.request("/credit-memos", {
         method: "POST",
@@ -115,7 +117,9 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         adjustedVatAmount: 60,
         totalAdjustmentAmount: 560,
       }
-      vi.mocked(MemoService.createDebitMemo).mockResolvedValueOnce(mockMemo as any)
+      vi.mocked(MemoService.createDebitMemo).mockResolvedValueOnce(
+        mockMemo as any
+      )
 
       const res = await app.request("/debit-memos", {
         method: "POST",
@@ -171,7 +175,9 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
       const mockMemos = [
         { memoId: "cm-1", type: "CREDIT", totalAdjustmentAmount: 1120 },
       ]
-      vi.mocked(MemoService.listMemosForInvoice).mockResolvedValueOnce(mockMemos as any)
+      vi.mocked(MemoService.listMemosForInvoice).mockResolvedValueOnce(
+        mockMemos as any
+      )
 
       const res = await app.request("/sales-invoices/inv-100/memos", {
         headers: {

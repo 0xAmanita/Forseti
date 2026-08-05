@@ -33,7 +33,9 @@ vi.mock("../audit.service", () => ({
 // Mock DynamoDB Client
 const mockSend = vi.hoisted(() => vi.fn())
 vi.mock("@aws-sdk/lib-dynamodb", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("@aws-sdk/lib-dynamodb")
+  const actual = await vi.importActual<Record<string, unknown>>(
+    "@aws-sdk/lib-dynamodb"
+  )
   return {
     ...actual,
     DynamoDBDocumentClient: {
@@ -112,7 +114,9 @@ describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => 
           "user-1",
           "user1@company.com"
         )
-      ).rejects.toThrowError("Credit Memos can only be issued against invoices with 'ISSUED' status")
+      ).rejects.toThrowError(
+        "Credit Memos can only be issued against invoices with 'ISSUED' status"
+      )
     })
 
     it("rejects Credit Memo creation when total adjustment exceeds invoice balance (over-crediting protection)", async () => {
@@ -185,7 +189,9 @@ describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => 
           "user-1",
           "user1@company.com"
         )
-      ).rejects.toThrowError("Debit Memos can only be issued against invoices with 'ISSUED' status")
+      ).rejects.toThrowError(
+        "Debit Memos can only be issued against invoices with 'ISSUED' status"
+      )
     })
   })
 

@@ -1,6 +1,6 @@
 /**
  * Credit & Debit Memo Domain Service
- * 
+ *
  * Compliant with Philippine BIR Revenue Regulations (RR) No. 7-2024 (EOPT Act).
  * Manages Supplementary Tax Documents (Credit & Debit Memos) linked to Sales Invoices.
  */
@@ -24,7 +24,10 @@ import {
   AppError,
   ErrorCode,
 } from "../types"
-import { validateAndCalculateMemoInput, halfUpRound } from "../utils/memo-validators"
+import {
+  validateAndCalculateMemoInput,
+  halfUpRound,
+} from "../utils/memo-validators"
 import { AuditService } from "./audit.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
@@ -59,7 +62,7 @@ export class MemoService {
 
   /**
    * Creates a Credit Memo against an issued Sales Invoice.
-   * 
+   *
    * BIR Compliance & Business Rules:
    * 1. Target invoice MUST be in ISSUED status.
    * 2. Over-Crediting Guard: Cumulative total of all active credit memos linked to an invoice
@@ -94,13 +97,17 @@ export class MemoService {
     )
 
     // Rule 3: Over-Crediting Protection
-    const existingMemos = await this.listMemosForInvoice(input.originalInvoiceId)
+    const existingMemos = await this.listMemosForInvoice(
+      input.originalInvoiceId
+    )
     const existingCreditTotal = existingMemos
       .filter((m) => m.type === "CREDIT")
       .reduce((sum, m) => sum + m.totalAdjustmentAmount, 0)
 
     const invoiceTotal = invoice.grandTotal ?? invoice.subtotal ?? 0
-    const newCumulativeCredit = halfUpRound(existingCreditTotal + financials.totalAdjustmentAmount)
+    const newCumulativeCredit = halfUpRound(
+      existingCreditTotal + financials.totalAdjustmentAmount
+    )
 
     if (newCumulativeCredit > invoiceTotal) {
       throw new AppError(
@@ -186,14 +193,16 @@ export class MemoService {
 
       return memoItem
     } catch (error: unknown) {
-      logger.error("Failed to persist Credit Memo in DynamoDB", error, { memoId })
+      logger.error("Failed to persist Credit Memo in DynamoDB", error, {
+        memoId,
+      })
       throw error
     }
   }
 
   /**
    * Creates a Debit Memo against an issued Sales Invoice.
-   * 
+   *
    * BIR Compliance & Business Rules:
    * 1. Target invoice MUST be in ISSUED status.
    * 2. Increases Output VAT liability for underbilling/additional charges.
@@ -296,7 +305,9 @@ export class MemoService {
 
       return memoItem
     } catch (error: unknown) {
-      logger.error("Failed to persist Debit Memo in DynamoDB", error, { memoId })
+      logger.error("Failed to persist Debit Memo in DynamoDB", error, {
+        memoId,
+      })
       throw error
     }
   }

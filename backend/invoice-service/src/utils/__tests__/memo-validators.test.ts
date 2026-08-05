@@ -7,7 +7,7 @@ describe("Memo Validators & Financial Math", () => {
     it("rounds numbers to 2 decimal places using half-up math", () => {
       expect(halfUpRound(10.555)).toBe(10.56)
       expect(halfUpRound(10.554)).toBe(10.55)
-      expect(halfUpRound(100.00)).toBe(100.00)
+      expect(halfUpRound(100.0)).toBe(100.0)
     })
   })
 
@@ -15,38 +15,38 @@ describe("Memo Validators & Financial Math", () => {
     it("calculates 12% Output VAT automatically when adjustedVatAmount is omitted", () => {
       const result = validateAndCalculateMemoInput(
         "INV-100",
-        1000.00,
+        1000.0,
         undefined,
         0.12,
         "SALES_RETURN",
         "Returned damaged goods"
       )
 
-      expect(result.adjustedBaseAmount).toBe(1000.00)
-      expect(result.adjustedVatAmount).toBe(120.00)
-      expect(result.totalAdjustmentAmount).toBe(1120.00)
+      expect(result.adjustedBaseAmount).toBe(1000.0)
+      expect(result.adjustedVatAmount).toBe(120.0)
+      expect(result.totalAdjustmentAmount).toBe(1120.0)
     })
 
     it("uses explicitly provided adjustedVatAmount when passed", () => {
       const result = validateAndCalculateMemoInput(
         "INV-100",
-        1000.00,
-        50.00,
+        1000.0,
+        50.0,
         0.12,
         "PRICE_CORRECTION",
         "Special agreed price correction"
       )
 
-      expect(result.adjustedBaseAmount).toBe(1000.00)
-      expect(result.adjustedVatAmount).toBe(50.00)
-      expect(result.totalAdjustmentAmount).toBe(1050.00)
+      expect(result.adjustedBaseAmount).toBe(1000.0)
+      expect(result.adjustedVatAmount).toBe(50.0)
+      expect(result.totalAdjustmentAmount).toBe(1050.0)
     })
 
     it("throws 400 AppError when originalInvoiceId is missing or empty", () => {
       expect(() =>
         validateAndCalculateMemoInput(
           "",
-          100.00,
+          100.0,
           undefined,
           0.12,
           "SALES_RETURN",
@@ -83,7 +83,7 @@ describe("Memo Validators & Financial Math", () => {
       expect(() =>
         validateAndCalculateMemoInput(
           "INV-100",
-          100.00,
+          100.0,
           undefined,
           0.12,
           "INVALID_REASON",
@@ -96,7 +96,7 @@ describe("Memo Validators & Financial Math", () => {
       expect(() =>
         validateAndCalculateMemoInput(
           "INV-100",
-          100.00,
+          100.0,
           undefined,
           0.12,
           "SALES_RETURN",

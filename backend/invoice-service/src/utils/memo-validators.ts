@@ -1,6 +1,6 @@
 /**
  * Memo Validation and Financial Calculation Utilities
- * 
+ *
  * Compliant with Philippine BIR Revenue Regulations (RR) No. 7-2024 and EOPT Act (RA 11976).
  */
 
@@ -29,7 +29,7 @@ export interface ValidatedMemoFinancials {
 
 /**
  * Validates Memo payload input and calculates adjusted VAT and total adjustment amounts.
- * 
+ *
  * @param adjustedBaseAmount Net of VAT base amount for the adjustment
  * @param adjustedVatAmount Optional explicit VAT amount. If omitted, calculated using vatRate.
  * @param vatRate Applicable invoice VAT rate (e.g., 0.12 for 12% Output VAT, 0 for Exempt/Zero-Rated)
@@ -52,7 +52,11 @@ export function validateAndCalculateMemoInput(
     )
   }
 
-  if (typeof adjustedBaseAmount !== "number" || isNaN(adjustedBaseAmount) || adjustedBaseAmount <= 0) {
+  if (
+    typeof adjustedBaseAmount !== "number" ||
+    isNaN(adjustedBaseAmount) ||
+    adjustedBaseAmount <= 0
+  ) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
@@ -62,7 +66,11 @@ export function validateAndCalculateMemoInput(
 
   let finalVatAmount: number
   if (adjustedVatAmount !== undefined) {
-    if (typeof adjustedVatAmount !== "number" || isNaN(adjustedVatAmount) || adjustedVatAmount < 0) {
+    if (
+      typeof adjustedVatAmount !== "number" ||
+      isNaN(adjustedVatAmount) ||
+      adjustedVatAmount < 0
+    ) {
       throw new AppError(
         400,
         ErrorCode.INVALID_INPUT,

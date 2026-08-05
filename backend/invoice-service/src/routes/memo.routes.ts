@@ -1,8 +1,8 @@
 /**
  * Credit & Debit Memo API Routes
- * 
+ *
  * Compliant with BIR Revenue Regulations (RR) No. 7-2024 / EOPT Act.
- * 
+ *
  * Endpoints:
  * - POST /credit-memos (Create Credit Memo against issued invoice)
  * - POST /debit-memos (Create Debit Memo against issued invoice)
