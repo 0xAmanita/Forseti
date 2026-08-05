@@ -5,9 +5,11 @@
     "shared",
     "auth-service",
     "attachment-service",
+    "invoice-service",
     "profile-service",
     "audit-service",
     "tax-rate-service",
+    "invoice-series-service",
     "supplier-service"
   ],
   "scripts": {
