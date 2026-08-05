@@ -77,6 +77,9 @@ export interface Invoice {
   issuedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
+  totalCreditMemos?: number
+  totalDebitMemos?: number
+  netPayableBalance?: number
 }
 
 export interface InvoiceItem extends Invoice {
@@ -249,6 +252,8 @@ export enum ErrorCode {
   UNPROCESSABLE_ENTITY = "UNPROCESSABLE_ENTITY",
   INTERNAL_ERROR = "INTERNAL_ERROR",
   TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
+  INVOICE_OVER_CREDIT_EXCEEDED = "INVOICE_OVER_CREDIT_EXCEEDED",
+  INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
   IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
 }
 
@@ -270,12 +275,74 @@ export interface ValidationError {
   message: string
 }
 
+export type MemoType = "CREDIT" | "DEBIT"
+
+export type MemoReasonCode =
+  | "SALES_RETURN"
+  | "SALES_ALLOWANCE"
+  | "PRICE_CORRECTION"
+  | "UNDERBILLING_CORRECTION"
+  | "OTHER"
+
+export interface Memo {
+  memoId: string
+  memoNumber: string
+  type: MemoType
+  originalInvoiceId: string
+  originalInvoiceNumber: string
+  taxpayerId?: string
+  customerTin: string
+  customerName: string
+  reasonCode: MemoReasonCode
+  reasonDescription: string
+  adjustedBaseAmount: number
+  adjustedVatAmount: number
+  totalAdjustmentAmount: number
+  vatRate: number
+  issuedDate: string
+  createdBy: string
+  createdAt: string
+  notes?: string
+}
+
+export interface MemoItem extends Memo {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  GSI2PK: string
+  GSI2SK: string
+  entityType: "MEMO"
+}
+
+export interface CreateCreditMemoInput {
+  originalInvoiceId: string
+  adjustedBaseAmount: number
+  adjustedVatAmount?: number
+  reasonCode: MemoReasonCode
+  reasonDescription: string
+  notes?: string
+  issuedDate?: string
+}
+
+export interface CreateDebitMemoInput {
+  originalInvoiceId: string
+  adjustedBaseAmount: number
+  adjustedVatAmount?: number
+  reasonCode: MemoReasonCode
+  reasonDescription: string
+  notes?: string
+  issuedDate?: string
+}
+
 export type AuditEventType =
   | "INVOICE_CREATED"
   | "INVOICE_UPDATED"
   | "INVOICE_ISSUED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "CREDIT_MEMO_CREATED"
+  | "DEBIT_MEMO_CREATED"
   | "PURCHASE_INVOICE_CREATED"
   | "PURCHASE_INVOICE_UPDATED"
   | "PURCHASE_INVOICE_POSTED"
