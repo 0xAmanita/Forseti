@@ -239,7 +239,7 @@ def test_app_table_has_four_gsis_for_invoice_series_status_and_audit_log_queries
         for gsi in table["Properties"]["GlobalSecondaryIndexes"]
     }
 
-    assert set(gsis.keys()) == {"GSI1", "GSI2", "GSI3", "GSI4"}
+    assert {"GSI1", "GSI2", "GSI3", "GSI4"}.issubset(gsis.keys())
     for index_name in ("GSI1", "GSI2", "GSI3", "GSI4"):
         assert gsis[index_name] == {
             f"{index_name}PK": "HASH",
@@ -336,6 +336,75 @@ def test_tax_rates_methods_require_cognito_authorization():
     assert options_method["Properties"]["AuthorizationType"] == "NONE"
 
 
+# ---------------------------------------------------------------------------
+# Customer Master Data (MD-01)
+# ---------------------------------------------------------------------------
+
+
+def test_app_table_has_customer_gsis():
+    template = _synth_template()
+
+    tables = template.find_resources(
+        "AWS::DynamoDB::Table",
+        {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
+    )
+    assert len(tables) == 1
+    (table,) = tables.values()
+
+    gsis = {
+        gsi["IndexName"]: gsi
+        for gsi in table["Properties"].get("GlobalSecondaryIndexes", [])
+    }
+    assert {"EntityNameIndex", "MissingTinIndex"}.issubset(gsis.keys())
+
+    # EntityNameIndex: PK=entityType, SK=nameLower - name-prefix search and
+    # name-sorted listing, reusable by any future entity type that also
+    # sets nameLower.
+    entity_name_keys = {
+        entry["AttributeName"]: entry["KeyType"]
+        for entry in gsis["EntityNameIndex"]["KeySchema"]
+    }
+    assert entity_name_keys == {"entityType": "HASH", "nameLower": "RANGE"}
+
+    # MissingTinIndex: PK=missingTinFlag (sparse), SK=nameLower - "which
+    # items of this type are missing a TIN".
+    missing_tin_keys = {
+        entry["AttributeName"]: entry["KeyType"]
+        for entry in gsis["MissingTinIndex"]["KeySchema"]
+    }
+    assert missing_tin_keys == {"missingTinFlag": "HASH", "nameLower": "RANGE"}
+
+    for gsi in gsis.values():
+        assert gsi["Projection"]["ProjectionType"] == "ALL"
+
+
+def test_customer_lambda_role_is_never_granted_delete_permissions():
+    template = _synth_template()
+
+    role_logical_id = _find_role_logical_id_for_function(
+        template, "ph-tax-customer-service"
+    )
+    statements = _policy_statements_for_role(template, role_logical_id)
+    assert statements, "expected at least one IAM policy statement for the role"
+
+    forbidden_actions = {"dynamodb:DeleteItem"}
+
+    granted_actions: set = set()
+    for statement in statements:
+        actions = statement.get("Action")
+        if actions is None:
+            continue
+        if isinstance(actions, str):
+            actions = [actions]
+        granted_actions.update(actions)
+
+    overlap = granted_actions & forbidden_actions
+    assert not overlap, (
+        "customer lambda role must never be granted delete permissions, "
+        f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
+    )
+
+
 def test_invoice_series_table_and_issuance_table_are_retained():
     template = _synth_template()
 
@@ -384,5 +453,48 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
 
     overlap = granted_actions & forbidden_actions
     assert not overlap, (
-        f"invoice series lambda role must never be granted DeleteItem, found: {overlap}"
+        "invoice series lambda role must never be granted DeleteItem, "
+        f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
     )
+
+
+def test_customer_api_exposes_exactly_get_and_post_on_customers_resource():
+    template = _synth_template()
+
+    methods = _methods_for_resource_path_part(template, "customers")
+    http_methods = {m["Properties"]["HttpMethod"] for m in methods}
+
+    # OPTIONS is CDK's auto-added CORS preflight method, not a real endpoint.
+    assert http_methods == {"GET", "POST", "OPTIONS"}
+
+
+def test_customer_id_resource_exposes_exactly_get_and_patch():
+    template = _synth_template()
+
+    methods = _methods_for_resource_path_part(template, "{customerId}")
+    http_methods = {m["Properties"]["HttpMethod"] for m in methods}
+
+    assert http_methods == {"GET", "PATCH", "OPTIONS"}
+
+
+def test_customers_methods_require_cognito_authorization():
+    template = _synth_template()
+
+    methods = _methods_for_resource_path_part(
+        template, "customers"
+    ) + _methods_for_resource_path_part(template, "{customerId}")
+    business_methods = [
+        m for m in methods if m["Properties"]["HttpMethod"] != "OPTIONS"
+    ]
+    # POST/GET on /customers + GET/PATCH on /customers/{customerId}
+    assert len(business_methods) == 4
+
+    for method in business_methods:
+        assert method["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
+
+    # The CORS preflight OPTIONS methods are intentionally unauthenticated -
+    # browsers never attach credentials to a preflight request.
+    options_methods = [m for m in methods if m["Properties"]["HttpMethod"] == "OPTIONS"]
+    assert len(options_methods) == 2
+    for options_method in options_methods:
+        assert options_method["Properties"]["AuthorizationType"] == "NONE"

@@ -30,6 +30,13 @@ class DatabaseConstruct(Construct):
       this table must never lose rows.
     - AppTable: Single-table design (CP-03). Generic PK/SK with an
       entity-type prefix per item, so multiple entity types can share this
+      table without a schema change. Houses TaxRates (versioned,
+      effective-dated VAT / Percentage Tax / EWT ATC rates) and, as of MD-01,
+      Customers (master data for invoicing) - Users/AuditLog/Attachments
+      stay in their own tables for now, but a future ticket may fold them
+      into this table too. Old TaxRate versions are closed (effectiveTo
+      set), never deleted, so historical transactions keep resolving to the
+      rate that was active on their date.
       table without a schema change. Currently houses TaxRates
       (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates),
       Invoices (sales invoices with status-based GSI1 queries), and
@@ -207,18 +214,29 @@ class DatabaseConstruct(Construct):
             projection_type=dynamodb.ProjectionType.ALL,
         )
 
-        # App Table - single-table design (CP-03). Generic PK/SK so more
-        # entity types can share this table later without a schema change.
-        # Occupants:
-        #   TaxRates:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
-        #              SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
-        #   AuditLog (invoice-service only so far, see SPECIFICATIONS.md
-        #   Section 4 - other services still use audit_log_table below):
-        #              PK = "AUDITLOG#<entityId>"
-        #              SK = "LOG#<timestamp>"
-        # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ...) are
-        # stored redundantly alongside PK/SK rather than parsed back out of
-        # them - see SPECIFICATIONS.md for the full single-table contract.
+        # App Table - single-table design (CP-03, extended by MD-01 and the
+        # invoice/invoice-series work). Generic PK/SK so more entity types
+        # can share this table without a schema change. Current occupants:
+        #   TaxRate:  PK = "TAXRATE#<rateKey>"     e.g. "TAXRATE#VAT"
+        #             SK = "RATE#<effectiveFrom>"  e.g. "RATE#2024-01-01"
+        #   Customer: PK = "CUSTOMER#<customerId>"
+        #             SK = "CUSTOMER#METADATA"
+        #   Invoice:  PK = "INVOICE#<invoiceId>" / "INVOICE#STATUS#<status>"
+        #             (status queries via GSI1)
+        #   AuditLog: PK = "AUDITLOG#<entityId>"   (invoice-service only so
+        #             far, see SPECIFICATIONS.md Section 4)
+        #             SK = "LOG#<timestamp>"
+        # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ... /
+        # customerName, tin, ...) are stored redundantly alongside PK/SK
+        # rather than parsed back out of them - see SPECIFICATIONS.md for
+        # the full single-table contract.
+        #
+        # TTL is enabled on the `ttl` attribute, but only AuditLog items set
+        # it (10-year retention). DynamoDB TTL only expires items that
+        # actually carry the attribute, so TaxRate/Customer/Invoice items -
+        # which never set `ttl` - are never expired: old TaxRate versions
+        # stay closed (effectiveTo set) and Customer/Invoice records are
+        # retained indefinitely.
         self.app_table = dynamodb.Table(
             self,
             "AppTable",
@@ -231,14 +249,46 @@ class DatabaseConstruct(Construct):
             point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
                 point_in_time_recovery_enabled=True
             ),
-            removal_policy=RemovalPolicy.RETAIN,  # Drives core app data - never lose it
+            removal_policy=RemovalPolicy.RETAIN,  # Drives tax calcs & customer master data - never lose it
             stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-            # Only AuditLog items set the `ttl` attribute (10-year retention).
-            # TaxRate/Invoice items never set it, so DynamoDB TTL - which only
-            # expires items that actually carry the attribute - leaves them
-            # alone: old TaxRate versions stay closed (effectiveTo set), never
-            # expired/deleted, so history stays resolvable.
             time_to_live_attribute="ttl",
+        )
+
+        # EntityNameIndex (MD-01) - name-prefix search and name-sorted
+        # listing. PK is the generic `entityType` discriminator (not
+        # "CUSTOMER" specifically) and SK is `nameLower`, so any future
+        # entity that sets a `nameLower` attribute on its items gets
+        # prefix search / sorted listing for free without a new GSI. Items
+        # that never set `nameLower` (TaxRate) are automatically excluded -
+        # DynamoDB only projects an item into a GSI when every key attribute
+        # is present, no filtering logic required.
+        self.app_table.add_global_secondary_index(
+            index_name="EntityNameIndex",
+            partition_key=dynamodb.Attribute(
+                name="entityType", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="nameLower", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
+        )
+
+        # MissingTinIndex (MD-01) - sparse index answering "which items of
+        # this type currently have no TIN on file". `missingTinFlag` is only
+        # ever set (to the item's own `entityType`, e.g. "CUSTOMER") while a
+        # TIN is absent, and removed the instant one is added - so this
+        # index only ever contains items missing a TIN, no scan/filter
+        # needed. Same reusability intent as EntityNameIndex: any future
+        # entity type with an optional TIN can share this index.
+        self.app_table.add_global_secondary_index(
+            index_name="MissingTinIndex",
+            partition_key=dynamodb.Attribute(
+                name="missingTinFlag", type=dynamodb.AttributeType.STRING
+            ),
+            sort_key=dynamodb.Attribute(
+                name="nameLower", type=dynamodb.AttributeType.STRING
+            ),
+            projection_type=dynamodb.ProjectionType.ALL,
         )
 
         # GSI1: Overloaded index for single-table secondary access patterns.

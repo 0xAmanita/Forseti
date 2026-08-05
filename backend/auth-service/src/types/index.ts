@@ -190,6 +190,8 @@ export type Permission =
   | "system:configure"
   | "tax-rates:read"
   | "tax-rates:write"
+  | "customers:read"
+  | "customers:write"
   | "suppliers:read"
   | "suppliers:write"
   | "*"
@@ -212,6 +214,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "audit:read",
     "tax-rates:read",
     "tax-rates:write",
+    "customers:read",
+    "customers:write",
     "suppliers:read",
     "suppliers:write",
   ],
@@ -222,6 +226,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "purchases:write",
     "reports:read",
     "tax-rates:read",
+    "customers:read",
+    "customers:write",
     "suppliers:read",
     "suppliers:write",
   ],
@@ -231,6 +237,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "returns:read",
     "reports:read",
     "tax-rates:read",
+    "customers:read",
     "suppliers:read",
   ],
 }

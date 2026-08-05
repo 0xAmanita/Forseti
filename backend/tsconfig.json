@@ -13,6 +13,7 @@
     "auth-service/src/**/*.ts",
     "attachment-service/src/**/*.ts",
     "profile-service/src/**/*.ts",
+    "customer-service/src/**/*.ts",
     "shared/src/**/*.ts"
   ],
   "exclude": ["node_modules", "dist"]

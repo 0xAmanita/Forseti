@@ -14,6 +14,7 @@ from infra.constructs.attachment_api_construct import AttachmentApiConstruct
 from infra.constructs.attachment_storage_construct import AttachmentStorageConstruct
 from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
+from infra.constructs.customer_api_construct import CustomerApiConstruct
 from infra.constructs.database_construct import DatabaseConstruct
 from infra.constructs.invoice_api_construct import InvoiceApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
@@ -120,6 +121,21 @@ class InfraStack(Stack):
         tax_rate_api = TaxRateApiConstruct(
             self,
             "TaxRateApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
+        # CUSTOMER MASTER DATA INFRASTRUCTURE (MD-01)
+        # ====================================================================
+
+        # 8. Customer API with its own Lambda and API Gateway, backed by the
+        #    shared single-table app_table (Customers alongside TaxRates)
+        customer_api = CustomerApiConstruct(
+            self,
+            "CustomerApi",
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
@@ -286,7 +302,15 @@ class InfraStack(Stack):
             self,
             "AppTableName",
             value=database.app_table.table_name,
-            description="Shared single-table DynamoDB table name (houses TaxRates, Invoices, and Suppliers)",
+            description="Shared single-table DynamoDB table name (houses TaxRates and Customers)",
+        )
+
+        # Customer outputs
+        cdk.CfnOutput(
+            self,
+            "CustomerApiUrl",
+            value=customer_api.api.url,
+            description="Customer API Gateway URL",
         )
 
         # Supplier outputs
