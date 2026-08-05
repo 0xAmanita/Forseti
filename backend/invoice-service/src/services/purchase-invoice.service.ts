@@ -1,0 +1,543 @@
+import {
+  DynamoDBClient,
+  ConditionalCheckFailedException,
+} from "@aws-sdk/client-dynamodb"
+import {
+  DynamoDBDocumentClient,
+  PutCommand,
+  GetCommand,
+  UpdateCommand,
+  QueryCommand,
+  ScanCommand,
+} from "@aws-sdk/lib-dynamodb"
+import { v4 as uuidv4 } from "uuid"
+import { round2 } from "@ph-tax/shared"
+import { config } from "../utils/config"
+import { logger } from "../utils/logger"
+
+
+import {
+  getCurrentTimestamp,
+  assertValidSupplierTin,
+  assertValidPurchaseLineItems,
+  assertValidDates,
+} from "../utils/validators"
+import {
+  PurchaseInvoice,
+  PurchaseInvoiceItem,
+  PurchaseInvoiceStatus,
+  PurchaseInvoiceLineItem,
+  PurchaseInvoiceLineItemInput,
+  CreatePurchaseInvoiceRequest,
+  UpdatePurchaseInvoiceRequest,
+  ListPurchaseInvoicesQuery,
+  ContextUser,
+  AppError,
+  ErrorCode,
+  VatType,
+} from "../types"
+import { AuditService } from "./audit.service"
+
+const client = new DynamoDBClient({ region: config.get("REGION") })
+const docClient = DynamoDBDocumentClient.from(client)
+
+const APP_TABLE = config.get("APP_TABLE")
+
+function buildPK(purchaseInvoiceId: string): string {
+  return `PURCHASE_INVOICE#${purchaseInvoiceId}`
+}
+
+function buildSK(purchaseInvoiceId: string): string {
+  return `METADATA#${purchaseInvoiceId}`
+}
+
+function buildGSI1SK(supplierId: string, createdAt: string): string {
+  return `SUPPLIER#${supplierId}#${createdAt}`
+}
+
+function buildGSI2SK(supplierInvoiceNumber: string): string {
+  return `INVOICE_NUM#${supplierInvoiceNumber.trim().toUpperCase()}`
+}
+
+interface SupplierRecord {
+  supplierId: string
+  name: string
+  registeredName: string
+  tin: string | null
+  address?: {
+    line1?: string
+    line2?: string
+    city?: string
+    province?: string
+    zipCode?: string
+  }
+  defaultEwtRate?: number
+  defaultAtcCode?: string
+  isActive: boolean
+}
+
+async function fetchSupplier(supplierId: string): Promise<SupplierRecord | null> {
+  try {
+    const result = await docClient.send(
+      new GetCommand({
+        TableName: APP_TABLE,
+        Key: {
+          PK: `SUPPLIER#${supplierId}`,
+          SK: `METADATA#${supplierId}`,
+        },
+      })
+    )
+
+    if (!result.Item) {
+      return null
+    }
+
+    return result.Item as SupplierRecord
+  } catch (error) {
+    logger.warn(`Failed to fetch supplier details for ID: ${supplierId}`, error)
+    return null
+  }
+}
+
+function computePurchaseLineItems(
+  items: PurchaseInvoiceLineItemInput[],
+  defaultEwtRate?: number,
+  defaultAtcCode?: string
+): {
+  processedLineItems: PurchaseInvoiceLineItem[]
+  subtotal: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  totalVatAmount: number
+  totalWithholdingTax: number
+  totalAmountDue: number
+} {
+  let taxableSales = 0
+  let zeroRatedSales = 0
+  let vatExemptSales = 0
+  let totalVatAmount = 0
+  let totalWithholdingTax = 0
+
+  const processedLineItems: PurchaseInvoiceLineItem[] = items.map((item) => {
+    const vatType: VatType = item.vatType || "VATABLE"
+    const lineAmount = round2(item.quantity * item.unitPrice)
+
+    let lineVat = 0
+    if (vatType === "VATABLE") {
+      lineVat = round2(lineAmount * 0.12)
+      taxableSales = round2(taxableSales + lineAmount)
+      totalVatAmount = round2(totalVatAmount + lineVat)
+    } else if (vatType === "ZERO_RATED") {
+      zeroRatedSales = round2(zeroRatedSales + lineAmount)
+    } else if (vatType === "EXEMPT") {
+      vatExemptSales = round2(vatExemptSales + lineAmount)
+    }
+
+    const effectiveEwtRate = item.ewtRate !== undefined ? item.ewtRate : defaultEwtRate || 0
+    const lineEwt = effectiveEwtRate > 0 ? round2(lineAmount * effectiveEwtRate) : 0
+    totalWithholdingTax = round2(totalWithholdingTax + lineEwt)
+
+    return {
+      description: item.description,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      amount: lineAmount,
+      vatType,
+      vatAmount: lineVat,
+      atcCode: item.atcCode || defaultAtcCode,
+      ewtRate: effectiveEwtRate > 0 ? effectiveEwtRate : undefined,
+      ewtAmount: lineEwt > 0 ? lineEwt : undefined,
+    }
+  })
+
+  const subtotal = round2(taxableSales + zeroRatedSales + vatExemptSales)
+  const totalAmountDue = round2(subtotal + totalVatAmount - totalWithholdingTax)
+
+  return {
+    processedLineItems,
+    subtotal,
+    taxableSales,
+    zeroRatedSales,
+    vatExemptSales,
+    totalVatAmount,
+    totalWithholdingTax,
+    totalAmountDue,
+  }
+}
+
+export class PurchaseInvoiceService {
+  /**
+   * Create a new draft purchase invoice
+   */
+  static async create(
+    payload: CreatePurchaseInvoiceRequest,
+    currentUser: ContextUser
+  ): Promise<PurchaseInvoice> {
+    assertValidSupplierTin(payload.supplierTin)
+    assertValidPurchaseLineItems(payload.lineItems)
+    assertValidDates(payload.invoiceDate, payload.dueDate)
+
+    const supplier = await fetchSupplier(payload.supplierId)
+    if (supplier && !supplier.isActive) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        `Supplier '${supplier.name}' is currently inactive`
+      )
+    }
+
+    const purchaseInvoiceId = uuidv4()
+    const now = getCurrentTimestamp()
+
+    const {
+      processedLineItems,
+      subtotal,
+      taxableSales,
+      zeroRatedSales,
+      vatExemptSales,
+      totalVatAmount,
+      totalWithholdingTax,
+      totalAmountDue,
+    } = computePurchaseLineItems(
+      payload.lineItems,
+      supplier?.defaultEwtRate,
+      supplier?.defaultAtcCode
+    )
+
+    const invoiceRecord: PurchaseInvoiceItem = {
+      PK: buildPK(purchaseInvoiceId),
+      SK: buildSK(purchaseInvoiceId),
+      GSI1PK: "PURCHASE_INVOICES",
+      GSI1SK: buildGSI1SK(payload.supplierId, now),
+      GSI2PK: "PURCHASE_INVOICES",
+      GSI2SK: buildGSI2SK(payload.supplierInvoiceNumber),
+      entityType: "PURCHASE_INVOICE",
+      purchaseInvoiceId,
+      supplierId: payload.supplierId,
+      supplierInvoiceNumber: payload.supplierInvoiceNumber.trim(),
+      supplierName: payload.supplierName || supplier?.registeredName || supplier?.name || "",
+      supplierTin: payload.supplierTin,
+      supplierAddress: payload.supplierAddress,
+      status: "DRAFT",
+      invoiceDate: payload.invoiceDate,
+      dueDate: payload.dueDate,
+      lineItems: processedLineItems,
+      subtotal,
+      taxableSales,
+      zeroRatedSales,
+      vatExemptSales,
+      totalVatAmount,
+      totalWithholdingTax,
+      totalAmountDue,
+      notes: payload.notes,
+      version: 1,
+      createdBy: currentUser.userId,
+      createdAt: now,
+    }
+
+    await docClient.send(
+      new PutCommand({
+        TableName: APP_TABLE,
+        Item: invoiceRecord,
+        ConditionExpression: "attribute_not_exists(PK)",
+      })
+    )
+
+    const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...purchaseInvoice } = invoiceRecord
+
+    AuditService.logEvent({
+      entityId: purchaseInvoiceId,
+      eventType: "PURCHASE_INVOICE_CREATED",
+      actorId: currentUser.userId,
+      actorEmail: currentUser.email,
+      actorRole: currentUser.role,
+      action: "CREATE_PURCHASE_INVOICE",
+      resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
+      afterState: purchaseInvoice as unknown as Record<string, unknown>,
+      success: true,
+      metadata: { supplierId: payload.supplierId, supplierInvoiceNumber: payload.supplierInvoiceNumber },
+    })
+
+    return purchaseInvoice
+  }
+
+  /**
+   * Retrieve purchase invoice by ID
+   */
+  static async getById(purchaseInvoiceId: string): Promise<PurchaseInvoice | null> {
+    const result = await docClient.send(
+      new GetCommand({
+        TableName: APP_TABLE,
+        Key: {
+          PK: buildPK(purchaseInvoiceId),
+          SK: buildSK(purchaseInvoiceId),
+        },
+      })
+    )
+
+    if (!result.Item) {
+      return null
+    }
+
+    const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...purchaseInvoice } =
+      result.Item as PurchaseInvoiceItem
+    return purchaseInvoice
+  }
+
+  /**
+   * Update draft purchase invoice (Rejects if invoice is POSTED)
+   */
+  static async update(
+    purchaseInvoiceId: string,
+    payload: UpdatePurchaseInvoiceRequest,
+    currentUser: ContextUser
+  ): Promise<PurchaseInvoice> {
+    const existingRecord = await this.getById(purchaseInvoiceId)
+    if (!existingRecord) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+    }
+
+    // IMMUTABLE STATUS GUARD
+    if (existingRecord.status !== "DRAFT") {
+      throw new AppError(
+        400,
+        ErrorCode.IMMUTABLE_RECORD,
+        "Posted purchase invoices cannot be modified"
+      )
+    }
+
+    if (payload.supplierTin) {
+      assertValidSupplierTin(payload.supplierTin)
+    }
+    if (payload.lineItems) {
+      assertValidPurchaseLineItems(payload.lineItems)
+    }
+    const invoiceDate = payload.invoiceDate || existingRecord.invoiceDate
+    const dueDate = payload.dueDate || existingRecord.dueDate
+    assertValidDates(invoiceDate, dueDate)
+
+    const supplierId = payload.supplierId || existingRecord.supplierId
+    const supplier = await fetchSupplier(supplierId)
+
+    const lineItemsToCompute = payload.lineItems || existingRecord.lineItems
+
+    const {
+      processedLineItems,
+      subtotal,
+      taxableSales,
+      zeroRatedSales,
+      vatExemptSales,
+      totalVatAmount,
+      totalWithholdingTax,
+      totalAmountDue,
+    } = computePurchaseLineItems(
+      lineItemsToCompute,
+      supplier?.defaultEwtRate,
+      supplier?.defaultAtcCode
+    )
+
+    const now = getCurrentTimestamp()
+    const newStatus: PurchaseInvoiceStatus = payload.status || existingRecord.status
+    const supplierInvoiceNumber = (payload.supplierInvoiceNumber || existingRecord.supplierInvoiceNumber).trim()
+
+    const updateExpressions: string[] = [
+      "#supplierId = :supplierId",
+      "#supplierInvoiceNumber = :supplierInvoiceNumber",
+      "#supplierName = :supplierName",
+      "#supplierTin = :supplierTin",
+      "#supplierAddress = :supplierAddress",
+      "#status = :status",
+      "#invoiceDate = :invoiceDate",
+      "#dueDate = :dueDate",
+      "#lineItems = :lineItems",
+      "#subtotal = :subtotal",
+      "#taxableSales = :taxableSales",
+      "#zeroRatedSales = :zeroRatedSales",
+      "#vatExemptSales = :vatExemptSales",
+      "#totalVatAmount = :totalVatAmount",
+      "#totalWithholdingTax = :totalWithholdingTax",
+      "#totalAmountDue = :totalAmountDue",
+      "#notes = :notes",
+      "#updatedBy = :updatedBy",
+      "#updatedAt = :updatedAt",
+      "#version = #version + :inc",
+      "#gsi2sk = :gsi2sk",
+    ]
+
+    const expressionAttributeNames: Record<string, string> = {
+      "#supplierId": "supplierId",
+      "#supplierInvoiceNumber": "supplierInvoiceNumber",
+      "#supplierName": "supplierName",
+      "#supplierTin": "supplierTin",
+      "#supplierAddress": "supplierAddress",
+      "#status": "status",
+      "#invoiceDate": "invoiceDate",
+      "#dueDate": "dueDate",
+      "#lineItems": "lineItems",
+      "#subtotal": "subtotal",
+      "#taxableSales": "taxableSales",
+      "#zeroRatedSales": "zeroRatedSales",
+      "#vatExemptSales": "vatExemptSales",
+      "#totalVatAmount": "totalVatAmount",
+      "#totalWithholdingTax": "totalWithholdingTax",
+      "#totalAmountDue": "totalAmountDue",
+      "#notes": "notes",
+      "#updatedBy": "updatedBy",
+      "#updatedAt": "updatedAt",
+      "#version": "version",
+      "#gsi2sk": "GSI2SK",
+    }
+
+    const expressionAttributeValues: Record<string, unknown> = {
+      ":supplierId": supplierId,
+      ":supplierInvoiceNumber": supplierInvoiceNumber,
+      ":supplierName": payload.supplierName || existingRecord.supplierName,
+      ":supplierTin": payload.supplierTin || existingRecord.supplierTin,
+      ":supplierAddress": payload.supplierAddress !== undefined ? payload.supplierAddress : existingRecord.supplierAddress,
+      ":status": newStatus,
+      ":invoiceDate": invoiceDate,
+      ":dueDate": dueDate,
+      ":lineItems": processedLineItems,
+      ":subtotal": subtotal,
+      ":taxableSales": taxableSales,
+      ":zeroRatedSales": zeroRatedSales,
+      ":vatExemptSales": vatExemptSales,
+      ":totalVatAmount": totalVatAmount,
+      ":totalWithholdingTax": totalWithholdingTax,
+      ":totalAmountDue": totalAmountDue,
+      ":notes": payload.notes !== undefined ? payload.notes : existingRecord.notes,
+      ":updatedBy": currentUser.userId,
+      ":updatedAt": now,
+      ":inc": 1,
+      ":currentVersion": existingRecord.version,
+      ":gsi2sk": buildGSI2SK(supplierInvoiceNumber),
+    }
+
+    if (newStatus === "POSTED" && existingRecord.status !== "POSTED") {
+      updateExpressions.push("#postedAt = :postedAt", "#postedBy = :postedBy")
+      expressionAttributeNames["#postedAt"] = "postedAt"
+      expressionAttributeNames["#postedBy"] = "postedBy"
+      expressionAttributeValues[":postedAt"] = now
+      expressionAttributeValues[":postedBy"] = currentUser.userId
+    }
+
+    try {
+      const result = await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: {
+            PK: buildPK(purchaseInvoiceId),
+            SK: buildSK(purchaseInvoiceId),
+          },
+          UpdateExpression: `SET ${updateExpressions.join(", ")}`,
+          ConditionExpression: "#version = :currentVersion",
+          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeValues: expressionAttributeValues,
+          ReturnValues: "ALL_NEW",
+        })
+      )
+
+      const updatedItem = result.Attributes as PurchaseInvoiceItem
+      const { PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...updatedInvoice } = updatedItem
+
+      const auditEventType = newStatus === "POSTED" ? "PURCHASE_INVOICE_POSTED" : "PURCHASE_INVOICE_UPDATED"
+
+      AuditService.logEvent({
+        entityId: purchaseInvoiceId,
+        eventType: auditEventType,
+        actorId: currentUser.userId,
+        actorEmail: currentUser.email,
+        actorRole: currentUser.role,
+        action: newStatus === "POSTED" ? "POST_PURCHASE_INVOICE" : "UPDATE_PURCHASE_INVOICE",
+        resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
+        beforeState: existingRecord as unknown as Record<string, unknown>,
+        afterState: updatedInvoice as unknown as Record<string, unknown>,
+        success: true,
+      })
+
+      return updatedInvoice
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        throw new AppError(
+          409,
+          ErrorCode.CONFLICT,
+          "Concurrent modification error. Please refresh and try again."
+        )
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Search and list purchase invoices by supplier or invoice number
+   */
+  static async search(
+    query: ListPurchaseInvoicesQuery
+  ): Promise<{ items: PurchaseInvoice[]; count: number }> {
+    if (query.supplierId) {
+      const result = await docClient.send(
+        new QueryCommand({
+          TableName: APP_TABLE,
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :gsi1pk AND begins_with(GSI1SK, :gsi1sk)",
+          ExpressionAttributeValues: {
+            ":gsi1pk": "PURCHASE_INVOICES",
+            ":gsi1sk": `SUPPLIER#${query.supplierId}`,
+          },
+          Limit: query.limit || 50,
+        })
+      )
+
+      let items = (result.Items || []) as PurchaseInvoiceItem[]
+      if (query.status) {
+        items = items.filter((item) => item.status === query.status)
+      }
+
+      const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+      return { items: mapped, count: mapped.length }
+    }
+
+    if (query.invoiceNumber) {
+      const result = await docClient.send(
+        new QueryCommand({
+          TableName: APP_TABLE,
+          IndexName: "GSI2",
+          KeyConditionExpression: "GSI2PK = :gsi2pk AND begins_with(GSI2SK, :gsi2sk)",
+          ExpressionAttributeValues: {
+            ":gsi2pk": "PURCHASE_INVOICES",
+            ":gsi2sk": `INVOICE_NUM#${query.invoiceNumber.trim().toUpperCase()}`,
+          },
+          Limit: query.limit || 50,
+        })
+      )
+
+      let items = (result.Items || []) as PurchaseInvoiceItem[]
+      if (query.status) {
+        items = items.filter((item) => item.status === query.status)
+      }
+
+      const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+      return { items: mapped, count: mapped.length }
+    }
+
+    // Default scan across purchase invoices
+    const result = await docClient.send(
+      new ScanCommand({
+        TableName: APP_TABLE,
+        FilterExpression: "#entityType = :entityType",
+        ExpressionAttributeNames: { "#entityType": "entityType" },
+        ExpressionAttributeValues: { ":entityType": "PURCHASE_INVOICE" },
+        Limit: query.limit || 50,
+      })
+    )
+
+    let items = (result.Items || []) as PurchaseInvoiceItem[]
+    if (query.status) {
+      items = items.filter((item) => item.status === query.status)
+    }
+
+    const mapped = items.map(({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest)
+    return { items: mapped, count: mapped.length }
+  }
+}
