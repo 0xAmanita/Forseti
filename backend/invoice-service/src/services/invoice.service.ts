@@ -25,7 +25,11 @@ import {
   LineItem,
   ContextUser,
   ValidationError,
+  ClassifyInvoiceRequest,
+  ClassifyInvoiceResponse,
+  ClassifyLineItemInput,
 } from "../types"
+import { VatClassificationService } from "./vat-classification.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
@@ -435,6 +439,114 @@ export class InvoiceService {
     )
 
     return ((result.Items as InvoiceItem[]) || []).map(toInvoice)
+  }
+
+  static async classifyInvoice(
+    invoiceId: string,
+    payload: ClassifyInvoiceRequest,
+    currentUser: ContextUser
+  ): Promise<ClassifyInvoiceResponse> {
+    const existing = await this.getById(invoiceId)
+
+    const sellerProfile = await resolveSellerProfile()
+    const activeVatRate =
+      (await resolveVatRate(
+        payload.issue_date ||
+          existing?.invoiceDate ||
+          getCurrentTimestamp().split("T")[0]
+      )) ?? 0.12
+
+    let lineItemsToClassify: ClassifyLineItemInput[] = payload.line_items || []
+
+    if (lineItemsToClassify.length === 0 && existing) {
+      lineItemsToClassify = existing.lineItems.map((item, index) => ({
+        item_id: item.item_id || `ITEM-${index + 1}`,
+        description: item.description,
+        quantity: item.quantity,
+        unit_price: item.unitPrice,
+        suggested_classification: item.classification || "VATABLE",
+        zero_rating_metadata: item.zero_rating_metadata,
+        is_sc_pwd_eligible: item.is_sc_pwd_eligible,
+        discount_amount: item.discount_amount || 0,
+      }))
+    }
+
+    const classifyRequest: ClassifyInvoiceRequest = {
+      invoice_id: invoiceId,
+      issue_date:
+        payload.issue_date ||
+        existing?.invoiceDate ||
+        getCurrentTimestamp().split("T")[0],
+      pricing_model:
+        payload.pricing_model || existing?.pricingModel || "VAT_INCLUSIVE",
+      seller: payload.seller || {
+        tin: sellerProfile?.tin || "000-000-000-00000",
+        registered_name: sellerProfile?.registeredName || "Company Seller",
+        vat_status:
+          sellerProfile?.taxType === "VAT" ? "VAT_REGISTERED" : "NON_VAT",
+      },
+      buyer: payload.buyer || {
+        tin: existing?.customerTin,
+        name: existing?.customerName,
+      },
+      line_items: lineItemsToClassify,
+    }
+
+    const response = VatClassificationService.classify(
+      classifyRequest,
+      activeVatRate
+    )
+
+    if (
+      response.status === "SUCCESS" &&
+      existing &&
+      existing.status === "DRAFT"
+    ) {
+      const updatedLineItems: LineItem[] = response.classified_line_items.map(
+        (item) => ({
+          item_id: item.item_id,
+          description: item.description,
+          quantity:
+            lineItemsToClassify.find((l) => l.description === item.description)
+              ?.quantity || 1,
+          unitPrice:
+            lineItemsToClassify.find((l) => l.description === item.description)
+              ?.unit_price || item.gross_amount,
+          amount: item.net_line_total,
+          classification: item.classification,
+          discount_amount: item.discount_amount,
+        })
+      )
+
+      await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
+          UpdateExpression:
+            "SET #lineItems = :lineItems, #subtotal = :subtotal, #vatAmount = :vatAmount, #grandTotal = :grandTotal, #summaryTotals = :summaryTotals, #updatedBy = :updatedBy, #updatedAt = :updatedAt",
+          ExpressionAttributeNames: {
+            "#lineItems": "lineItems",
+            "#subtotal": "subtotal",
+            "#vatAmount": "vatAmount",
+            "#grandTotal": "grandTotal",
+            "#summaryTotals": "summaryTotals",
+            "#updatedBy": "updatedBy",
+            "#updatedAt": "updatedAt",
+          },
+          ExpressionAttributeValues: {
+            ":lineItems": updatedLineItems,
+            ":subtotal": response.summary_totals.net_sales,
+            ":vatAmount": response.summary_totals.vat_amount,
+            ":grandTotal": response.summary_totals.total_amount_due,
+            ":summaryTotals": response.summary_totals,
+            ":updatedBy": currentUser.userId,
+            ":updatedAt": getCurrentTimestamp(),
+          },
+        })
+      )
+    }
+
+    return response
   }
 
   static async validate(invoiceId: string): Promise<ValidationError[]> {
