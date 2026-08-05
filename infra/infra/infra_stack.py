@@ -16,9 +16,10 @@ from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.database_construct import DatabaseConstruct
 from infra.constructs.invoice_api_construct import InvoiceApiConstruct
-from infra.constructs.profile_api_construct import ProfileApiConstruct
-from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
+from infra.constructs.profile_api_construct import ProfileApiConstruct
+from infra.constructs.supplier_api_construct import SupplierApiConstruct
+from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 
 
 class InfraStack(Stack):
@@ -157,6 +158,19 @@ class InfraStack(Stack):
         )
 
         # ====================================================================
+        # SUPPLIER MASTER DATA INFRASTRUCTURE (MD-02-BE)
+        # ====================================================================
+
+        supplier_api = SupplierApiConstruct(
+            self,
+            "SupplierApi",
+            user_pool=cognito.user_pool,
+            user_pool_client=cognito.user_pool_client,
+            app_table=database.app_table,
+            audit_log_table=database.audit_log_table,
+        )
+
+        # ====================================================================
         # CLOUDFORMATION OUTPUTS
         # ====================================================================
 
@@ -270,7 +284,15 @@ class InfraStack(Stack):
             self,
             "AppTableName",
             value=database.app_table.table_name,
-            description="Shared single-table DynamoDB table name (currently houses TaxRates and Invoices)",
+            description="Shared single-table DynamoDB table name (houses TaxRates, Invoices, and Suppliers)",
+        )
+
+        # Supplier outputs
+        cdk.CfnOutput(
+            self,
+            "SupplierApiUrl",
+            value=supplier_api.api.url,
+            description="Supplier Master Data API Gateway URL",
         )
 
         # Invoice Series outputs
