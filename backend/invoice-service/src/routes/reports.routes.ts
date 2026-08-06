@@ -1,6 +1,6 @@
 /**
  * Tax & Accounts Payable Reporting Routes
- * 
+ *
  * Endpoints:
  * - GET /reports/ap-aging (Accounts Payable Aging Report)
  */
@@ -22,7 +22,10 @@ reportsRoutes.get("/ap-aging", requireAuth, async (c) => {
     const asOfDate = c.req.query("asOfDate")
     const supplierId = c.req.query("supplierId")
 
-    const report = await ApAgingService.generateApAgingReport(asOfDate, supplierId)
+    const report = await ApAgingService.generateApAgingReport(
+      asOfDate,
+      supplierId
+    )
 
     return c.json({
       success: true,

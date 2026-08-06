@@ -51,7 +51,9 @@ describe("Purchase Invoice Payment API Routes", () => {
 
   describe("POST /purchase-invoices/:id/payments", () => {
     it("returns 401 Unauthorized when missing Authorization header", async () => {
-      const res = await app.request("/purchase-invoices/pi-100/payments", { method: "POST" })
+      const res = await app.request("/purchase-invoices/pi-100/payments", {
+        method: "POST",
+      })
       expect(res.status).toBe(401)
     })
 
@@ -70,7 +72,9 @@ describe("Purchase Invoice Payment API Routes", () => {
         totalPaid: 4100,
         paymentMethod: "BANK_TRANSFER",
       }
-      vi.mocked(SupplierPaymentService.recordPayment).mockResolvedValueOnce(mockPayment as any)
+      vi.mocked(SupplierPaymentService.recordPayment).mockResolvedValueOnce(
+        mockPayment as any
+      )
 
       const res = await app.request("/purchase-invoices/pi-100/payments", {
         method: "POST",
@@ -104,7 +108,9 @@ describe("Purchase Invoice Payment API Routes", () => {
       })
 
       const mockPayments = [{ paymentId: "pay-100", amount: 4000 }]
-      vi.mocked(SupplierPaymentService.listPaymentsForPurchaseInvoice).mockResolvedValueOnce(mockPayments as any)
+      vi.mocked(
+        SupplierPaymentService.listPaymentsForPurchaseInvoice
+      ).mockResolvedValueOnce(mockPayments as any)
 
       const res = await app.request("/purchase-invoices/pi-100/payments", {
         headers: {

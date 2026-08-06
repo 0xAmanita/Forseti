@@ -26,7 +26,9 @@ vi.mock("../../utils/logger", () => ({
 // Mock DynamoDB Client
 const mockSend = vi.hoisted(() => vi.fn())
 vi.mock("@aws-sdk/lib-dynamodb", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("@aws-sdk/lib-dynamodb")
+  const actual = await vi.importActual<Record<string, unknown>>(
+    "@aws-sdk/lib-dynamodb"
+  )
   return {
     ...actual,
     DynamoDBDocumentClient: {
@@ -94,7 +96,9 @@ describe("ApAgingService (Accounts Payable Aging Report)", () => {
     expect(report.summaryTotals.totalDays61To90).toBe(20000)
 
     expect(report.bySupplier).toHaveLength(2)
-    const alphaGroup = report.bySupplier.find((s) => s.supplierId === "supp-001")
+    const alphaGroup = report.bySupplier.find(
+      (s) => s.supplierId === "supp-001"
+    )
     expect(alphaGroup?.totalOutstanding).toBe(15000)
     expect(alphaGroup?.current).toBe(10000)
     expect(alphaGroup?.days1To30).toBe(5000)

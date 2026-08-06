@@ -1,6 +1,6 @@
 /**
  * Accounts Payable (AP) Aging Report Domain Service
- * 
+ *
  * Generates statutory AP Aging reports compliant with Philippine BIR accounting standards.
  * Categorizes unpaid & partially paid purchase invoices into aging buckets:
  * - Current (0-30 days current / not overdue)
@@ -65,7 +65,8 @@ export class ApAgingService {
         const totalDue = inv.totalAmountDue || inv.subtotal || 0
         const totalPaid = inv.totalAmountPaid || 0
         const ewt = inv.totalEwtWithheld || 0
-        const balance = inv.outstandingBalance ?? round2(totalDue - (totalPaid + ewt))
+        const balance =
+          inv.outstandingBalance ?? round2(totalDue - (totalPaid + ewt))
 
         return balance > 0
       })
@@ -83,9 +84,13 @@ export class ApAgingService {
         const totalDue = inv.totalAmountDue || inv.subtotal || 0
         const totalPaid = inv.totalAmountPaid || 0
         const ewt = inv.totalEwtWithheld || 0
-        const balance = inv.outstandingBalance ?? round2(totalDue - (totalPaid + ewt))
+        const balance =
+          inv.outstandingBalance ?? round2(totalDue - (totalPaid + ewt))
 
-        const category = calculateApAgingCategory(inv.dueDate || inv.invoiceDate, asOfDate)
+        const category = calculateApAgingCategory(
+          inv.dueDate || inv.invoiceDate,
+          asOfDate
+        )
 
         let group = supplierGroupMap.get(inv.supplierId)
         if (!group) {

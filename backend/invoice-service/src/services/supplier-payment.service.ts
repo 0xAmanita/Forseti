@@ -1,6 +1,6 @@
 /**
  * Supplier Payment Domain Service
- * 
+ *
  * Manages Accounts Payable (AP) payments, withholding tax (EWT) tracking,
  * and purchase invoice balance settlements.
  */
@@ -39,7 +39,9 @@ export class SupplierPaymentService {
   /**
    * Helper method to fetch Purchase Invoice by ID
    */
-  private static async getPurchaseInvoice(purchaseInvoiceId: string): Promise<PurchaseInvoiceItem> {
+  private static async getPurchaseInvoice(
+    purchaseInvoiceId: string
+  ): Promise<PurchaseInvoiceItem> {
     const response = await docClient.send(
       new GetCommand({
         TableName: TABLE_NAME,
@@ -87,7 +89,8 @@ export class SupplierPaymentService {
     const financials = validateRecordSupplierPaymentInput(input)
 
     // Calculate current outstanding balance
-    const existingPayments = await this.listPaymentsForPurchaseInvoice(purchaseInvoiceId)
+    const existingPayments =
+      await this.listPaymentsForPurchaseInvoice(purchaseInvoiceId)
     const existingTotalPaid = existingPayments.reduce(
       (sum, p) => sum + (p.amount || 0),
       0
@@ -98,8 +101,12 @@ export class SupplierPaymentService {
     )
     const existingSettled = round2(existingTotalPaid + existingEwtWithheld)
 
-    const totalInvoiceDue = round2(invoice.totalAmountDue || invoice.subtotal || 0)
-    const currentOutstandingBalance = round2(Math.max(0, totalInvoiceDue - existingSettled))
+    const totalInvoiceDue = round2(
+      invoice.totalAmountDue || invoice.subtotal || 0
+    )
+    const currentOutstandingBalance = round2(
+      Math.max(0, totalInvoiceDue - existingSettled)
+    )
 
     // Overpayment Guard
     if (financials.totalSettlementAmount > currentOutstandingBalance) {
@@ -116,11 +123,15 @@ export class SupplierPaymentService {
     }
 
     const newTotalPaid = round2(existingTotalPaid + financials.amount)
-    const newTotalEwtWithheld = round2(existingEwtWithheld + financials.ewtAmount)
+    const newTotalEwtWithheld = round2(
+      existingEwtWithheld + financials.ewtAmount
+    )
     const newTotalSettled = round2(newTotalPaid + newTotalEwtWithheld)
 
-    const { outstandingBalance: newOutstandingBalance, paymentStatus: newPaymentStatus } =
-      evaluatePaymentStatus(totalInvoiceDue, newTotalSettled)
+    const {
+      outstandingBalance: newOutstandingBalance,
+      paymentStatus: newPaymentStatus,
+    } = evaluatePaymentStatus(totalInvoiceDue, newTotalSettled)
 
     const paymentId = uuidv4()
     const now = new Date().toISOString()
@@ -220,7 +231,9 @@ export class SupplierPaymentService {
   /**
    * Retrieves all payment history records for a Purchase Invoice
    */
-  static async listPaymentsForPurchaseInvoice(purchaseInvoiceId: string): Promise<SupplierPayment[]> {
+  static async listPaymentsForPurchaseInvoice(
+    purchaseInvoiceId: string
+  ): Promise<SupplierPayment[]> {
     try {
       const response = await docClient.send(
         new QueryCommand({
@@ -235,7 +248,9 @@ export class SupplierPaymentService {
 
       return (response.Items as SupplierPayment[]) || []
     } catch (error: unknown) {
-      logger.error("Failed to query payments for purchase invoice", error, { purchaseInvoiceId })
+      logger.error("Failed to query payments for purchase invoice", error, {
+        purchaseInvoiceId,
+      })
       throw error
     }
   }

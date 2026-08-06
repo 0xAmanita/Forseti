@@ -11,22 +11,22 @@ describe("Payment Validators & AP Aging Math", () => {
     it("validates valid payment input successfully", () => {
       const result = validateRecordSupplierPaymentInput({
         paymentDate: "2026-08-06",
-        amount: 5000.00,
-        ewtAmount: 100.00,
+        amount: 5000.0,
+        ewtAmount: 100.0,
         paymentMethod: "BANK_TRANSFER",
         referenceNumber: "REF-12345",
       })
 
-      expect(result.amount).toBe(5000.00)
-      expect(result.ewtAmount).toBe(100.00)
-      expect(result.totalSettlementAmount).toBe(5100.00)
+      expect(result.amount).toBe(5000.0)
+      expect(result.ewtAmount).toBe(100.0)
+      expect(result.totalSettlementAmount).toBe(5100.0)
     })
 
     it("throws 400 AppError for invalid paymentDate", () => {
       expect(() =>
         validateRecordSupplierPaymentInput({
           paymentDate: "invalid-date",
-          amount: 5000.00,
+          amount: 5000.0,
           paymentMethod: "CASH",
         })
       ).toThrowError("paymentDate is required")
@@ -75,24 +75,36 @@ describe("Payment Validators & AP Aging Math", () => {
 
   describe("calculateApAgingCategory", () => {
     it("categorizes current (not past due) invoices", () => {
-      expect(calculateApAgingCategory("2026-08-10", "2026-08-06")).toBe("current")
-      expect(calculateApAgingCategory("2026-08-06", "2026-08-06")).toBe("current")
+      expect(calculateApAgingCategory("2026-08-10", "2026-08-06")).toBe(
+        "current"
+      )
+      expect(calculateApAgingCategory("2026-08-06", "2026-08-06")).toBe(
+        "current"
+      )
     })
 
     it("categorizes 1-30 days past due invoices", () => {
-      expect(calculateApAgingCategory("2026-07-20", "2026-08-06")).toBe("days1To30")
+      expect(calculateApAgingCategory("2026-07-20", "2026-08-06")).toBe(
+        "days1To30"
+      )
     })
 
     it("categorizes 31-60 days past due invoices", () => {
-      expect(calculateApAgingCategory("2026-06-25", "2026-08-06")).toBe("days31To60")
+      expect(calculateApAgingCategory("2026-06-25", "2026-08-06")).toBe(
+        "days31To60"
+      )
     })
 
     it("categorizes 61-90 days past due invoices", () => {
-      expect(calculateApAgingCategory("2026-05-25", "2026-08-06")).toBe("days61To90")
+      expect(calculateApAgingCategory("2026-05-25", "2026-08-06")).toBe(
+        "days61To90"
+      )
     })
 
     it("categorizes 90+ days past due invoices", () => {
-      expect(calculateApAgingCategory("2026-03-01", "2026-08-06")).toBe("days90Plus")
+      expect(calculateApAgingCategory("2026-03-01", "2026-08-06")).toBe(
+        "days90Plus"
+      )
     })
   })
 })

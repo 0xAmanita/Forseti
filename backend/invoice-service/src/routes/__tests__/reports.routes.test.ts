@@ -75,7 +75,9 @@ describe("Reports API Routes (AP Aging Report)", () => {
         },
         bySupplier: [],
       }
-      vi.mocked(ApAgingService.generateApAgingReport).mockResolvedValueOnce(mockReport as any)
+      vi.mocked(ApAgingService.generateApAgingReport).mockResolvedValueOnce(
+        mockReport as any
+      )
 
       const res = await app.request("/reports/ap-aging?asOfDate=2026-08-06", {
         headers: {

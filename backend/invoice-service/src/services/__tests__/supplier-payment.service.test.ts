@@ -33,7 +33,9 @@ vi.mock("../audit.service", () => ({
 // Mock DynamoDB Client
 const mockSend = vi.hoisted(() => vi.fn())
 vi.mock("@aws-sdk/lib-dynamodb", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("@aws-sdk/lib-dynamodb")
+  const actual = await vi.importActual<Record<string, unknown>>(
+    "@aws-sdk/lib-dynamodb"
+  )
   return {
     ...actual,
     DynamoDBDocumentClient: {
@@ -134,7 +136,9 @@ describe("SupplierPaymentService (Accounts Payable Payments)", () => {
           "user-1",
           "user1@company.com"
         )
-      ).rejects.toThrowError("Payments cannot be recorded against purchase invoices with status 'DRAFT'")
+      ).rejects.toThrowError(
+        "Payments cannot be recorded against purchase invoices with status 'DRAFT'"
+      )
     })
 
     it("rejects payment exceeding current outstanding balance", async () => {
@@ -172,7 +176,8 @@ describe("SupplierPaymentService (Accounts Payable Payments)", () => {
       ]
       mockSend.mockResolvedValueOnce({ Items: mockPayments })
 
-      const payments = await SupplierPaymentService.listPaymentsForPurchaseInvoice("pi-100")
+      const payments =
+        await SupplierPaymentService.listPaymentsForPurchaseInvoice("pi-100")
       expect(payments).toHaveLength(1)
       expect(payments).toEqual(mockPayments)
     })

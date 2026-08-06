@@ -1,6 +1,6 @@
 /**
  * Supplier Payment Validation & AP Aging Math Utilities
- * 
+ *
  * Compliant with Philippine BIR tax reporting and statutory Accounts Payable standards.
  */
 
@@ -40,7 +40,11 @@ export function validateRecordSupplierPaymentInput(
     )
   }
 
-  if (typeof input.amount !== "number" || isNaN(input.amount) || input.amount <= 0) {
+  if (
+    typeof input.amount !== "number" ||
+    isNaN(input.amount) ||
+    input.amount <= 0
+  ) {
     throw new AppError(
       400,
       ErrorCode.INVALID_INPUT,
@@ -50,7 +54,11 @@ export function validateRecordSupplierPaymentInput(
 
   let ewt = 0
   if (input.ewtAmount !== undefined) {
-    if (typeof input.ewtAmount !== "number" || isNaN(input.ewtAmount) || input.ewtAmount < 0) {
+    if (
+      typeof input.ewtAmount !== "number" ||
+      isNaN(input.ewtAmount) ||
+      input.ewtAmount < 0
+    ) {
       throw new AppError(
         400,
         ErrorCode.INVALID_INPUT,
@@ -109,11 +117,7 @@ export function evaluatePaymentStatus(
 }
 
 export type ApAgingCategory =
-  | "current"
-  | "days1To30"
-  | "days31To60"
-  | "days61To90"
-  | "days90Plus"
+  "current" | "days1To30" | "days31To60" | "days61To90" | "days90Plus"
 
 /**
  * Calculates AP aging bucket category based on invoice due date vs asOfDate.
