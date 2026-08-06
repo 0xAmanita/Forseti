@@ -123,4 +123,23 @@ export class AuditService {
       afterState: { invoiceId, outputVat, grandTotal },
     })
   }
+
+  static async logPaymentRecorded(
+    paymentId: string,
+    invoiceId: string,
+    amount: number,
+    ewtAmount: number,
+    actorId: string,
+    actorEmail: string
+  ): Promise<void> {
+    await this.log({
+      entityId: paymentId,
+      eventType: "PAYMENT_RECORDED",
+      actorId,
+      actorEmail,
+      action: "RECORD_INVOICE_PAYMENT",
+      resource: "Payment",
+      afterState: { paymentId, invoiceId, amount, ewtAmount },
+    })
+  }
 }

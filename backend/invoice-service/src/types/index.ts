@@ -4,6 +4,25 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
 export type InvoiceStatus = "DRAFT" | "ISSUED"
 
+// AR/payment lifecycle of an invoice, derived from its collection records.
+// Kept separate from InvoiceStatus (DRAFT/ISSUED), which describes the
+// invoice's document lifecycle, not how much of it has been collected.
+export type PaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID"
+
+export type PaymentMethod =
+  "CASH" | "BANK_TRANSFER" | "CHECK" | "ONLINE_TRANSFER"
+
+// Tracks whether the BIR Form 2307 (certificate of final/information return)
+// for withheld EWT has been received from the customer or is still expected.
+export type Bir2307Status = "EXPECTED" | "RECEIVED"
+
+export interface Bir2307 {
+  status: Bir2307Status
+  referenceNumber?: string
+  taxPeriod?: string
+  issuedAt?: string
+}
+
 export type VatType = "VATABLE" | "ZERO_RATED" | "EXEMPT"
 
 export type VatClassification =
@@ -77,6 +96,12 @@ export interface Invoice {
   issuedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
+  // AR/collections fields. Present on invoices created after the
+  // collections feature shipped; defaulted on read for pre-existing
+  // records (see InvoiceService.toInvoice).
+  appliedAmount?: number
+  outstandingAmount?: number
+  paymentStatus?: PaymentStatus
   totalCreditMemos?: number
   totalDebitMemos?: number
   netPayableBalance?: number
@@ -211,6 +236,48 @@ export interface ListInvoicesQuery {
   limit?: number
 }
 
+// A customer collection (deposit) applied to a sales invoice. `amount` is the
+// actual cash received; `appliedAmount` = amount + ewtAmount is what reduces
+// the invoice's outstanding AR balance, since EWT withheld by the buyer still
+// settles that portion of the invoice (recoverable later via BIR Form 2307).
+export interface Payment {
+  paymentId: string
+  invoiceId: string
+  paymentDate: string
+  amount: number
+  appliedAmount: number
+  ewtAmount: number
+  ewtRate?: number
+  ewtAtcCode?: string
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+  bir2307?: Bir2307
+  createdBy: string
+  createdAt: string
+}
+
+export interface PaymentItem extends Payment {
+  PK: string
+  SK: string
+  entityType: "PAYMENT"
+}
+
+export interface RecordPaymentRequest {
+  paymentDate: string
+  amount: number
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+  ewtAmount?: number
+  ewtRate?: number
+  ewtAtcCode?: string
+  bir2307Status?: Bir2307Status
+  bir2307ReferenceNumber?: string
+  bir2307TaxPeriod?: string
+  bir2307IssuedAt?: string
+}
+
 export interface JWTPayload {
   sub: string
   email: string
@@ -341,6 +408,7 @@ export type AuditEventType =
   | "INVOICE_ISSUED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "PAYMENT_RECORDED"
   | "CREDIT_MEMO_CREATED"
   | "DEBIT_MEMO_CREATED"
   | "PURCHASE_INVOICE_CREATED"

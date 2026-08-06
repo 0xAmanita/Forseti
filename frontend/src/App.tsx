@@ -8,6 +8,7 @@ import UsersPage from './pages/UsersPage';
 import AuditLogPage from './pages/AuditLogPage';
 import InvoicesPage from './pages/InvoicesPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
+import SellerProfilePage from './pages/SellerProfilePage';
 import Layout from './components/Layout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,7 @@ function App() {
           <Route path="/accept-invite" element={<PublicRoute><AcceptInvitationPage /></PublicRoute>} />
           <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/invoice-series" element={<ProtectedRoute><InvoiceSeriesPage /></ProtectedRoute>} />
+          <Route path="/seller-profile" element={<ProtectedRoute><SellerProfilePage /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
           <Route path="/audit-logs" element={<ProtectedRoute><AuditLogPage /></ProtectedRoute>} />
           <Route path="/invoices" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />

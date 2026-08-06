@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
+const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
 const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
@@ -226,10 +227,36 @@ export const api = {
   validateInvoiceV2: (invoiceId: string) =>
     request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }, INVOICE_API_BASE),
 
+  // Sales-invoice collections (payments) API
+  listPaymentsV2: (invoiceId: string) =>
+    request(`/sales-invoices/${invoiceId}/payments`, {}, INVOICE_API_BASE),
+
+  recordPaymentV2: (invoiceId: string, data: Record<string, unknown>) =>
+    request(`/sales-invoices/${invoiceId}/payments`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  // Seller profile API endpoints
+  createProfile: (data: Record<string, unknown>) =>
+    request('/profiles', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, PROFILE_API_BASE),
+
+  getProfile: (profileId: string) =>
+    request(`/profiles/${profileId}`, {}, PROFILE_API_BASE),
+
+  updateProfile: (profileId: string, data: Record<string, unknown>, version: number) =>
+    request(`/profiles/${profileId}`, {
+      method: 'PATCH',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify(data),
+    }, PROFILE_API_BASE),
+
   // Invoice Series API endpoints (local Hono backend)
   listInvoiceSeries: (companyId: string) =>
     request(`/invoice-series?company_id=${encodeURIComponent(companyId)}`),
-
   getInvoiceSeries: (seriesId: string, companyId: string) =>
     request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`),
 
