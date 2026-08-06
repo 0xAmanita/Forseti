@@ -4,6 +4,25 @@ export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "VOID"
 
+// AR/payment lifecycle of an invoice, derived from its collection records.
+// Kept separate from InvoiceStatus (DRAFT/ISSUED), which describes the
+// invoice's document lifecycle, not how much of it has been collected.
+export type PaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID"
+
+export type PaymentMethod =
+  "CASH" | "BANK_TRANSFER" | "CHECK" | "ONLINE_TRANSFER"
+
+// Tracks whether the BIR Form 2307 (certificate of final/information return)
+// for withheld EWT has been received from the customer or is still expected.
+export type Bir2307Status = "EXPECTED" | "RECEIVED"
+
+export interface Bir2307 {
+  status: Bir2307Status
+  referenceNumber?: string
+  taxPeriod?: string
+  issuedAt?: string
+}
+
 export type VatType = "VATABLE" | "ZERO_RATED" | "EXEMPT"
 
 export type VatClassification =
@@ -80,6 +99,12 @@ export interface Invoice {
   voidedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
+  // AR/collections fields. Present on invoices created after the
+  // collections feature shipped; defaulted on read for pre-existing
+  // records (see InvoiceService.toInvoice).
+  appliedAmount?: number
+  outstandingAmount?: number
+  paymentStatus?: PaymentStatus
   totalCreditMemos?: number
   totalDebitMemos?: number
   netPayableBalance?: number
@@ -218,6 +243,48 @@ export interface ListInvoicesQuery {
   limit?: number
 }
 
+// A customer collection (deposit) applied to a sales invoice. `amount` is the
+// actual cash received; `appliedAmount` = amount + ewtAmount is what reduces
+// the invoice's outstanding AR balance, since EWT withheld by the buyer still
+// settles that portion of the invoice (recoverable later via BIR Form 2307).
+export interface Payment {
+  paymentId: string
+  invoiceId: string
+  paymentDate: string
+  amount: number
+  appliedAmount: number
+  ewtAmount: number
+  ewtRate?: number
+  ewtAtcCode?: string
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+  bir2307?: Bir2307
+  createdBy: string
+  createdAt: string
+}
+
+export interface PaymentItem extends Payment {
+  PK: string
+  SK: string
+  entityType: "PAYMENT"
+}
+
+export interface RecordPaymentRequest {
+  paymentDate: string
+  amount: number
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+  ewtAmount?: number
+  ewtRate?: number
+  ewtAtcCode?: string
+  bir2307Status?: Bir2307Status
+  bir2307ReferenceNumber?: string
+  bir2307TaxPeriod?: string
+  bir2307IssuedAt?: string
+}
+
 export interface JWTPayload {
   sub: string
   email: string
@@ -261,6 +328,7 @@ export enum ErrorCode {
   TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
   INVOICE_OVER_CREDIT_EXCEEDED = "INVOICE_OVER_CREDIT_EXCEEDED",
   INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
+  IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
 }
 
 export class AppError extends Error {
@@ -348,8 +416,107 @@ export type AuditEventType =
   | "INVOICE_VOIDED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "PAYMENT_RECORDED"
   | "CREDIT_MEMO_CREATED"
   | "DEBIT_MEMO_CREATED"
+  | "PURCHASE_INVOICE_CREATED"
+  | "PURCHASE_INVOICE_UPDATED"
+  | "PURCHASE_INVOICE_POSTED"
+
+export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
+
+export interface PurchaseInvoiceLineItem {
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  vatType: VatType
+  vatAmount: number
+  atcCode?: string
+  ewtRate?: number
+  ewtAmount?: number
+}
+
+export type PurchaseInvoiceLineItemInput = {
+  description: string
+  quantity: number
+  unitPrice: number
+  vatType?: VatType
+  atcCode?: string
+  ewtRate?: number
+}
+
+export interface PurchaseInvoice {
+  purchaseInvoiceId: string
+  supplierId: string
+  supplierInvoiceNumber: string
+  supplierName: string
+  supplierTin: string
+  supplierAddress?: string
+  status: PurchaseInvoiceStatus
+  invoiceDate: string
+  dueDate: string
+  lineItems: PurchaseInvoiceLineItem[]
+  subtotal: number
+  totalVatAmount: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  totalWithholdingTax: number
+  totalAmountDue: number
+  notes?: string
+  version: number
+  createdBy: string
+  createdAt: string
+  updatedBy?: string
+  updatedAt?: string
+  postedAt?: string
+  postedBy?: string
+}
+
+export interface PurchaseInvoiceItem extends PurchaseInvoice {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  GSI2PK: string
+  GSI2SK: string
+  entityType: "PURCHASE_INVOICE"
+}
+
+export interface CreatePurchaseInvoiceRequest {
+  supplierId: string
+  supplierInvoiceNumber: string
+  supplierName: string
+  supplierTin: string
+  supplierAddress?: string
+  lineItems: PurchaseInvoiceLineItemInput[]
+  invoiceDate: string
+  dueDate: string
+  notes?: string
+}
+
+export interface UpdatePurchaseInvoiceRequest {
+  supplierId?: string
+  supplierInvoiceNumber?: string
+  supplierName?: string
+  supplierTin?: string
+  supplierAddress?: string
+  lineItems?: PurchaseInvoiceLineItemInput[]
+  invoiceDate?: string
+  dueDate?: string
+  notes?: string
+  status?: PurchaseInvoiceStatus
+}
+
+export interface ListPurchaseInvoicesQuery {
+  status?: PurchaseInvoiceStatus
+  supplierId?: string
+  invoiceNumber?: string
+  dateFrom?: string
+  dateTo?: string
+  limit?: number
+}
 
 export interface AuditLogEntry {
   entityId: string

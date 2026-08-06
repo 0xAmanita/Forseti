@@ -55,7 +55,7 @@ class ProfileApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
-                "PROFILES_TABLE": profiles_table.table_name,
+                "APP_TABLE": profiles_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",

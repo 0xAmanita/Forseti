@@ -4,6 +4,10 @@ import { validateTIN } from '../utils/validation/tin';
 
 type InvoiceStatus = 'DRAFT' | 'ISSUED';
 
+type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
+type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHECK' | 'ONLINE_TRANSFER';
+type Bir2307Status = 'EXPECTED' | 'RECEIVED';
+
 interface LineItem {
   description: string;
   quantity: number;
@@ -33,6 +37,25 @@ interface Invoice {
   updatedAt?: string;
   issuedAt?: string;
   issuedBy?: string;
+  appliedAmount?: number;
+  outstandingAmount?: number;
+  paymentStatus?: PaymentStatus;
+}
+
+interface Payment {
+  paymentId: string;
+  invoiceId: string;
+  paymentDate: string;
+  amount: number;
+  appliedAmount: number;
+  ewtAmount: number;
+  ewtRate?: number;
+  paymentMethod: PaymentMethod;
+  referenceNumber?: string;
+  notes?: string;
+  bir2307?: { status: Bir2307Status; referenceNumber?: string; taxPeriod?: string; issuedAt?: string };
+  createdBy: string;
+  createdAt: string;
 }
 
 type LineItemType = 'item' | 'service';
@@ -56,6 +79,19 @@ const statusColors: Record<InvoiceStatus, string> = {
   ISSUED: '#065f46',
 };
 
+const paymentStatusColors: Record<PaymentStatus, string> = {
+  UNPAID: '#b91c1c',
+  PARTIALLY_PAID: '#b45309',
+  PAID: '#065f46',
+};
+
+const paymentMethodLabels: Record<PaymentMethod, string> = {
+  CASH: 'Cash',
+  BANK_TRANSFER: 'Bank Transfer',
+  CHECK: 'Check',
+  ONLINE_TRANSFER: 'Online Transfer',
+};
+
 const thStyle: React.CSSProperties = {
   textAlign: 'left', padding: '10px 12px', fontSize: 11, fontWeight: 600, color: '#64748b',
   textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid #334155',
@@ -77,6 +113,27 @@ export default function InvoicesPage() {
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [validatingId, setValidatingId] = useState<string | null>(null);
   const [validatedSuccess, setValidatedSuccess] = useState<boolean | null>(null);
+
+  const [paymentsByInvoice, setPaymentsByInvoice] = useState<Record<string, Payment[]>>({});
+  const [paymentsLoading, setPaymentsLoading] = useState<string | null>(null);
+  const [paymentsError, setPaymentsError] = useState<string | null>(null);
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [paymentInvoiceId, setPaymentInvoiceId] = useState<string | null>(null);
+  const [recordingPayment, setRecordingPayment] = useState(false);
+  const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
+
+  const [paymentForm, setPaymentForm] = useState({
+    paymentDate: new Date().toISOString().slice(0, 10),
+    amount: '',
+    paymentMethod: 'BANK_TRANSFER' as PaymentMethod,
+    referenceNumber: '',
+    notes: '',
+    ewtAmount: '',
+    ewtRate: '',
+    bir2307Status: '' as Bir2307Status | '',
+    bir2307ReferenceNumber: '',
+    bir2307TaxPeriod: '',
+  });
 
   const [form, setForm] = useState({
     customerName: '',
@@ -105,6 +162,106 @@ export default function InvoicesPage() {
   }, []);
 
   useEffect(() => { fetchInvoices(statusFilter); }, [statusFilter, fetchInvoices]);
+
+  const loadPayments = useCallback(async (invoiceId: string) => {
+    setPaymentsLoading(invoiceId);
+    setPaymentsError(null);
+    try {
+      const res = await api.listPaymentsV2(invoiceId);
+      setPaymentsByInvoice((prev) => ({
+        ...prev,
+        [invoiceId]: res.success && res.data?.payments ? res.data.payments : [],
+      }));
+    } catch (err: any) {
+      setPaymentsError(err.message || 'Failed to load payments');
+    } finally {
+      setPaymentsLoading(null);
+    }
+  }, []);
+
+  const openPaymentForm = (inv: Invoice) => {
+    const outstanding = inv.outstandingAmount ?? inv.grandTotal;
+    setPaymentInvoiceId(inv.invoiceId);
+    setPaymentForm({
+      paymentDate: new Date().toISOString().slice(0, 10),
+      amount: outstanding > 0 ? String(outstanding) : '',
+      paymentMethod: 'BANK_TRANSFER',
+      referenceNumber: '',
+      notes: '',
+      ewtAmount: '',
+      ewtRate: '',
+      bir2307Status: '',
+      bir2307ReferenceNumber: '',
+      bir2307TaxPeriod: '',
+    });
+    setShowPaymentForm(true);
+  };
+
+  const closePaymentForm = () => {
+    setShowPaymentForm(false);
+    setPaymentInvoiceId(null);
+  };
+
+  const handlePaymentFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setPaymentForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paymentInvoiceId) return;
+    setPaymentsError(null);
+
+    const amount = parseFloat(paymentForm.amount);
+    if (isNaN(amount) || amount <= 0) { setPaymentsError('Payment amount must be greater than 0'); return; }
+    const ewt = parseFloat(paymentForm.ewtAmount || '0') || 0;
+    if (ewt < 0) { setPaymentsError('EWT amount cannot be negative'); return; }
+    if (ewt > amount) { setPaymentsError('EWT amount cannot exceed the cash payment'); return; }
+    const ewtRate = paymentForm.ewtRate.trim() !== '' ? parseFloat(paymentForm.ewtRate) : undefined;
+    if (ewtRate !== undefined && (isNaN(ewtRate) || ewtRate < 0 || ewtRate > 1)) { setPaymentsError('EWT rate must be between 0 and 1'); return; }
+    if (paymentForm.bir2307Status === 'RECEIVED' && !paymentForm.bir2307ReferenceNumber.trim()) { setPaymentsError('Reference number is required when the 2307 is RECEIVED'); return; }
+    if (paymentForm.bir2307Status === 'EXPECTED' && paymentForm.bir2307ReferenceNumber.trim()) { setPaymentsError('Reference number cannot be provided while the 2307 is EXPECTED'); return; }
+    if ((paymentForm.bir2307Status || paymentForm.bir2307ReferenceNumber || paymentForm.bir2307TaxPeriod) && ewt <= 0) { setPaymentsError('BIR 2307 information requires an EWT amount'); return; }
+
+    const payload: Record<string, unknown> = {
+      paymentDate: paymentForm.paymentDate,
+      amount,
+      paymentMethod: paymentForm.paymentMethod,
+      ...(paymentForm.referenceNumber.trim() ? { referenceNumber: paymentForm.referenceNumber.trim() } : {}),
+      ...(paymentForm.notes.trim() ? { notes: paymentForm.notes.trim() } : {}),
+      ...(ewt > 0 ? { ewtAmount: ewt } : {}),
+      ...(ewtRate !== undefined && ewt > 0 ? { ewtRate } : {}),
+      ...(ewt > 0 && paymentForm.bir2307Status ? { bir2307Status: paymentForm.bir2307Status } : {}),
+      ...(ewt > 0 && paymentForm.bir2307Status === 'RECEIVED' ? { bir2307ReferenceNumber: paymentForm.bir2307ReferenceNumber.trim() } : {}),
+      ...(ewt > 0 && paymentForm.bir2307TaxPeriod ? { bir2307TaxPeriod: paymentForm.bir2307TaxPeriod } : {}),
+    };
+
+    setRecordingPayment(true);
+    try {
+      const res = await api.recordPaymentV2(paymentInvoiceId, payload);
+      if (res.success && res.data) {
+        setInvoices((prev) => prev.map((inv) => (inv.invoiceId === paymentInvoiceId ? res.data.invoice : inv)));
+        setPaymentsByInvoice((prev) => ({
+          ...prev,
+          [paymentInvoiceId]: [...(prev[paymentInvoiceId] || []), res.data.payment],
+        }));
+        setPaymentSuccess(`Payment of ${formatCurrency(res.data.payment.appliedAmount)} recorded.`);
+        closePaymentForm();
+        setTimeout(() => setPaymentSuccess(null), 4000);
+      } else {
+        setPaymentsError(res.error || 'Failed to record payment');
+      }
+    } catch (err: any) {
+      setPaymentsError(err.message || 'Failed to record payment');
+    } finally {
+      setRecordingPayment(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedId && paymentsByInvoice[selectedId] === undefined && !paymentsLoading) {
+      loadPayments(selectedId);
+    }
+  }, [selectedId, paymentsByInvoice, paymentsLoading, loadPayments]);
 
   const resetForm = () => {
     setForm({ customerName: '', customerAddress: '', customerTin: '', vatRate: '0.12', invoiceDate: '', dueDate: '', notes: '' });
@@ -258,6 +415,12 @@ const handleValidate = async (inv: Invoice) => {
         </div>
       )}
 
+      {paymentSuccess && (
+        <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>
+          {paymentSuccess}
+        </div>
+      )}
+
       {validatedSuccess === false && validationErrors.length > 0 && (
         <div style={{ background: '#450a0a', border: '1px solid #991b1b', borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
           <h4 style={{ margin: '0 0 8px 0', fontSize: 12, color: '#fca5a5' }}>Validation Failed</h4>
@@ -390,6 +553,77 @@ const handleValidate = async (inv: Invoice) => {
                               <tr><td colSpan={4} style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 700, fontSize: 13 }}>Grand Total</td><td style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 700 }}>{formatCurrency(inv.grandTotal)}</td></tr>
                             </tfoot>
                           </table>
+
+                          {(inv.outstandingAmount !== undefined || inv.paymentStatus) && (
+                            <div style={{ display: 'flex', gap: 24, alignItems: 'center', marginTop: 16, padding: '12px 16px', background: '#1e293b', borderRadius: 8, border: '1px solid #334155' }}>
+                              <div>
+                                <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Status</div>
+                                <span style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'], color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600, marginTop: 4 }}>
+                                  {inv.paymentStatus || 'UNPAID'}
+                                </span>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Applied</div>
+                                <div style={{ fontSize: 14, fontWeight: 600, color: '#e2e8f0', marginTop: 4 }}>{formatCurrency(inv.appliedAmount || 0)}</div>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Outstanding</div>
+                                <div style={{ fontSize: 14, fontWeight: 700, color: (inv.outstandingAmount || 0) > 0 ? '#fbbf24' : '#4ade80', marginTop: 4 }}>{formatCurrency(inv.outstandingAmount || 0)}</div>
+                              </div>
+                            </div>
+                          )}
+
+                          <div style={{ marginTop: 20 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                              <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Collections / Payments</h4>
+                              <button
+                                onClick={() => openPaymentForm(inv)}
+                                disabled={(inv.outstandingAmount || 0) <= 0}
+                                style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: (inv.outstandingAmount || 0) > 0 ? 'pointer' : 'not-allowed', opacity: (inv.outstandingAmount || 0) > 0 ? 1 : 0.5 }}
+                              >
+                                + Record Payment
+                              </button>
+                            </div>
+
+                            {paymentsLoading === inv.invoiceId ? (
+                              <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>Loading payments...</p>
+                            ) : (paymentsByInvoice[inv.invoiceId] || []).length === 0 ? (
+                              <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>No payments recorded for this invoice.</p>
+                            ) : (
+                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                                <thead>
+                                  <tr style={{ color: '#64748b', borderBottom: '1px solid #334155' }}>
+                                    <th style={{ textAlign: 'left', padding: '6px 8px' }}>Date</th>
+                                    <th style={{ textAlign: 'left', padding: '6px 8px' }}>Method</th>
+                                    <th style={{ textAlign: 'left', padding: '6px 8px' }}>Reference</th>
+                                    <th style={{ textAlign: 'right', padding: '6px 8px' }}>Cash</th>
+                                    <th style={{ textAlign: 'right', padding: '6px 8px' }}>EWT</th>
+                                    <th style={{ textAlign: 'right', padding: '6px 8px' }}>Applied</th>
+                                    <th style={{ textAlign: 'left', padding: '6px 8px' }}>2307</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {(paymentsByInvoice[inv.invoiceId] || []).map((p) => (
+                                    <tr key={p.paymentId} style={{ borderBottom: '1px solid #1e293b' }}>
+                                      <td style={{ padding: '6px 8px', color: '#94a3b8' }}>{formatDate(p.paymentDate)}</td>
+                                      <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{paymentMethodLabels[p.paymentMethod]}</td>
+                                      <td style={{ padding: '6px 8px', color: '#94a3b8', fontFamily: 'monospace', fontSize: 11 }}>{p.referenceNumber || '\u2014'}</td>
+                                      <td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(p.amount)}</td>
+                                      <td style={{ padding: '6px 8px', textAlign: 'right', color: p.ewtAmount > 0 ? '#fbbf24' : '#64748b' }}>{p.ewtAmount > 0 ? formatCurrency(p.ewtAmount) : '\u2014'}</td>
+                                      <td style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 600 }}>{formatCurrency(p.appliedAmount)}</td>
+                                      <td style={{ padding: '6px 8px', color: '#94a3b8' }}>
+                                        {p.bir2307 ? (
+                                          <span style={{ background: p.bir2307.status === 'RECEIVED' ? '#065f46' : '#b45309', color: '#fff', fontSize: 10, padding: '1px 6px', borderRadius: 3, fontWeight: 600 }}>
+                                            {p.bir2307.status === 'RECEIVED' ? `2307: ${p.bir2307.referenceNumber || 'RECEIVED'}` : '2307: EXPECTED'}
+                                          </span>
+                                        ) : '\u2014'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -482,6 +716,100 @@ const handleValidate = async (inv: Invoice) => {
                 <button type="button" onClick={resetForm} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '10px 20px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" disabled={saving} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer' }}>
                   {saving ? 'Saving...' : editingId ? 'Update Invoice' : 'Create Invoice'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showPaymentForm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1001 }} onClick={closePaymentForm}>
+          <div style={{ background: '#1e293b', borderRadius: 12, padding: 28, width: '90%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', border: '1px solid #334155' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 20px 0', color: '#f8fafc' }}>Record Payment</h2>
+
+            {paymentsError && (
+              <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: '10px 14px', borderRadius: 6, fontSize: 12, marginBottom: 16 }}>{paymentsError}</div>
+            )}
+
+            <form onSubmit={handleRecordPayment}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={labelStyle}>Payment Date *</label>
+                  <input name="paymentDate" type="date" value={paymentForm.paymentDate} onChange={handlePaymentFormChange} style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Amount (Cash Received) *</label>
+                  <input name="amount" type="number" min="0" step="0.01" value={paymentForm.amount} onChange={handlePaymentFormChange} style={inputStyle} placeholder="0.00" />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={labelStyle}>Payment Method *</label>
+                  <select name="paymentMethod" value={paymentForm.paymentMethod} onChange={handlePaymentFormChange} style={inputStyle}>
+                    {(Object.keys(paymentMethodLabels) as PaymentMethod[]).map((m) => (
+                      <option key={m} value={m}>{paymentMethodLabels[m]}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>Payment / Reference Number</label>
+                  <input name="referenceNumber" value={paymentForm.referenceNumber} onChange={handlePaymentFormChange} style={inputStyle} placeholder="e.g. PAY-001" />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={labelStyle}>EWT Amount (if withheld)</label>
+                  <input name="ewtAmount" type="number" min="0" step="0.01" value={paymentForm.ewtAmount} onChange={handlePaymentFormChange} style={inputStyle} placeholder="0.00" />
+                </div>
+                <div>
+                  <label style={labelStyle}>EWT Rate (0.02 = 2%)</label>
+                  <input name="ewtRate" type="number" min="0" max="1" step="0.001" value={paymentForm.ewtRate} onChange={handlePaymentFormChange} style={inputStyle} placeholder="e.g. 0.02" />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label style={labelStyle}>BIR 2307 Status</label>
+                  <select name="bir2307Status" value={paymentForm.bir2307Status} onChange={handlePaymentFormChange} style={inputStyle}>
+                    <option value="">N/A</option>
+                    <option value="EXPECTED">Expected</option>
+                    <option value="RECEIVED">Received</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>2307 Reference Number</label>
+                  <input name="bir2307ReferenceNumber" value={paymentForm.bir2307ReferenceNumber} onChange={handlePaymentFormChange} style={inputStyle} placeholder="e.g. 2307-2026-0001" />
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>2307 Tax Period (optional)</label>
+                <input name="bir2307TaxPeriod" value={paymentForm.bir2307TaxPeriod} onChange={handlePaymentFormChange} style={inputStyle} placeholder="e.g. 2026-07" />
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>Notes (optional)</label>
+                <textarea name="notes" value={paymentForm.notes} onChange={handlePaymentFormChange} style={{ ...inputStyle, resize: 'vertical', minHeight: 50 }} placeholder="Additional notes" />
+              </div>
+
+              <div style={{ background: '#0f172a', borderRadius: 6, padding: 12, marginBottom: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+                  <span>EWT withheld</span>
+                  <span>{formatCurrency(parseFloat(paymentForm.ewtAmount || '0') || 0)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: '#38bdf8' }}>
+                  <span>Total applied to invoice</span>
+                  <span>{formatCurrency(((parseFloat(paymentForm.amount || '0') || 0) + (parseFloat(paymentForm.ewtAmount || '0') || 0)))}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button type="button" onClick={closePaymentForm} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '10px 20px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" disabled={recordingPayment} style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: recordingPayment ? 'not-allowed' : 'pointer' }}>
+                  {recordingPayment ? 'Recording...' : 'Record Payment'}
                 </button>
               </div>
             </form>

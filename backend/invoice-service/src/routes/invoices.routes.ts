@@ -10,6 +10,12 @@ import {
   assertValidLineItems,
   assertValidDates,
   assertValidVoidReason,
+  assertValidPaymentDate,
+  assertValidPaymentAmount,
+  assertValidEwtAmount,
+  assertValidEwtRate,
+  assertValidPaymentMethod,
+  assertValidBir2307Status,
 } from "../utils/validators"
 import {
   AppError,
@@ -19,6 +25,7 @@ import {
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
   ClassifyInvoiceRequest,
+  RecordPaymentRequest,
   ValidationError,
   VoidInvoiceRequest,
 } from "../types"
@@ -666,6 +673,137 @@ invoices.post("/:invoiceId/classify", requireAuth, async (c) => {
       {
         status: "VALIDATION_FAILED",
         error: "Failed to classify invoice line items",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.post("/:invoiceId/payments", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const body = (await c.req.json()) as RecordPaymentRequest
+
+    validateRequiredFields(body, ["paymentDate", "amount", "paymentMethod"])
+    assertValidPaymentDate(body.paymentDate)
+    assertValidPaymentAmount(body.amount)
+    assertValidPaymentMethod(body.paymentMethod)
+    if (body.ewtAmount !== undefined) {
+      assertValidEwtAmount(body.ewtAmount)
+    }
+    if (body.ewtRate !== undefined) {
+      assertValidEwtRate(body.ewtRate)
+    }
+    if (body.bir2307Status !== undefined) {
+      assertValidBir2307Status(body.bir2307Status)
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const result = await InvoiceService.recordPayment(
+      invoiceId,
+      body,
+      currentUser
+    )
+
+    if (!result) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "Invoice has been modified by another request. Please re-fetch and retry."
+      )
+    }
+
+    await AuditService.logPaymentRecorded(
+      result.payment.paymentId,
+      invoiceId,
+      result.payment.amount,
+      result.payment.ewtAmount,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice payment recorded via API", {
+      invoiceId,
+      paymentId: result.payment.paymentId,
+      recordedBy: currentUser.userId,
+      paymentStatus: result.invoice.paymentStatus,
+    })
+
+    return c.json(
+      {
+        success: true,
+        data: { payment: result.payment, invoice: result.invoice },
+      },
+      201
+    )
+  } catch (error) {
+    logger.error("Failed to record invoice payment", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to record invoice payment",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.get("/:invoiceId/payments", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const payments = await InvoiceService.listPayments(invoiceId)
+
+    return c.json({ success: true, data: { payments } })
+  } catch (error) {
+    logger.error("Failed to list invoice payments", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to list invoice payments",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const

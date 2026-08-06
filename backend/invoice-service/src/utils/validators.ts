@@ -1,5 +1,5 @@
 import { validateTIN } from "@ph-tax/shared"
-import { ErrorCode, AppError } from "../types"
+import { ErrorCode, AppError, PaymentMethod, Bir2307Status } from "../types"
 
 export function validateRequiredFields<T extends object>(
   data: T,
@@ -132,4 +132,165 @@ export function generateInvoiceNumber(): string {
   const yymmdd = now.toISOString().slice(2, 10).replace(/-/g, "")
   const rand = Math.random().toString(36).substring(2, 6).toUpperCase()
   return `INV-${yymmdd}-${rand}`
+}
+
+export const PAYMENT_METHODS: readonly PaymentMethod[] = [
+  "CASH",
+  "BANK_TRANSFER",
+  "CHECK",
+  "ONLINE_TRANSFER",
+]
+
+export const BIR2307_STATUSES: readonly Bir2307Status[] = [
+  "EXPECTED",
+  "RECEIVED",
+]
+
+export function assertValidPaymentDate(paymentDate: string): void {
+  if (!paymentDate || isNaN(new Date(paymentDate).getTime())) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Invalid payment date format",
+      { field: "paymentDate" }
+    )
+  }
+}
+
+export function assertValidPaymentAmount(amount: unknown): void {
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Payment amount must be a positive number",
+      { field: "amount" }
+    )
+  }
+}
+
+export function assertValidEwtAmount(ewtAmount: unknown): void {
+  if (typeof ewtAmount !== "number" || !Number.isFinite(ewtAmount)) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "EWT amount must be a valid number",
+      { field: "ewtAmount" }
+    )
+  }
+  if (ewtAmount < 0) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "EWT amount cannot be negative",
+      { field: "ewtAmount" }
+    )
+  }
+}
+
+export function assertValidEwtRate(ewtRate: unknown): void {
+  if (typeof ewtRate !== "number" || !Number.isFinite(ewtRate)) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "EWT rate must be a valid number",
+      { field: "ewtRate" }
+    )
+  }
+  if (ewtRate < 0 || ewtRate > 1) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "EWT rate must be between 0 and 1",
+      { field: "ewtRate" }
+    )
+  }
+}
+
+export function assertValidPaymentMethod(method: unknown): void {
+  if (
+    typeof method !== "string" ||
+    !PAYMENT_METHODS.includes(method as PaymentMethod)
+  ) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "paymentMethod must be one of CASH, BANK_TRANSFER, CHECK, ONLINE_TRANSFER",
+      { field: "paymentMethod", allowedValues: PAYMENT_METHODS }
+    )
+  }
+}
+
+export function assertValidBir2307Status(status: unknown): void {
+  if (
+    typeof status !== "string" ||
+    !BIR2307_STATUSES.includes(status as Bir2307Status)
+  ) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "bir2307Status must be one of EXPECTED, RECEIVED",
+      { field: "bir2307Status", allowedValues: BIR2307_STATUSES }
+    )
+  }
+}
+
+export function assertValidPaymentReference(referenceNumber: string): void {
+  if (!referenceNumber.trim()) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Reference number is required",
+      { field: "referenceNumber" }
+    )
+  }
+}
+
+export function assertValidSupplierTin(tin: string): void {
+  const result = validateTIN(tin)
+  if (!result.valid) {
+    throw new AppError(400, ErrorCode.INVALID_INPUT, result.message, {
+      field: "supplierTin",
+    })
+  }
+}
+
+export function assertValidPurchaseLineItems(
+  items: { quantity: number; unitPrice: number; vatType?: string }[]
+): void {
+  if (!items || items.length === 0) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "At least one line item is required"
+    )
+  }
+
+  const validVatTypes = ["VATABLE", "ZERO_RATED", "EXEMPT"]
+
+  items.forEach((item, index) => {
+    if (item.quantity <= 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Line item quantity must be greater than 0",
+        { index, field: "quantity" }
+      )
+    }
+    if (item.unitPrice < 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Line item unit price cannot be negative",
+        { index, field: "unitPrice" }
+      )
+    }
+    if (item.vatType && !validVatTypes.includes(item.vatType)) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        `Invalid line item vatType '${item.vatType}'. Must be one of: VATABLE, ZERO_RATED, EXEMPT`,
+        { index, field: "vatType" }
+      )
+    }
+  })
 }

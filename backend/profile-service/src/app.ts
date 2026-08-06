@@ -46,7 +46,7 @@ app.get("/health", (c) => {
   })
 })
 
-app.route("/profile", profilesRoutes)
+app.route("/profiles", profilesRoutes)
 
 app.notFound((c) => {
   return c.json(

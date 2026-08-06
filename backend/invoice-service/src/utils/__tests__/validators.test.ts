@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest"
 import {
   assertValidCustomerTin,
+  assertValidSupplierTin,
   assertValidVatRate,
   assertValidLineItems,
+  assertValidPurchaseLineItems,
   assertValidDates,
   assertValidVoidReason,
   generateInvoiceNumber,
@@ -27,6 +29,50 @@ describe("assertValidCustomerTin", () => {
 
   it("rejects empty TIN", () => {
     expect(() => assertValidCustomerTin("")).toThrow()
+  })
+})
+
+describe("assertValidSupplierTin", () => {
+  it("accepts valid supplier TIN", () => {
+    expect(() => assertValidSupplierTin("987654321000")).not.toThrow()
+  })
+
+  it("rejects invalid supplier TIN", () => {
+    expect(() => assertValidSupplierTin("invalid-tin")).toThrow()
+  })
+})
+
+describe("assertValidPurchaseLineItems", () => {
+  it("accepts valid purchase line items with vatType", () => {
+    expect(() =>
+      assertValidPurchaseLineItems([
+        {
+          description: "Raw Material A",
+          quantity: 10,
+          unitPrice: 150,
+          vatType: "VATABLE",
+        },
+        {
+          description: "Exempt Goods B",
+          quantity: 5,
+          unitPrice: 200,
+          vatType: "EXEMPT",
+        },
+      ])
+    ).not.toThrow()
+  })
+
+  it("rejects invalid vatType", () => {
+    expect(() =>
+      assertValidPurchaseLineItems([
+        {
+          description: "Raw Material",
+          quantity: 1,
+          unitPrice: 100,
+          vatType: "INVALID_TYPE",
+        },
+      ])
+    ).toThrow("Invalid line item vatType")
   })
 })
 

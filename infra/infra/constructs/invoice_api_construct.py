@@ -72,6 +72,8 @@ class InvoiceApiConstruct(Construct):
         # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
         # covers writing AuditLog items (AUDITLOG#<entityId> / LOG#<timestamp>)
         # into this same table - see SPECIFICATIONS.md Section 4.
+        # TransactWriteItems backs the atomic payment + invoice balance/status
+        # write used by the collections feature.
         app_table.grant(
             self.invoice_lambda,
             "dynamodb:GetItem",
@@ -79,6 +81,7 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:UpdateItem",
             "dynamodb:Query",
             "dynamodb:Scan",
+            "dynamodb:TransactWriteItems",
         )
 
         # Cognito Authorizer
@@ -227,6 +230,25 @@ class InvoiceApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
+        # /sales-invoices/{id}/payments
+        payments_resource = invoice_id_resource.add_resource("payments")
+
+        # GET /sales-invoices/{id}/payments - List payments for an invoice
+        payments_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # POST /sales-invoices/{id}/payments - Record a customer payment
+        payments_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
         # /sales-invoices/{id}/memos - List all memos linked to invoice
         memos_resource = invoice_id_resource.add_resource("memos")
         memos_resource.add_method(
@@ -277,6 +299,44 @@ class InvoiceApiConstruct(Construct):
         # GET /reports/ar-aging - Generate the AR aging report
         ar_aging_resource.add_method(
             "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices
+        purchase_invoices_resource = self.api.root.add_resource("purchase-invoices")
+
+        # POST /purchase-invoices - Create draft purchase invoice
+        purchase_invoices_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # GET /purchase-invoices - Search purchase invoices
+        purchase_invoices_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices/{id}
+        purchase_id_resource = purchase_invoices_resource.add_resource("{id}")
+
+        # GET /purchase-invoices/{id} - Get purchase invoice details
+        purchase_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # PATCH /purchase-invoices/{id} - Update draft purchase invoice
+        purchase_id_resource.add_method(
+            "PATCH",
             integration,
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
