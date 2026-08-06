@@ -10,6 +10,8 @@ import type {
   UpdateCommandInput,
   QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb"
+import type { Context, Next } from "hono"
+import type { HonoVariables } from "../../types"
 
 type FakeItem = Record<string, unknown>
 
@@ -163,7 +165,10 @@ vi.mock("@aws-sdk/lib-dynamodb", () => ({
 // Mock auth middleware to bypass JWT network calls during integration testing
 vi.mock("../../middleware/auth.middleware", async () => {
   return {
-    requireAuth: async (c: any, next: any) => {
+    requireAuth: async (
+      c: Context<{ Variables: HonoVariables }>,
+      next: Next
+    ) => {
       c.set("user", {
         userId: "user-admin-001",
         email: "admin@company.com",
@@ -177,7 +182,7 @@ vi.mock("../../middleware/auth.middleware", async () => {
       return await next()
     },
     requireRole: (...allowedRoles: string[]) => {
-      return async (c: any, next: any) => {
+      return async (c: Context<{ Variables: HonoVariables }>, next: Next) => {
         const role = c.get("role") || "Admin"
         if (!allowedRoles.includes(role)) {
           return c.json({ success: false, error: "Forbidden" }, 403)

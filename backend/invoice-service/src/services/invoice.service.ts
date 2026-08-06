@@ -292,7 +292,6 @@ export class InvoiceService {
       }
     }
 
-    let newStatus: InvoiceStatus | undefined
     if (data.lineItems || data.vatRate !== undefined) {
       const currentVatRate =
         data.vatRate !== undefined
@@ -330,7 +329,7 @@ export class InvoiceService {
       expressionAttributeValues[":grandTotal"] = grandTotal
     }
 
-    if (updateExpressions.length === 0 && newStatus === undefined) {
+    if (updateExpressions.length === 0) {
       return null
     }
 

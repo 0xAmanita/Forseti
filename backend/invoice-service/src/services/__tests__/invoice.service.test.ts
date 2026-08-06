@@ -397,7 +397,7 @@ describe("InvoiceService", () => {
     })
 
     it("filters by status using StatusIndex", async () => {
-      const created = await InvoiceService.create(validCreateRequest, testUser)
+      await InvoiceService.create(validCreateRequest, testUser)
 
       const drafts = await InvoiceService.list({ status: "DRAFT" })
       expect(drafts).toHaveLength(1)

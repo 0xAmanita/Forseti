@@ -195,7 +195,7 @@ vi.mock("@ph-tax/shared", async (importOriginal) => {
 })
 
 import { InvoiceSeriesService } from "../series.service"
-import { AppError, ErrorCode } from "../../types"
+import { ErrorCode } from "../../types"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

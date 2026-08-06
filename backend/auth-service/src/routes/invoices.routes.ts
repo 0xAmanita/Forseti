@@ -148,7 +148,7 @@ invoices.post(
         success: true,
         data: invoice,
       })
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AppError) throw error
       logger.error("Failed to create invoice", error)
       throw new AppError(
@@ -237,7 +237,7 @@ invoices.patch(
         success: true,
         data: invoice,
       })
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AppError) throw error
       logger.error("Failed to update invoice", error)
       throw new AppError(
@@ -316,7 +316,7 @@ invoices.post(
         success: true,
         data: invoice,
       })
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AppError) throw error
       logger.error("Failed to void invoice", error)
       throw new AppError(
@@ -388,7 +388,7 @@ invoices.post(
         success: true,
         data: invoice,
       })
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AppError) throw error
       logger.error("Failed to lock invoice", error)
       throw new AppError(
@@ -484,7 +484,7 @@ invoices.post(
         success: true,
         data: invoice,
       })
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AppError) throw error
       logger.error("Failed to adjust invoice", error)
       throw new AppError(

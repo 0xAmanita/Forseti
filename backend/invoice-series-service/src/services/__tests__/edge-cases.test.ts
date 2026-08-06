@@ -9,16 +9,14 @@
  * 6. Document Type Coverage (RMC 77-2024 / EOPT)
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect } from "vitest"
 import {
   assertValidRange,
   rangesOverlap,
   assertValidBranchCode,
   assertValidDocumentType,
-  validateCreateSeriesInput,
 } from "../../utils/validators"
-import { InvoiceSeriesService } from "../series.service"
-import { AppError, ErrorCode, VALID_DOCUMENT_TYPES } from "../../types"
+import { AppError } from "../../types"
 
 describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () => {
   // ===========================================================================
@@ -61,9 +59,10 @@ describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () =
       expect(() => assertValidRange(1000, 1000)).toThrow(AppError)
       try {
         assertValidRange(1000, 1000)
-      } catch (err: any) {
-        expect(err.statusCode).toBe(400)
-        expect(err.message).toContain(
+      } catch (err) {
+        expect(err).toBeInstanceOf(AppError)
+        expect((err as AppError).statusCode).toBe(400)
+        expect((err as AppError).message).toContain(
           "range_end must be greater than range_start"
         )
       }
@@ -105,7 +104,6 @@ describe("Comprehensive Invoice Series Edge Cases & Compliance Test Suite", () =
   // ===========================================================================
   describe("Category 4: State Machine & Lifecycle Rules", () => {
     it("disallows editing immutable fields on ACTIVE or LOCKED series", () => {
-      const activeStatus = "ACTIVE"
       const lockedStatus = "LOCKED"
       expect(["LOCKED", "EXHAUSTED", "CANCELLED"].includes(lockedStatus)).toBe(
         true

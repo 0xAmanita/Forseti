@@ -153,7 +153,7 @@ export async function incrementSeriesCounter(
             },
           })
         )
-      } catch (err) {
+      } catch {
         // Safe to swallow conditional failures if another call already marked it EXHAUSTED
       }
     }
