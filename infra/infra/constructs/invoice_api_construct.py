@@ -28,7 +28,9 @@ class InvoiceApiConstruct(Construct):
     - Cognito authorizer on all routes
     - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
       PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
-      POST /sales-invoices/{id}/compute
+      POST /sales-invoices/{id}/compute, POST /sales-invoices/{id}/issue,
+      POST /sales-invoices/{id}/void
+    - GET /reports/ar-aging - Accounts Receivable aging report
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
@@ -198,6 +200,42 @@ class InvoiceApiConstruct(Construct):
         # POST /sales-invoices/{id}/compute - Compute VAT and invoice totals
         compute_resource.add_method(
             "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/issue
+        issue_resource = invoice_id_resource.add_resource("issue")
+
+        # POST /sales-invoices/{id}/issue - Issue a draft invoice
+        issue_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/void
+        void_resource = invoice_id_resource.add_resource("void")
+
+        # POST /sales-invoices/{id}/void - Void an issued invoice with a reason
+        void_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /reports
+        reports_resource = self.api.root.add_resource("reports")
+
+        # /reports/ar-aging
+        ar_aging_resource = reports_resource.add_resource("ar-aging")
+
+        # GET /reports/ar-aging - Generate the AR aging report
+        ar_aging_resource.add_method(
+            "GET",
             integration,
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
