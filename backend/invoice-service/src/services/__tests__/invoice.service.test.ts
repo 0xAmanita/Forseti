@@ -1019,4 +1019,129 @@ describe("InvoiceService", () => {
       expect(persisted.status).toBe("DRAFT")
     })
   })
+
+  describe("void", () => {
+    async function stored(invoiceId: string): Promise<FakeItem> {
+      const item = store.get(`INVOICE#${invoiceId}`)
+      if (!item) throw new Error("Invoice not found in store")
+      return item
+    }
+
+    async function issuedInvoice() {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+      const issued = await InvoiceService.issue(
+        created.invoiceId,
+        created.version,
+        testUser
+      )
+      if (!issued) throw new Error("Failed to issue invoice in test setup")
+      return issued
+    }
+
+    it("voids a valid ISSUED invoice, sets voidReason/voidedAt/voidedBy/GSI1PK, and bumps the version", async () => {
+      const issued = await issuedInvoice()
+
+      const voided = await InvoiceService.void(
+        issued.invoiceId,
+        "Duplicate billing, cancelled per customer request",
+        issued.version,
+        testUser
+      )
+
+      expect(voided).not.toBeNull()
+      expect(voided?.status).toBe("VOID")
+      expect(voided?.voidReason).toBe(
+        "Duplicate billing, cancelled per customer request"
+      )
+      expect(voided?.voidedBy).toBe(testUser.userId)
+      expect(voided?.voidedAt).toBeDefined()
+      expect(voided?.version).toBe(issued.version + 1)
+
+      const persisted = await stored(issued.invoiceId)
+      expect(persisted.status).toBe("VOID")
+      expect(persisted.GSI1PK).toBe("INVOICE#STATUS#VOID")
+      expect(persisted.version).toBe(issued.version + 1)
+    })
+
+    it("trims the void reason before persisting it", async () => {
+      const issued = await issuedInvoice()
+
+      const voided = await InvoiceService.void(
+        issued.invoiceId,
+        "  Cancelled by customer  ",
+        issued.version,
+        testUser
+      )
+
+      expect(voided?.voidReason).toBe("Cancelled by customer")
+    })
+
+    it("rejects voiding a DRAFT invoice", async () => {
+      const created = await InvoiceService.create(validCreateRequest, testUser)
+
+      await expect(
+        InvoiceService.void(
+          created.invoiceId,
+          "Should fail",
+          created.version,
+          testUser
+        )
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "UNPROCESSABLE_ENTITY",
+      })
+
+      const persisted = await stored(created.invoiceId)
+      expect(persisted.status).toBe("DRAFT")
+    })
+
+    it("rejects voiding an invoice that is already VOID", async () => {
+      const issued = await issuedInvoice()
+      const voided = await InvoiceService.void(
+        issued.invoiceId,
+        "First void",
+        issued.version,
+        testUser
+      )
+      if (!voided) throw new Error("Failed to void invoice in test setup")
+
+      await expect(
+        InvoiceService.void(
+          issued.invoiceId,
+          "Second void attempt",
+          voided.version,
+          testUser
+        )
+      ).rejects.toMatchObject({
+        statusCode: 422,
+        code: "UNPROCESSABLE_ENTITY",
+      })
+    })
+
+    it("returns null when the invoice does not exist", async () => {
+      const result = await InvoiceService.void(
+        "nonexistent-id",
+        "Reason",
+        1,
+        testUser
+      )
+      expect(result).toBeNull()
+    })
+
+    it("returns null on a version mismatch (optimistic lock conflict)", async () => {
+      const issued = await issuedInvoice()
+
+      const result = await InvoiceService.void(
+        issued.invoiceId,
+        "Reason",
+        issued.version + 1,
+        testUser
+      )
+
+      expect(result).toBeNull()
+
+      const persisted = await stored(issued.invoiceId)
+      expect(persisted.status).toBe("ISSUED")
+    })
+  })
 })
