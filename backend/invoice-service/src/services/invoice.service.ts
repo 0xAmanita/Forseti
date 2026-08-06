@@ -569,6 +569,79 @@ export class InvoiceService {
     }
   }
 
+  static async void(
+    invoiceId: string,
+    reason: string,
+    version: number,
+    currentUser: ContextUser
+  ): Promise<Invoice | null> {
+    const invoice = await this.getById(invoiceId)
+    if (!invoice) {
+      return null
+    }
+
+    if (invoice.status !== "ISSUED") {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        `Cannot void invoice in ${invoice.status} status; only ISSUED invoices can be voided`
+      )
+    }
+
+    const now = getCurrentTimestamp()
+
+    try {
+      const result = await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
+          UpdateExpression:
+            "SET #status = :newStatus, #voidReason = :voidReason, #voidedAt = :voidedAt, " +
+            "#voidedBy = :voidedBy, #gsi1pk = :gsi1pk, #version = :newVersion",
+          ConditionExpression:
+            "#version = :expectedVersion AND #status = :expectedStatus",
+          ExpressionAttributeNames: {
+            "#status": "status",
+            "#voidReason": "voidReason",
+            "#voidedAt": "voidedAt",
+            "#voidedBy": "voidedBy",
+            "#gsi1pk": "GSI1PK",
+            "#version": "version",
+          },
+          ExpressionAttributeValues: {
+            ":newStatus": "VOID",
+            ":voidReason": reason.trim(),
+            ":voidedAt": now,
+            ":voidedBy": currentUser.userId,
+            ":gsi1pk": buildGSI1PK("VOID"),
+            ":newVersion": version + 1,
+            ":expectedVersion": version,
+            ":expectedStatus": "ISSUED",
+          },
+          ReturnValues: "ALL_NEW",
+        })
+      )
+
+      logger.info("Invoice voided", {
+        invoiceId,
+        voidedBy: currentUser.userId,
+      })
+
+      return result.Attributes
+        ? toInvoice(result.Attributes as InvoiceItem)
+        : null
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        logger.warn("Optimistic lock conflict", {
+          invoiceId,
+          expectedVersion: version,
+        })
+        return null
+      }
+      throw error
+    }
+  }
+
   static async list(query: ListInvoicesQuery): Promise<Invoice[]> {
     if (query.status) {
       return this.listByStatus(query.status as InvoiceStatus, query.limit)
