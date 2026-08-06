@@ -56,10 +56,7 @@ export class ArAgingService {
     const issued = await InvoiceService.list({ status: "ISSUED" })
 
     const buckets = new Map<ArAgingBucketKey, ArAgingBucketSummary>(
-      BUCKET_ORDER.map((b) => [
-        b.key,
-        { ...b, count: 0, totalOutstanding: 0 },
-      ])
+      BUCKET_ORDER.map((b) => [b.key, { ...b, count: 0, totalOutstanding: 0 }])
     )
 
     const lines: ArAgingInvoiceLine[] = issued.map((inv) => {
@@ -69,8 +66,7 @@ export class ArAgingService {
       const summary = buckets.get(bucket)!
       summary.count += 1
       summary.totalOutstanding =
-        Math.round((summary.totalOutstanding + outstandingBalance) * 100) /
-        100
+        Math.round((summary.totalOutstanding + outstandingBalance) * 100) / 100
 
       return {
         invoiceId: inv.invoiceId,

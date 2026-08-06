@@ -113,7 +113,9 @@ describe("assertValidVoidReason", () => {
   })
 
   it("rejects a whitespace-only string", () => {
-    expect(() => assertValidVoidReason("   ")).toThrow("Void reason is required")
+    expect(() => assertValidVoidReason("   ")).toThrow(
+      "Void reason is required"
+    )
   })
 
   it("rejects undefined", () => {
@@ -123,7 +125,9 @@ describe("assertValidVoidReason", () => {
   })
 
   it("rejects a non-string value", () => {
-    expect(() => assertValidVoidReason(12345)).toThrow("Void reason is required")
+    expect(() => assertValidVoidReason(12345)).toThrow(
+      "Void reason is required"
+    )
   })
 
   it("rejects a reason over 500 characters", () => {

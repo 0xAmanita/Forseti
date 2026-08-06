@@ -73,9 +73,14 @@ export function assertValidLineItems(
 
 export function assertValidVoidReason(reason: unknown): void {
   if (typeof reason !== "string" || reason.trim().length === 0) {
-    throw new AppError(400, ErrorCode.INVALID_INPUT, "Void reason is required", {
-      field: "reason",
-    })
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Void reason is required",
+      {
+        field: "reason",
+      }
+    )
   }
   if (reason.trim().length > 500) {
     throw new AppError(

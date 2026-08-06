@@ -303,11 +303,7 @@ export interface AuditLogEntry {
 }
 
 export type ArAgingBucketKey =
-  | "current"
-  | "days1To30"
-  | "days31To60"
-  | "days61To90"
-  | "over90"
+  "current" | "days1To30" | "days31To60" | "days61To90" | "over90"
 
 export interface ArAgingBucketSummary {
   key: ArAgingBucketKey
