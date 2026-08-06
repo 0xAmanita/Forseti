@@ -9,6 +9,7 @@ import {
   assertValidVatRate,
   assertValidLineItems,
   assertValidDates,
+  assertValidVoidReason,
 } from "../utils/validators"
 import {
   AppError,
@@ -19,6 +20,7 @@ import {
   UpdateInvoiceRequest,
   ClassifyInvoiceRequest,
   ValidationError,
+  VoidInvoiceRequest,
 } from "../types"
 
 const invoices = new Hono<{ Variables: HonoVariables }>()
@@ -138,7 +140,7 @@ invoices.get("/", requireAuth, async (c) => {
     const limit = c.req.query("limit")
 
     const items = await InvoiceService.list({
-      status: status as "DRAFT" | "ISSUED" | undefined,
+      status: status as "DRAFT" | "ISSUED" | "VOID" | undefined,
       customerName,
       invoiceNumber,
       dateFrom,
@@ -509,6 +511,97 @@ invoices.post("/:invoiceId/issue", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to issue invoice",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+invoices.post("/:invoiceId/void", requireAuth, async (c) => {
+  try {
+    const invoiceId = c.req.param("invoiceId")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
+    const versionHeader = c.req.header("If-Match")
+    if (!versionHeader) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header with current version is required"
+      )
+    }
+
+    const version = parseInt(versionHeader, 10)
+    if (isNaN(version) || version < 1) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "If-Match header must contain a valid positive integer version"
+      )
+    }
+
+    const body = (await c.req.json()) as VoidInvoiceRequest
+
+    validateRequiredFields(body, ["reason"])
+    assertValidVoidReason(body.reason)
+
+    const currentUser = c.get("user") as ContextUser
+
+    const existing = await InvoiceService.getById(invoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+    }
+
+    const voided = await InvoiceService.void(
+      invoiceId,
+      body.reason,
+      version,
+      currentUser
+    )
+    if (!voided) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "Invoice has been modified by another request. Please re-fetch and retry."
+      )
+    }
+
+    AuditService.logInvoiceVoided(
+      invoiceId,
+      body.reason,
+      currentUser.userId,
+      currentUser.email
+    )
+
+    logger.info("Invoice voided via API", {
+      invoiceId,
+      voidedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: voided })
+  } catch (error) {
+    logger.error("Failed to void invoice", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to void invoice",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
