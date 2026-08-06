@@ -1,5 +1,14 @@
-import { validateTIN } from "@ph-tax/shared"
-import { ErrorCode, AppError, PaymentMethod, Bir2307Status } from "../types"
+import { validateTIN, round2 } from "@ph-tax/shared"
+import {
+  ErrorCode,
+  AppError,
+  PaymentMethod,
+  Bir2307Status,
+  PurchaseInvoiceLineItem,
+  InputVatValidationResult,
+  InputVatValidationDiscrepancy,
+  InputVatLineItemValidation,
+} from "../types"
 
 export function validateRequiredFields<T extends object>(
   data: T,
@@ -273,3 +282,87 @@ export function assertValidPurchaseLineItems(
     }
   })
 }
+
+export function validatePurchaseInvoiceVatComputations(
+  purchaseInvoiceId: string,
+  supplierId: string,
+  supplierTin: string,
+  supplierVatRegistered: boolean,
+  appliedVatRate: number,
+  lineItems: PurchaseInvoiceLineItem[]
+): InputVatValidationResult {
+  let totalBilledVat = 0
+  let totalClaimableInputVat = 0
+  let totalNonClaimableInputVat = 0
+  const discrepancies: InputVatValidationDiscrepancy[] = []
+  const lineItemsValidation: InputVatLineItemValidation[] = []
+
+  lineItems.forEach((item, index) => {
+    const lineAmount = round2(item.quantity * item.unitPrice)
+    const billedVatAmount = round2(item.vatAmount || 0)
+
+    let computedVatAmount = 0
+    if (item.vatType === "VATABLE") {
+      computedVatAmount = round2(lineAmount * appliedVatRate)
+    }
+
+    const isVatValid = Math.abs(billedVatAmount - computedVatAmount) <= 0.01
+
+    if (!isVatValid) {
+      discrepancies.push({
+        lineIndex: index,
+        field: "vatAmount",
+        expected: computedVatAmount,
+        actual: billedVatAmount,
+        message: `Line ${index + 1} VAT amount (${billedVatAmount}) does not match expected computed VAT (${computedVatAmount}) for VAT rate ${appliedVatRate}`,
+      })
+    }
+
+    let lineClaimableVat = 0
+    let lineNonClaimableVat = 0
+
+    if (supplierVatRegistered && item.vatType === "VATABLE") {
+      lineClaimableVat = billedVatAmount
+    } else {
+      lineNonClaimableVat = billedVatAmount
+    }
+
+    totalBilledVat = round2(totalBilledVat + billedVatAmount)
+    totalClaimableInputVat = round2(totalClaimableInputVat + lineClaimableVat)
+    totalNonClaimableInputVat = round2(
+      totalNonClaimableInputVat + lineNonClaimableVat
+    )
+
+    lineItemsValidation.push({
+      lineIndex: index,
+      description: item.description,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      amount: lineAmount,
+      vatType: item.vatType,
+      billedVatAmount,
+      computedVatAmount,
+      claimableInputVat: lineClaimableVat,
+      nonClaimableInputVat: lineNonClaimableVat,
+      isVatValid,
+    })
+  })
+
+  const isValid = discrepancies.length === 0
+
+  return {
+    purchaseInvoiceId,
+    supplierId,
+    supplierTin,
+    supplierVatRegistered,
+    appliedVatRate,
+    totalBilledVat,
+    totalClaimableInputVat,
+    totalNonClaimableInputVat,
+    isValid,
+    discrepancies,
+    lineItemsValidation,
+    validatedAt: getCurrentTimestamp(),
+  }
+}
+
