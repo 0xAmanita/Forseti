@@ -223,4 +223,56 @@ purchaseInvoices.patch("/:id", requireAuth, async (c) => {
   }
 })
 
+purchaseInvoices.post("/:id/validate-vat", requireAuth, async (c) => {
+  try {
+    const id = c.req.param("id")
+
+    if (!id) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const result = await PurchaseInvoiceService.validateVat(id, currentUser)
+
+    logger.info("Purchase invoice Input VAT validated via API", {
+      purchaseInvoiceId: id,
+      isValid: result.isValid,
+      claimableInputVat: result.totalClaimableInputVat,
+      nonClaimableInputVat: result.totalNonClaimableInputVat,
+      validatedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: result }, 200)
+  } catch (error) {
+    logger.error("Failed to validate purchase invoice VAT", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to validate purchase invoice VAT",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
 export default purchaseInvoices
+
