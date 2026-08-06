@@ -2,6 +2,8 @@ import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import invoicesRoutes from "./routes/invoices.routes"
+import memoRoutes from "./routes/memo.routes"
+import purchaseInvoicesRoutes from "./routes/purchase-invoices.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
 
@@ -46,7 +48,9 @@ app.get("/health", (c) => {
   })
 })
 
+app.route("/", memoRoutes)
 app.route("/sales-invoices", invoicesRoutes)
+app.route("/purchase-invoices", purchaseInvoicesRoutes)
 
 app.notFound((c) => {
   return c.json(

@@ -224,3 +224,82 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # /sales-invoices/{id}/memos - List all memos linked to invoice
+        memos_resource = invoice_id_resource.add_resource("memos")
+        memos_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /credit-memos
+        credit_memos_resource = self.api.root.add_resource("credit-memos")
+        credit_memos_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        credit_memo_id_resource = credit_memos_resource.add_resource("{id}")
+        credit_memo_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /debit-memos
+        debit_memos_resource = self.api.root.add_resource("debit-memos")
+        debit_memos_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        debit_memo_id_resource = debit_memos_resource.add_resource("{id}")
+        debit_memo_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices
+        purchase_invoices_resource = self.api.root.add_resource("purchase-invoices")
+
+        # POST /purchase-invoices - Create draft purchase invoice
+        purchase_invoices_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # GET /purchase-invoices - Search purchase invoices
+        purchase_invoices_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices/{id}
+        purchase_id_resource = purchase_invoices_resource.add_resource("{id}")
+
+        # GET /purchase-invoices/{id} - Get purchase invoice details
+        purchase_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # PATCH /purchase-invoices/{id} - Update draft purchase invoice
+        purchase_id_resource.add_method(
+            "PATCH",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
