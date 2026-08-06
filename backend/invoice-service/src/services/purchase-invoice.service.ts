@@ -611,11 +611,7 @@ export class PurchaseInvoiceService {
   ): Promise<InputVatValidationResult> {
     const purchaseInvoice = await this.getById(purchaseInvoiceId)
     if (!purchaseInvoice) {
-      throw new AppError(
-        404,
-        ErrorCode.NOT_FOUND,
-        "Purchase invoice not found"
-      )
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
     }
 
     const supplier = await fetchSupplier(purchaseInvoice.supplierId)
@@ -684,4 +680,3 @@ export class PurchaseInvoiceService {
     return validationResult
   }
 }
-

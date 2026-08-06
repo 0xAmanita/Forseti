@@ -38,7 +38,6 @@ vi.mock("../../services/purchase-invoice.service", () => ({
     search: vi.fn(),
     validateVat: vi.fn(),
   },
-
 }))
 
 vi.mock("../../services/audit.service", () => ({
@@ -316,4 +315,3 @@ describe("Purchase Invoices Routes", () => {
     })
   })
 })
-

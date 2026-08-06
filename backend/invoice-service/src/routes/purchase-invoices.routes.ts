@@ -275,4 +275,3 @@ purchaseInvoices.post("/:id/validate-vat", requireAuth, async (c) => {
 })
 
 export default purchaseInvoices
-
