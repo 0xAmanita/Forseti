@@ -1,0 +1,248 @@
+import { describe, it, expect, vi, beforeEach } from "vitest"
+
+const mockVerify = vi.hoisted(() => vi.fn())
+vi.mock("aws-jwt-verify", () => ({
+  CognitoJwtVerifier: {
+    create: vi.fn(() => ({ verify: mockVerify })),
+  },
+}))
+
+vi.mock("../../utils/config", () => ({
+  config: {
+    get: vi.fn((key: string) => {
+      if (key === "REGION") return "ap-southeast-1"
+      if (key === "APP_TABLE") return "ph-tax-table"
+      if (key === "USER_POOL_ID") return "mock-pool-id"
+      if (key === "CLIENT_ID") return "mock-client-id"
+      if (key === "TZ") return "Asia/Manila"
+      return ""
+    }),
+    isDevelopment: () => true,
+  },
+}))
+
+vi.mock("../../utils/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
+}))
+
+vi.mock("../../services/purchase-invoice.service", () => ({
+  PurchaseInvoiceService: {
+    create: vi.fn(),
+    getById: vi.fn(),
+    update: vi.fn(),
+    search: vi.fn(),
+  },
+}))
+
+vi.mock("../../services/audit.service", () => ({
+  AuditService: {
+    logEvent: vi.fn(),
+  },
+}))
+
+const { default: app } = await import("../../app")
+const { PurchaseInvoiceService } =
+  await import("../../services/purchase-invoice.service")
+
+function authAs(role: string) {
+  mockVerify.mockResolvedValue({
+    sub: "user-1",
+    email: "accountant@example.com",
+    "cognito:groups": [role],
+  })
+}
+
+const mockPurchaseInvoice = {
+  purchaseInvoiceId: "pi-123",
+  supplierId: "supp-001",
+  supplierInvoiceNumber: "INV-2026-001",
+  supplierName: "Acme Supplies Corp",
+  supplierTin: "123456789000",
+  status: "DRAFT",
+  invoiceDate: "2026-08-01",
+  dueDate: "2026-08-31",
+  lineItems: [
+    {
+      description: "Office Paper",
+      quantity: 10,
+      unitPrice: 100,
+      amount: 1000,
+      vatType: "VATABLE",
+      vatAmount: 120,
+    },
+  ],
+  subtotal: 1000,
+  taxableSales: 1000,
+  zeroRatedSales: 0,
+  vatExemptSales: 0,
+  totalVatAmount: 120,
+  totalWithholdingTax: 0,
+  totalAmountDue: 1120,
+  version: 1,
+  createdBy: "user-1",
+  createdAt: "2026-08-01T00:00:00.000Z",
+}
+
+describe("Purchase Invoices Routes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authAs("Accountant")
+  })
+
+  describe("POST /purchase-invoices", () => {
+    it("creates a draft purchase invoice", async () => {
+      vi.mocked(PurchaseInvoiceService.create).mockResolvedValue(
+        mockPurchaseInvoice as any
+      )
+
+      const res = await app.request("/purchase-invoices", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          supplierId: "supp-001",
+          supplierInvoiceNumber: "INV-2026-001",
+          supplierName: "Acme Supplies Corp",
+          supplierTin: "123456789000",
+          invoiceDate: "2026-08-01",
+          dueDate: "2026-08-31",
+          lineItems: [
+            {
+              description: "Office Paper",
+              quantity: 10,
+              unitPrice: 100,
+              vatType: "VATABLE",
+            },
+          ],
+        }),
+      })
+
+      expect(res.status).toBe(201)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.data.purchaseInvoiceId).toBe("pi-123")
+    })
+
+    it("rejects creation if required fields are missing", async () => {
+      const res = await app.request("/purchase-invoices", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          supplierId: "supp-001",
+        }),
+      })
+
+      expect(res.status).toBe(400)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("INVALID_INPUT")
+    })
+  })
+
+  describe("GET /purchase-invoices", () => {
+    it("lists/searches purchase invoices", async () => {
+      vi.mocked(PurchaseInvoiceService.search).mockResolvedValue({
+        items: [mockPurchaseInvoice as any],
+        count: 1,
+      })
+
+      const res = await app.request("/purchase-invoices?supplierId=supp-001", {
+        method: "GET",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.count).toBe(1)
+    })
+  })
+
+  describe("GET /purchase-invoices/:id", () => {
+    it("returns purchase invoice by ID", async () => {
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        mockPurchaseInvoice as any
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123", {
+        method: "GET",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.data.purchaseInvoiceId).toBe("pi-123")
+    })
+
+    it("returns 404 if purchase invoice not found", async () => {
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(null)
+
+      const res = await app.request("/purchase-invoices/non-existent", {
+        method: "GET",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(404)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("NOT_FOUND")
+    })
+  })
+
+  describe("PATCH /purchase-invoices/:id", () => {
+    it("updates draft purchase invoice", async () => {
+      const updated = { ...mockPurchaseInvoice, notes: "Updated notes" }
+      vi.mocked(PurchaseInvoiceService.update).mockResolvedValue(updated as any)
+
+      const res = await app.request("/purchase-invoices/pi-123", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ notes: "Updated notes" }),
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.data.notes).toBe("Updated notes")
+    })
+
+    it("returns 400 IMMUTABLE_RECORD error when attempting to update posted purchase invoice", async () => {
+      const { AppError, ErrorCode } = await import("../../types")
+      vi.mocked(PurchaseInvoiceService.update).mockRejectedValue(
+        new AppError(
+          400,
+          ErrorCode.IMMUTABLE_RECORD,
+          "Posted purchase invoices cannot be modified"
+        )
+      )
+
+      const res = await app.request("/purchase-invoices/pi-posted", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ notes: "Try to edit posted" }),
+      })
+
+      expect(res.status).toBe(400)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("IMMUTABLE_RECORD")
+    })
+  })
+})

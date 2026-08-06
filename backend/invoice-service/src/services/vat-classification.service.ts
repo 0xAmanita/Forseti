@@ -4,7 +4,6 @@ import {
   ClassifiedLineItem,
   ClassifyLineItemInput,
   SummaryTotals,
-  ClassificationValidationResults,
   ClassificationValidationErrorDetail,
   VatClassification,
   PricingModel,

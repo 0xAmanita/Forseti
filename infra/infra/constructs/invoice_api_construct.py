@@ -243,3 +243,41 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # /purchase-invoices
+        purchase_invoices_resource = self.api.root.add_resource("purchase-invoices")
+
+        # POST /purchase-invoices - Create draft purchase invoice
+        purchase_invoices_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # GET /purchase-invoices - Search purchase invoices
+        purchase_invoices_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices/{id}
+        purchase_id_resource = purchase_invoices_resource.add_resource("{id}")
+
+        # GET /purchase-invoices/{id} - Get purchase invoice details
+        purchase_id_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # PATCH /purchase-invoices/{id} - Update draft purchase invoice
+        purchase_id_resource.add_method(
+            "PATCH",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
