@@ -104,6 +104,11 @@ memoRoutes.post("/debit-memos", requireAuth, async (c) => {
 memoRoutes.get("/credit-memos/:id", requireAuth, async (c) => {
   try {
     const id = c.req.param("id")
+
+    if (!id) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Memo ID is required")
+    }
+
     const memo = await MemoService.getMemo(id)
 
     if (!memo || memo.type !== "CREDIT") {
@@ -139,6 +144,11 @@ memoRoutes.get("/credit-memos/:id", requireAuth, async (c) => {
 memoRoutes.get("/debit-memos/:id", requireAuth, async (c) => {
   try {
     const id = c.req.param("id")
+
+    if (!id) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Memo ID is required")
+    }
+
     const memo = await MemoService.getMemo(id)
 
     if (!memo || memo.type !== "DEBIT") {
@@ -174,6 +184,11 @@ memoRoutes.get("/debit-memos/:id", requireAuth, async (c) => {
 memoRoutes.get("/sales-invoices/:id/memos", requireAuth, async (c) => {
   try {
     const invoiceId = c.req.param("id")
+
+    if (!invoiceId) {
+      throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+    }
+
     const memos = await MemoService.listMemosForInvoice(invoiceId)
 
     return c.json({

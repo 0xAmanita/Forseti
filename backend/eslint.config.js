@@ -36,12 +36,15 @@ export default [
             // rather than globbed - update this list when a service's test
             // suite gains or loses a file.
             "invoice-service/src/routes/__tests__/invoices.routes.test.ts",
+            "invoice-service/src/routes/__tests__/memo.routes.test.ts",
             "invoice-service/src/routes/__tests__/reports.routes.test.ts",
             "invoice-service/src/services/__tests__/ar-aging.service.test.ts",
             "invoice-service/src/services/__tests__/audit.service.test.ts",
             "invoice-service/src/services/__tests__/invoice.service.test.ts",
+            "invoice-service/src/services/__tests__/memo.service.test.ts",
             "invoice-service/src/services/__tests__/vat-classification.service.test.ts",
             "invoice-service/src/services/__tests__/vat-computation.service.test.ts",
+            "invoice-service/src/utils/__tests__/memo-validators.test.ts",
             "invoice-service/src/utils/__tests__/validators.test.ts",
             "tax-rate-service/src/routes/__tests__/tax-rate.routes.test.ts",
             "tax-rate-service/src/services/__tests__/tax-rate.service.test.ts",
