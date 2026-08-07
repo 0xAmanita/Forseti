@@ -422,8 +422,27 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_CREATED"
   | "PURCHASE_INVOICE_UPDATED"
   | "PURCHASE_INVOICE_POSTED"
+  | "PURCHASE_INVOICE_EWT_COMPUTED"
 
 export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
+
+// Origin of the ATC used when computing EWT for a purchase invoice.
+export type EwtAtcSource = "INVOICE_OVERRIDE" | "SUPPLIER_DEFAULT" | "NONE"
+
+// Result of a purchase-invoice EWT computation (POST /purchase-invoices/:id/compute-ewt).
+export interface EwtComputationResult {
+  purchaseInvoiceId: string
+  supplierId: string
+  atcCode: string | null
+  atcSource: EwtAtcSource
+  ewtApplicable: boolean
+  ewtRate: number | null
+  taxBase: number
+  withholdingAmount: number
+  supplierNetPayable: number
+  ewtComputedAt: string
+  ewtComputedBy: string
+}
 
 export interface PurchaseInvoiceLineItem {
   description: string
@@ -464,6 +483,18 @@ export interface PurchaseInvoice {
   vatExemptSales: number
   totalWithholdingTax: number
   totalAmountDue: number
+  // Invoice-level ATC override. Takes precedence over the supplier's default
+  // ATC when computing EWT. Never mutates the supplier's own configuration.
+  atcCode?: string
+  // Fields written by the EWT computation endpoint (computeEwt).
+  ewtAtcCode?: string
+  ewtAtcSource?: EwtAtcSource
+  ewtApplicable?: boolean
+  ewtRate?: number | null
+  ewtTaxBase?: number
+  supplierNetPayable?: number
+  ewtComputedAt?: string
+  ewtComputedBy?: string
   notes?: string
   version: number
   createdBy: string
@@ -493,6 +524,7 @@ export interface CreatePurchaseInvoiceRequest {
   lineItems: PurchaseInvoiceLineItemInput[]
   invoiceDate: string
   dueDate: string
+  atcCode?: string
   notes?: string
 }
 
@@ -505,6 +537,7 @@ export interface UpdatePurchaseInvoiceRequest {
   lineItems?: PurchaseInvoiceLineItemInput[]
   invoiceDate?: string
   dueDate?: string
+  atcCode?: string
   notes?: string
   status?: PurchaseInvoiceStatus
 }

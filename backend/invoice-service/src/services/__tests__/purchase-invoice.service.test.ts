@@ -97,6 +97,28 @@ const {
       }
 
       if (command instanceof QueryCommand) {
+        const pk = command.input.ExpressionAttributeValues?.[":pk"] as
+          string | undefined
+        if (pk && pk.startsWith("TAXRATE#")) {
+          const sk = command.input.ExpressionAttributeValues?.[":sk"] as
+            string | undefined
+          const items = Array.from(store.values())
+            .filter((item) => item.entityType === "TAX_RATE")
+            .filter((item) => (item.PK as string) === pk)
+            .filter((item) => {
+              if (!sk) return true
+              const itemSk = item.SK as string
+              if (itemSk > sk) return false
+              const effectiveTo = item.effectiveTo as string | null | undefined
+              if (effectiveTo && effectiveTo <= sk.replace(/^RATE#/, "")) {
+                return false
+              }
+              return true
+            })
+          // ScanIndexForward: false => most recent version first.
+          return { Items: items.reverse() }
+        }
+
         const items = Array.from(store.values()).filter((item) => {
           if (item.entityType !== "PURCHASE_INVOICE") return false
           const gsi1sk = command.input.ExpressionAttributeValues?.[
@@ -201,6 +223,48 @@ describe("PurchaseInvoiceService", () => {
       name: "Inactive Vendor Inc",
       tin: "987654321000",
       isActive: false,
+    })
+
+    // Supplier without a default ATC
+    store.set("SUPPLIER#supp-noatc#METADATA#supp-noatc", {
+      PK: "SUPPLIER#supp-noatc",
+      SK: "METADATA#supp-noatc",
+      supplierId: "supp-noatc",
+      name: "No ATC Supplier",
+      tin: "111222333000",
+      isActive: true,
+    })
+
+    // Supplier whose default ATC is not configured as a tax rate
+    store.set("SUPPLIER#supp-unknown#METADATA#supp-unknown", {
+      PK: "SUPPLIER#supp-unknown",
+      SK: "METADATA#supp-unknown",
+      supplierId: "supp-unknown",
+      name: "Unknown ATC Supplier",
+      tin: "444555666000",
+      defaultEwtRate: 0.05,
+      defaultAtcCode: "WC999",
+      isActive: true,
+    })
+
+    // Configured EWT tax rates (rateKey = EWT#<ATC>), matching tax-rate-service
+    store.set("TAXRATE#EWT#WC160#RATE#2026-01-01", {
+      PK: "TAXRATE#EWT#WC160",
+      SK: "RATE#2026-01-01",
+      entityType: "TAX_RATE",
+      rateKey: "EWT#WC160",
+      effectiveFrom: "2026-01-01",
+      effectiveTo: null,
+      rate: 0.01,
+    })
+    store.set("TAXRATE#EWT#WC100#RATE#2026-01-01", {
+      PK: "TAXRATE#EWT#WC100",
+      SK: "RATE#2026-01-01",
+      entityType: "TAX_RATE",
+      rateKey: "EWT#WC100",
+      effectiveFrom: "2026-01-01",
+      effectiveTo: null,
+      rate: 0.02,
     })
   })
 
@@ -409,6 +473,168 @@ describe("PurchaseInvoiceService", () => {
       })
       expect(result.count).toBe(1)
       expect(result.items[0].supplierInvoiceNumber).toBe("INV-UNIQUE-888")
+    })
+  })
+
+  describe("computeEwt", () => {
+    const baseCreatePayload = {
+      supplierId: "supp-001",
+      supplierInvoiceNumber: "INV-EWT-001",
+      supplierName: "Acme Supplies Corp",
+      supplierTin: "123456789000",
+      invoiceDate: "2026-08-01",
+      dueDate: "2026-08-31",
+      lineItems: [{ description: "Item A", quantity: 1, unitPrice: 100000 }],
+    }
+
+    it("computes EWT from the supplier default ATC and configured rate", async () => {
+      const invoice = await PurchaseInvoiceService.create(
+        baseCreatePayload,
+        mockUser
+      )
+
+      const result = await PurchaseInvoiceService.computeEwt(
+        invoice.purchaseInvoiceId,
+        mockUser
+      )
+
+      expect(result.supplierId).toBe("supp-001")
+      expect(result.atcCode).toBe("WC160")
+      expect(result.atcSource).toBe("SUPPLIER_DEFAULT")
+      expect(result.ewtApplicable).toBe(true)
+      expect(result.ewtRate).toBe(0.01)
+      expect(result.taxBase).toBe(100000)
+      expect(result.withholdingAmount).toBe(1000)
+      expect(result.supplierNetPayable).toBe(100000 + 12000 - 1000) // gross + VAT - EWT
+
+      // Persisted values stay internally consistent.
+      const persisted = await PurchaseInvoiceService.getById(
+        invoice.purchaseInvoiceId
+      )
+      expect(persisted?.totalWithholdingTax).toBe(1000)
+      expect(persisted?.totalAmountDue).toBe(result.supplierNetPayable)
+      expect(persisted?.ewtAtcCode).toBe("WC160")
+      expect(persisted?.ewtAtcSource).toBe("SUPPLIER_DEFAULT")
+      expect(persisted?.supplierNetPayable).toBe(result.supplierNetPayable)
+    })
+
+    it("prefers the invoice ATC override over the supplier default and does not mutate the supplier", async () => {
+      const invoice = await PurchaseInvoiceService.create(
+        {
+          ...baseCreatePayload,
+          supplierInvoiceNumber: "INV-OVERRIDE-001",
+          atcCode: "WC100",
+        },
+        mockUser
+      )
+
+      const result = await PurchaseInvoiceService.computeEwt(
+        invoice.purchaseInvoiceId,
+        mockUser
+      )
+
+      expect(result.atcCode).toBe("WC100")
+      expect(result.atcSource).toBe("INVOICE_OVERRIDE")
+      expect(result.ewtRate).toBe(0.02)
+      expect(result.withholdingAmount).toBe(2000)
+      expect(result.supplierNetPayable).toBe(100000 + 12000 - 2000)
+
+      // Supplier default ATC is untouched.
+      const supplier = store.get("SUPPLIER#supp-001#METADATA#supp-001")
+      expect(supplier?.defaultAtcCode).toBe("WC160")
+    })
+
+    it("returns EWT-not-applicable without inventing a rate when no ATC exists", async () => {
+      const invoice = await PurchaseInvoiceService.create(
+        {
+          ...baseCreatePayload,
+          supplierId: "supp-noatc",
+          supplierInvoiceNumber: "INV-NOATC-001",
+          supplierTin: "111222333000",
+        },
+        mockUser
+      )
+
+      const result = await PurchaseInvoiceService.computeEwt(
+        invoice.purchaseInvoiceId,
+        mockUser
+      )
+
+      expect(result.atcCode).toBeNull()
+      expect(result.atcSource).toBe("NONE")
+      expect(result.ewtApplicable).toBe(false)
+      expect(result.ewtRate).toBeNull()
+      expect(result.withholdingAmount).toBe(0)
+      expect(result.supplierNetPayable).toBe(100000 + 12000)
+
+      const persisted = await PurchaseInvoiceService.getById(
+        invoice.purchaseInvoiceId
+      )
+      expect(persisted?.ewtApplicable).toBe(false)
+      expect(persisted?.totalWithholdingTax).toBe(0)
+      expect(persisted?.totalAmountDue).toBe(result.supplierNetPayable)
+    })
+
+    it("throws TAX_RATE_NOT_CONFIGURED when the ATC has no configured rate", async () => {
+      const invoice = await PurchaseInvoiceService.create(
+        {
+          ...baseCreatePayload,
+          supplierId: "supp-unknown",
+          supplierInvoiceNumber: "INV-UNKNOWN-001",
+          supplierTin: "444555666000",
+        },
+        mockUser
+      )
+
+      await expect(
+        PurchaseInvoiceService.computeEwt(invoice.purchaseInvoiceId, mockUser)
+      ).rejects.toMatchObject({
+        code: ErrorCode.TAX_RATE_NOT_CONFIGURED,
+        statusCode: 422,
+      })
+    })
+
+    it("throws NOT_FOUND for a missing purchase invoice", async () => {
+      await expect(
+        PurchaseInvoiceService.computeEwt("does-not-exist", mockUser)
+      ).rejects.toMatchObject({
+        code: ErrorCode.NOT_FOUND,
+        statusCode: 404,
+      })
+    })
+
+    it("is idempotent across repeated computations and creates no duplicate records", async () => {
+      const invoice = await PurchaseInvoiceService.create(
+        {
+          ...baseCreatePayload,
+          supplierInvoiceNumber: "INV-RECALC-001",
+        },
+        mockUser
+      )
+
+      const first = await PurchaseInvoiceService.computeEwt(
+        invoice.purchaseInvoiceId,
+        mockUser
+      )
+      const second = await PurchaseInvoiceService.computeEwt(
+        invoice.purchaseInvoiceId,
+        mockUser
+      )
+
+      expect(second).toEqual(first)
+
+      // Only one purchase-invoice record exists in the store.
+      const purchaseInvoiceRecords = Array.from(store.values()).filter(
+        (item) => item.entityType === "PURCHASE_INVOICE"
+      )
+      expect(purchaseInvoiceRecords.length).toBe(1)
+
+      const persisted = await PurchaseInvoiceService.getById(
+        invoice.purchaseInvoiceId
+      )
+      expect(persisted?.version).toBe(3) // 1 create + 2 computes
+      expect(persisted?.totalWithholdingTax).toBe(1000)
+      expect(persisted?.totalAmountDue).toBe(first.supplierNetPayable)
     })
   })
 })
