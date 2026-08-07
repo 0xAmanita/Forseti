@@ -43,6 +43,8 @@ class InvoiceApiConstruct(Construct):
         user_pool,
         user_pool_client,
         app_table,
+        attachments_table,
+        attachments_bucket,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -61,6 +63,8 @@ class InvoiceApiConstruct(Construct):
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "APP_TABLE": app_table.table_name,
+                "ATTACHMENTS_TABLE": attachments_table.table_name,
+                "ATTACHMENTS_BUCKET": attachments_bucket.bucket_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
@@ -83,6 +87,21 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:Scan",
             "dynamodb:TransactWriteItems",
         )
+
+        # Grant attachment table permissions (read/write for purchase-invoice
+        # attachment metadata; DeleteItem deliberately excluded per DS-01).
+        attachments_table.grant(
+            self.invoice_lambda,
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:Query",
+        )
+
+        # Grant S3 read + put for pre-signed URL generation and download.
+        # No delete grant - Object Lock + IAM both enforce "no hard deletes".
+        attachments_bucket.grant_read(self.invoice_lambda)
+        attachments_bucket.grant_put(self.invoice_lambda)
 
         # Cognito Authorizer
         authorizer = apigateway.CognitoUserPoolsAuthorizer(
