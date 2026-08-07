@@ -20,6 +20,7 @@ import {
   assertValidSupplierTin,
   assertValidPurchaseLineItems,
   assertValidDates,
+  validatePurchaseInvoiceVatComputations,
 } from "../utils/validators"
 import {
   PurchaseInvoice,
@@ -30,6 +31,7 @@ import {
   CreatePurchaseInvoiceRequest,
   UpdatePurchaseInvoiceRequest,
   ListPurchaseInvoicesQuery,
+  InputVatValidationResult,
   ContextUser,
   AppError,
   ErrorCode,
@@ -37,6 +39,7 @@ import {
   EwtAtcSource,
   EwtComputationResult,
 } from "../types"
+
 import { AuditService } from "./audit.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
@@ -848,5 +851,80 @@ export class PurchaseInvoiceService {
       ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest
     )
     return { items: mapped, count: mapped.length }
+  }
+
+  static async validateVat(
+    purchaseInvoiceId: string,
+    currentUser: ContextUser
+  ): Promise<InputVatValidationResult> {
+    const purchaseInvoice = await this.getById(purchaseInvoiceId)
+    if (!purchaseInvoice) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+    }
+
+    const supplier = await fetchSupplier(purchaseInvoice.supplierId)
+    const supplierVatRegistered = supplier ? supplier.isActive : true
+
+    const appliedVatRate = 0.12
+
+    const validationResult = validatePurchaseInvoiceVatComputations(
+      purchaseInvoice.purchaseInvoiceId,
+      purchaseInvoice.supplierId,
+      purchaseInvoice.supplierTin,
+      supplierVatRegistered,
+      appliedVatRate,
+      purchaseInvoice.lineItems
+    )
+
+    try {
+      await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: {
+            PK: buildPK(purchaseInvoiceId),
+            SK: buildSK(purchaseInvoiceId),
+          },
+          UpdateExpression:
+            "SET claimableInputVat = :claimable, nonClaimableInputVat = :nonClaimable, vatValidationStatus = :status, updatedAt = :updatedAt, updatedBy = :updatedBy",
+          ExpressionAttributeValues: {
+            ":claimable": validationResult.totalClaimableInputVat,
+            ":nonClaimable": validationResult.totalNonClaimableInputVat,
+            ":status": validationResult.isValid ? "VALIDATED" : "DISCREPANCY",
+            ":updatedAt": getCurrentTimestamp(),
+            ":updatedBy": currentUser.userId,
+          },
+        })
+      )
+    } catch (error) {
+      logger.warn(
+        `Failed to update purchase invoice metadata after VAT validation`,
+        { purchaseInvoiceId, error: String(error) }
+      )
+    }
+
+    await AuditService.log({
+      entityId: purchaseInvoiceId,
+      eventType: "PURCHASE_INVOICE_VAT_VALIDATED",
+      actorId: currentUser.userId,
+      actorEmail: currentUser.email,
+      actorRole: currentUser.role,
+      action: "VALIDATE_INPUT_VAT",
+      resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
+      beforeState: {
+        totalVatAmount: purchaseInvoice.totalVatAmount,
+      },
+      afterState: {
+        claimableInputVat: validationResult.totalClaimableInputVat,
+        nonClaimableInputVat: validationResult.totalNonClaimableInputVat,
+        isValid: validationResult.isValid,
+      },
+      success: true,
+      metadata: {
+        supplierVatRegistered,
+        discrepantLines: validationResult.discrepancies.length,
+      },
+    })
+
+    return validationResult
   }
 }

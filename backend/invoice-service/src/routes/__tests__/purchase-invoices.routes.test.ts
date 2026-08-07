@@ -37,6 +37,7 @@ vi.mock("../../services/purchase-invoice.service", () => ({
     update: vi.fn(),
     search: vi.fn(),
     computeEwt: vi.fn(),
+    validateVat: vi.fn(),
   },
 }))
 
@@ -319,6 +320,74 @@ describe("Purchase Invoices Routes", () => {
       const body = await res.json()
       expect(body.success).toBe(false)
       expect(body.code).toBe("TAX_RATE_NOT_CONFIGURED")
+    })
+  })
+
+  describe("POST /purchase-invoices/:id/validate-vat", () => {
+    it("successfully validates input VAT for a purchase invoice", async () => {
+      const mockResult = {
+        purchaseInvoiceId: "pi-123",
+        supplierId: "supp-001",
+        supplierTin: "123456789000",
+        supplierVatRegistered: true,
+        appliedVatRate: 0.12,
+        totalBilledVat: 120,
+        totalClaimableInputVat: 120,
+        totalNonClaimableInputVat: 0,
+        isValid: true,
+        discrepancies: [],
+        lineItemsValidation: [
+          {
+            lineIndex: 0,
+            description: "Office Paper",
+            quantity: 10,
+            unitPrice: 100,
+            amount: 1000,
+            vatType: "VATABLE",
+            billedVatAmount: 120,
+            computedVatAmount: 120,
+            claimableInputVat: 120,
+            nonClaimableInputVat: 0,
+            isVatValid: true,
+          },
+        ],
+        validatedAt: "2026-08-01T00:00:00.000Z",
+      }
+
+      vi.mocked(PurchaseInvoiceService.validateVat).mockResolvedValue(
+        mockResult as any
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123/validate-vat", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.data.isValid).toBe(true)
+      expect(body.data.totalClaimableInputVat).toBe(120)
+    })
+
+    it("returns 404 when validating non-existent purchase invoice", async () => {
+      const { AppError, ErrorCode } = await import("../../types")
+      vi.mocked(PurchaseInvoiceService.validateVat).mockRejectedValue(
+        new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+      )
+
+      const res = await app.request(
+        "/purchase-invoices/non-existent/validate-vat",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer valid-token" },
+        }
+      )
+
+      expect(res.status).toBe(404)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("NOT_FOUND")
     })
   })
 })

@@ -423,6 +423,44 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_UPDATED"
   | "PURCHASE_INVOICE_POSTED"
   | "PURCHASE_INVOICE_EWT_COMPUTED"
+  | "PURCHASE_INVOICE_VAT_VALIDATED"
+
+export interface InputVatValidationDiscrepancy {
+  lineIndex?: number
+  field: string
+  expected: number | string | boolean
+  actual: number | string | boolean
+  message: string
+}
+
+export interface InputVatLineItemValidation {
+  lineIndex: number
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  vatType: VatType
+  billedVatAmount: number
+  computedVatAmount: number
+  claimableInputVat: number
+  nonClaimableInputVat: number
+  isVatValid: boolean
+}
+
+export interface InputVatValidationResult {
+  purchaseInvoiceId: string
+  supplierId: string
+  supplierTin: string
+  supplierVatRegistered: boolean
+  appliedVatRate: number
+  totalBilledVat: number
+  totalClaimableInputVat: number
+  totalNonClaimableInputVat: number
+  isValid: boolean
+  discrepancies: InputVatValidationDiscrepancy[]
+  lineItemsValidation: InputVatLineItemValidation[]
+  validatedAt: string
+}
 
 export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
 
