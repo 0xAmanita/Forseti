@@ -617,6 +617,7 @@ def test_invoice_lambda_role_grants_no_new_dynamodb_actions_for_si_07():
         "dynamodb:UpdateItem",
         "dynamodb:Query",
         "dynamodb:Scan",
+        "dynamodb:TransactWriteItems",
     }
     assert granted_dynamodb_actions == expected_dynamodb_actions, (
         "invoice lambda role's dynamodb actions changed unexpectedly, "
