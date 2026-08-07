@@ -34,6 +34,11 @@ class InvoiceApiConstruct(Construct):
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
+    - IAM permissions for S3 GetObject/PutObject (never Delete) on the
+      sales-invoice-pdf bucket, backing generated invoice PDFs (SI-08).
+      The GET /sales-invoices/{id}/pdf route itself is added once the
+      Lambda code that serves it lands (see SPECIFICATIONS.md Phase 5) -
+      this construct only wires the bucket/env var/IAM grant for now.
     """
 
     def __init__(
@@ -43,6 +48,7 @@ class InvoiceApiConstruct(Construct):
         user_pool,
         user_pool_client,
         app_table,
+        sales_invoice_pdf_bucket,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -61,6 +67,7 @@ class InvoiceApiConstruct(Construct):
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "APP_TABLE": app_table.table_name,
+                "SALES_INVOICE_PDF_BUCKET": sales_invoice_pdf_bucket.bucket_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
@@ -83,6 +90,15 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:Scan",
             "dynamodb:TransactWriteItems",
         )
+
+        # Grant S3 permissions for generated invoice PDFs - read + put only,
+        # deliberately no delete (SI-08). Same "no hard deletes" rationale as
+        # AttachmentApiConstruct: the bucket's own Object Lock (Governance
+        # mode) already blocks deletes at the storage layer, and withholding
+        # delete from the Lambda's IAM role is a second, independent
+        # enforcement of that guarantee.
+        sales_invoice_pdf_bucket.grant_read(self.invoice_lambda)
+        sales_invoice_pdf_bucket.grant_put(self.invoice_lambda)
 
         # Cognito Authorizer
         authorizer = apigateway.CognitoUserPoolsAuthorizer(
