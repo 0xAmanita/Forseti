@@ -356,13 +356,3 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
-
-        # /reports
-        reports_resource = self.api.root.add_resource("reports")
-        ap_aging_resource = reports_resource.add_resource("ap-aging")
-        ap_aging_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
