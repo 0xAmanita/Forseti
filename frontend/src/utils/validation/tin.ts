@@ -30,13 +30,13 @@ export function validateTIN(
     }
   }
 
-  // Length must be 9 or 12
-  if (normalized.length !== 9 && normalized.length !== 12) {
+  // Length must be between 9 and 14 digits
+  if (normalized.length < 9 || normalized.length > 14) {
     return {
       valid: false,
       missing: false,
       normalized,
-      message: "TIN must contain 9 or 12 digits.",
+      message: "TIN must contain 9 to 14 digits.",
     }
   }
 

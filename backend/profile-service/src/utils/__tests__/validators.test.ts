@@ -31,9 +31,13 @@ describe("assertValidTIN", () => {
     )
   })
 
+  it("accepts a valid 14-digit TIN with 5-digit branch code", () => {
+    expect(() => assertValidTIN("12345678900000")).not.toThrow()
+  })
+
   it("rejects TIN with wrong length", () => {
     expect(() => assertValidTIN("12345")).toThrow(
-      "TIN must contain 9 or 12 digits"
+      "TIN must contain 9 to 14 digits"
     )
   })
 
