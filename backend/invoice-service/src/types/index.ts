@@ -216,6 +216,26 @@ export interface BuyerInfo {
   id_number?: string
 }
 
+// Company/seller profile fields needed to render the invoice PDF header
+// (SI-08). Superset of the fields the pre-existing validate/classify flows
+// already resolve, so CompanyProfileService.getActive() can serve both.
+export interface CompanyProfileForPdf {
+  registeredName: string
+  tin: string
+  rdoCode: string
+  registeredAddress: string
+  lineOfBusiness: string
+  taxType: "VAT" | "Non-VAT"
+}
+
+export interface InvoicePdfDownloadResponse {
+  invoiceId: string
+  invoiceNumber: string
+  fileName: string
+  downloadUrl: string
+  expiresAt: string
+}
+
 export interface ClassifyInvoiceRequest {
   invoice_id?: string
   issue_date?: string
@@ -312,6 +332,7 @@ export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
   APP_TABLE: string
+  SALES_INVOICE_PDF_BUCKET: string
   REGION: string
   TZ: string
   NODE_ENV: string
@@ -330,6 +351,7 @@ export enum ErrorCode {
   INVOICE_OVERPAYMENT_EXCEEDED = "INVOICE_OVERPAYMENT_EXCEEDED",
   INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
   IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
+  COMPANY_PROFILE_NOT_CONFIGURED = "COMPANY_PROFILE_NOT_CONFIGURED",
 }
 
 export class AppError extends Error {
@@ -481,6 +503,7 @@ export type AuditEventType =
   | "INVOICE_VOIDED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "INVOICE_PDF_GENERATED"
   | "PAYMENT_RECORDED"
   | "SUPPLIER_PAYMENT_RECORDED"
   | "CREDIT_MEMO_CREATED"
