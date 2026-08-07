@@ -137,8 +137,7 @@ async function resolveEwtRate(
   )
 
   const item = result.Items?.[0] as
-    | { effectiveTo?: string | null; rate?: number }
-    | undefined
+    { effectiveTo?: string | null; rate?: number } | undefined
   if (!item || typeof item.rate !== "number") {
     return null
   }

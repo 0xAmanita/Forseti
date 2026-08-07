@@ -419,10 +419,7 @@ export type AuditEventType =
 export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
 
 // Origin of the ATC used when computing EWT for a purchase invoice.
-export type EwtAtcSource =
-  | "INVOICE_OVERRIDE"
-  | "SUPPLIER_DEFAULT"
-  | "NONE"
+export type EwtAtcSource = "INVOICE_OVERRIDE" | "SUPPLIER_DEFAULT" | "NONE"
 
 // Result of a purchase-invoice EWT computation (POST /purchase-invoices/:id/compute-ewt).
 export interface EwtComputationResult {

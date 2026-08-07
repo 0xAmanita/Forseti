@@ -98,12 +98,10 @@ const {
 
       if (command instanceof QueryCommand) {
         const pk = command.input.ExpressionAttributeValues?.[":pk"] as
-          | string
-          | undefined
+          string | undefined
         if (pk && pk.startsWith("TAXRATE#")) {
           const sk = command.input.ExpressionAttributeValues?.[":sk"] as
-            | string
-            | undefined
+            string | undefined
           const items = Array.from(store.values())
             .filter((item) => item.entityType === "TAX_RATE")
             .filter((item) => (item.PK as string) === pk)
@@ -111,14 +109,8 @@ const {
               if (!sk) return true
               const itemSk = item.SK as string
               if (itemSk > sk) return false
-              const effectiveTo = item.effectiveTo as
-                | string
-                | null
-                | undefined
-              if (
-                effectiveTo &&
-                effectiveTo <= sk.replace(/^RATE#/, "")
-              ) {
+              const effectiveTo = item.effectiveTo as string | null | undefined
+              if (effectiveTo && effectiveTo <= sk.replace(/^RATE#/, "")) {
                 return false
               }
               return true
