@@ -332,6 +332,34 @@ export const api = {
   },
 
   getSupplier: (id: string) => request(`/suppliers/${id}`, {}, SUPPLIER_API_BASE),
+
+  // Customer master-data API (customer-service)
+  listCustomers: (params?: { search?: string; missingTin?: boolean; limit?: number; cursor?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const normalized: Record<string, string> = {};
+    Object.entries(clean).forEach(([k, v]) => {
+      normalized[k] = String(v);
+    });
+    const qs = Object.keys(normalized).length ? '?' + new URLSearchParams(normalized).toString() : '';
+    return request(`/customers${qs}`, {}, CUSTOMER_API_BASE);
+  },
+
+  getCustomer: (id: string) => request(`/customers/${id}`, {}, CUSTOMER_API_BASE),
+
+  createCustomer: (data: Record<string, unknown>) =>
+    request('/customers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, CUSTOMER_API_BASE),
+
+  updateCustomer: (id: string, data: Record<string, unknown>, version: number) =>
+    request(`/customers/${id}`, {
+      method: 'PATCH',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify(data),
+    }, CUSTOMER_API_BASE),
 };
 
 if (typeof window !== 'undefined') {
