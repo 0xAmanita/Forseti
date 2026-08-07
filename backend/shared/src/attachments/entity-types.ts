@@ -12,6 +12,7 @@ export const ATTACHMENT_ENTITY_TYPES = [
   "INVOICE",
   "PURCHASE",
   "RETURN",
+  "PURCHASE_INVOICE",
   "USER",
 ] as const
 
