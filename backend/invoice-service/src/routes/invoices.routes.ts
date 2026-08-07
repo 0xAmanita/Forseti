@@ -472,12 +472,24 @@ invoices.post("/:invoiceId/issue", requireAuth, async (c) => {
 
     const currentUser = c.get("user") as ContextUser
 
+    let body: { invoiceNumber?: string } = {}
+    try {
+      body = (await c.req.json()) as { invoiceNumber?: string }
+    } catch {
+      // Body is optional
+    }
+
     const existing = await InvoiceService.getById(invoiceId)
     if (!existing) {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
     }
 
-    const issued = await InvoiceService.issue(invoiceId, version, currentUser)
+    const issued = await InvoiceService.issue(
+      invoiceId,
+      version,
+      currentUser,
+      body.invoiceNumber
+    )
     if (!issued) {
       throw new AppError(
         409,

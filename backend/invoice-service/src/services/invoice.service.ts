@@ -826,7 +826,8 @@ export class InvoiceService {
   static async issue(
     invoiceId: string,
     version: number,
-    currentUser: ContextUser
+    currentUser: ContextUser,
+    invoiceNumber?: string
   ): Promise<Invoice | null> {
     const invoice = await this.getById(invoiceId)
     if (!invoice) {
@@ -852,33 +853,45 @@ export class InvoiceService {
     }
 
     const now = getCurrentTimestamp()
+    const updateExpr =
+      "SET #status = :newStatus, #issuedAt = :issuedAt, #issuedBy = :issuedBy, " +
+      "#gsi1pk = :gsi1pk, #version = :newVersion" +
+      (invoiceNumber ? ", #invoiceNumber = :invoiceNumber" : "")
+
+    const names: Record<string, string> = {
+      "#status": "status",
+      "#issuedAt": "issuedAt",
+      "#issuedBy": "issuedBy",
+      "#gsi1pk": "GSI1PK",
+      "#version": "version",
+    }
+    if (invoiceNumber) {
+      names["#invoiceNumber"] = "invoiceNumber"
+    }
+
+    const values: Record<string, unknown> = {
+      ":newStatus": "ISSUED",
+      ":issuedAt": now,
+      ":issuedBy": currentUser.userId,
+      ":gsi1pk": buildGSI1PK("ISSUED"),
+      ":newVersion": version + 1,
+      ":expectedVersion": version,
+      ":expectedStatus": "DRAFT",
+    }
+    if (invoiceNumber) {
+      values[":invoiceNumber"] = invoiceNumber
+    }
 
     try {
       const result = await docClient.send(
         new UpdateCommand({
           TableName: APP_TABLE,
           Key: { PK: buildPK(invoiceId), SK: buildPK(invoiceId) },
-          UpdateExpression:
-            "SET #status = :newStatus, #issuedAt = :issuedAt, #issuedBy = :issuedBy, " +
-            "#gsi1pk = :gsi1pk, #version = :newVersion",
+          UpdateExpression: updateExpr,
           ConditionExpression:
             "#version = :expectedVersion AND #status = :expectedStatus",
-          ExpressionAttributeNames: {
-            "#status": "status",
-            "#issuedAt": "issuedAt",
-            "#issuedBy": "issuedBy",
-            "#gsi1pk": "GSI1PK",
-            "#version": "version",
-          },
-          ExpressionAttributeValues: {
-            ":newStatus": "ISSUED",
-            ":issuedAt": now,
-            ":issuedBy": currentUser.userId,
-            ":gsi1pk": buildGSI1PK("ISSUED"),
-            ":newVersion": version + 1,
-            ":expectedVersion": version,
-            ":expectedStatus": "DRAFT",
-          },
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
           ReturnValues: "ALL_NEW",
         })
       )
