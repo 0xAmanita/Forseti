@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 import { PurchaseInvoiceService } from "../services/purchase-invoice.service"
+import { PurchaseInvoiceAttachmentService } from "../services/purchase-invoice-attachment.service"
 import { requireAuth } from "../middleware/auth.middleware"
 import { logger } from "../utils/logger"
 import {
@@ -16,6 +17,7 @@ import {
   CreatePurchaseInvoiceRequest,
   UpdatePurchaseInvoiceRequest,
   ListPurchaseInvoicesQuery,
+  PurchaseInvoiceAttachmentUploadRequest,
 } from "../types"
 
 const purchaseInvoices = new Hono<{ Variables: HonoVariables }>()
@@ -318,6 +320,180 @@ purchaseInvoices.post("/:id/validate-vat", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to validate purchase invoice VAT",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+/**
+ * POST /purchase-invoices/:id/attachments
+ * Initiate a purchase-invoice attachment upload (PI-05). Returns a PENDING
+ * record plus a short-lived pre-signed PUT URL; the client uploads to S3 and
+ * confirms via the generic attachment-service confirm route.
+ */
+purchaseInvoices.post("/:id/attachments", requireAuth, async (c) => {
+  try {
+    const id = c.req.param("id")
+    if (!id) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
+    }
+
+    const body = (await c.req.json()) as PurchaseInvoiceAttachmentUploadRequest
+    const currentUser = c.get("user") as ContextUser
+
+    const result = await PurchaseInvoiceAttachmentService.initiateUpload(
+      id,
+      body,
+      currentUser
+    )
+
+    logger.info("Purchase invoice attachment upload initiated", {
+      purchaseInvoiceId: id,
+      attachmentId: result.attachmentId,
+      initiatedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: result }, 201)
+  } catch (error) {
+    logger.error("Failed to initiate purchase invoice attachment upload", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to initiate attachment upload",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+/**
+ * GET /purchase-invoices/:id/attachments
+ * List attachments. ARCHIVED rows are hidden by default; pass
+ * includeArchived=true to surface retained (never hard-deleted) records.
+ * Each item carries a fresh short-lived pre-signed GET URL.
+ */
+purchaseInvoices.get("/:id/attachments", requireAuth, async (c) => {
+  try {
+    const id = c.req.param("id")
+    if (!id) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+    const includeArchived = c.req.query("includeArchived") === "true"
+
+    const items = await PurchaseInvoiceAttachmentService.list(
+      id,
+      includeArchived,
+      currentUser
+    )
+
+    return c.json({ success: true, data: { attachments: items } }, 200)
+  } catch (error) {
+    logger.error("Failed to list purchase invoice attachments", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to list purchase invoice attachments",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+/**
+ * DELETE /purchase-invoices/:id/attachments/:attachmentId
+ * Soft-delete (archive) an attachment. Only allowed while the purchase
+ * invoice is still a draft; never physically removes the record or its S3
+ * object (DS-01).
+ */
+purchaseInvoices.delete("/:id/attachments/:attachmentId", requireAuth, async (c) => {
+  try {
+    const id = c.req.param("id")
+    const attachmentId = c.req.param("attachmentId")
+    if (!id) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
+    }
+    if (!attachmentId) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Attachment ID is required"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    await PurchaseInvoiceAttachmentService.archive(id, attachmentId, currentUser)
+
+    logger.info("Purchase invoice attachment archived", {
+      purchaseInvoiceId: id,
+      attachmentId,
+      archivedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true }, 200)
+  } catch (error) {
+    logger.error("Failed to archive purchase invoice attachment", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to archive purchase invoice attachment",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
