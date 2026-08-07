@@ -1,11 +1,20 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
-const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
+const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || API_BASE;
 const SUPPLIER_API_BASE = import.meta.env.VITE_SUPPLIER_API_URL || API_BASE;
+const CUSTOMER_API_BASE = import.meta.env.VITE_CUSTOMER_API_URL || API_BASE;
+const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
+const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
+  if (path.startsWith('/profiles')) return PROFILE_API_BASE;
+  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports')) return INVOICE_API_BASE;
+  if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
+  if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
+  if (path.startsWith('/tax-rates')) return TAX_RATE_API_BASE;
+  if (path.startsWith('/attachments')) return ATTACHMENT_API_BASE;
   return base;
 }
 
@@ -29,7 +38,7 @@ async function request(path: string, options: RequestInit = {}, base: string = A
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const baseUrl = getBaseUrl(path, base);
+  const baseUrl = getBaseUrl(path, base).replace(/\/+$/, '');
   const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
@@ -271,6 +280,10 @@ export const api = {
     request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
+    }),
+  deleteInvoiceSeries: (seriesId: string, companyId: string) =>
+    request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`, {
+      method: 'DELETE',
     }),
 
   issueInvoiceNumber: (seriesId: string, companyId: string, data?: Record<string, unknown>) =>
