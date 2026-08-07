@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
 import invoicesRoutes from "./routes/invoices.routes"
+import reportsRoutes from "./routes/reports.routes"
 import memoRoutes from "./routes/memo.routes"
 import purchaseInvoicesRoutes from "./routes/purchase-invoices.routes"
 import purchasePaymentsRoutes from "./routes/purchase-payments.routes"
@@ -54,6 +55,7 @@ app.route("/", memoRoutes)
 app.route("/", purchasePaymentsRoutes)
 app.route("/reports", reportsRoutes)
 app.route("/sales-invoices", invoicesRoutes)
+app.route("/reports", reportsRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
 
 app.notFound((c) => {

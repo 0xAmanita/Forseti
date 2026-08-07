@@ -20,6 +20,7 @@ import {
   assertValidSupplierTin,
   assertValidPurchaseLineItems,
   assertValidDates,
+  validatePurchaseInvoiceVatComputations,
 } from "../utils/validators"
 import {
   PurchaseInvoice,
@@ -30,11 +31,15 @@ import {
   CreatePurchaseInvoiceRequest,
   UpdatePurchaseInvoiceRequest,
   ListPurchaseInvoicesQuery,
+  InputVatValidationResult,
   ContextUser,
   AppError,
   ErrorCode,
   VatType,
+  EwtAtcSource,
+  EwtComputationResult,
 } from "../types"
+
 import { AuditService } from "./audit.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
@@ -100,6 +105,55 @@ async function fetchSupplier(
     })
     return null
   }
+}
+
+function normalizeAtcCode(atcCode?: string): string | undefined {
+  const clean = atcCode?.trim().toUpperCase()
+  return clean ? clean : undefined
+}
+
+/**
+ * Resolve the configured EWT rate for an ATC code active on `asOfDate`.
+ *
+ * EWT rates are stored in the shared single-table tax configuration exactly as
+ * the tax-rate-service maintains them:
+ *   PK = "TAXRATE#EWT#<atcCode>", SK = "RATE#<effectiveFrom>"
+ * This reuses the existing tax configuration records - rates are never
+ * hardcoded here.
+ */
+async function resolveEwtRate(
+  atcCode: string,
+  asOfDate: string
+): Promise<number | null> {
+  const rateKey = `EWT#${atcCode}`
+  const result = await docClient.send(
+    new QueryCommand({
+      TableName: APP_TABLE,
+      KeyConditionExpression: "PK = :pk AND SK <= :sk",
+      ExpressionAttributeValues: {
+        ":pk": `TAXRATE#${rateKey}`,
+        ":sk": `RATE#${asOfDate}`,
+      },
+      ScanIndexForward: false,
+      Limit: 1,
+    })
+  )
+
+  const item = result.Items?.[0] as
+    { effectiveTo?: string | null; rate?: number } | undefined
+  if (!item || typeof item.rate !== "number") {
+    return null
+  }
+
+  // effectiveTo is exclusive - a version already closed on/before asOfDate
+  // no longer covers it (mirrors TaxRateService.resolveRate semantics).
+  if (item.effectiveTo !== null && item.effectiveTo !== undefined) {
+    if (item.effectiveTo <= asOfDate) {
+      return null
+    }
+  }
+
+  return item.rate
 }
 
 function computePurchaseLineItems(
@@ -192,6 +246,7 @@ export class PurchaseInvoiceService {
       )
     }
 
+    const invoiceAtcOverride = normalizeAtcCode(payload.atcCode)
     const purchaseInvoiceId = uuidv4()
     const now = getCurrentTimestamp()
 
@@ -207,7 +262,7 @@ export class PurchaseInvoiceService {
     } = computePurchaseLineItems(
       payload.lineItems,
       supplier?.defaultEwtRate,
-      supplier?.defaultAtcCode
+      invoiceAtcOverride || supplier?.defaultAtcCode
     )
 
     const invoiceRecord: PurchaseInvoiceItem = {
@@ -239,6 +294,7 @@ export class PurchaseInvoiceService {
       totalVatAmount,
       totalWithholdingTax,
       totalAmountDue,
+      atcCode: invoiceAtcOverride,
       notes: payload.notes,
       version: 1,
       createdBy: currentUser.userId,
@@ -350,6 +406,11 @@ export class PurchaseInvoiceService {
     const supplierId = payload.supplierId || existingRecord.supplierId
     const supplier = await fetchSupplier(supplierId)
 
+    const invoiceAtcOverride =
+      payload.atcCode !== undefined
+        ? normalizeAtcCode(payload.atcCode)
+        : normalizeAtcCode(existingRecord.atcCode)
+
     const lineItemsToCompute = payload.lineItems || existingRecord.lineItems
 
     const {
@@ -364,7 +425,7 @@ export class PurchaseInvoiceService {
     } = computePurchaseLineItems(
       lineItemsToCompute,
       supplier?.defaultEwtRate,
-      supplier?.defaultAtcCode
+      invoiceAtcOverride || supplier?.defaultAtcCode
     )
 
     const now = getCurrentTimestamp()
@@ -391,6 +452,7 @@ export class PurchaseInvoiceService {
       "#totalVatAmount = :totalVatAmount",
       "#totalWithholdingTax = :totalWithholdingTax",
       "#totalAmountDue = :totalAmountDue",
+      "#atcCode = :atcCode",
       "#notes = :notes",
       "#updatedBy = :updatedBy",
       "#updatedAt = :updatedAt",
@@ -415,6 +477,7 @@ export class PurchaseInvoiceService {
       "#totalVatAmount": "totalVatAmount",
       "#totalWithholdingTax": "totalWithholdingTax",
       "#totalAmountDue": "totalAmountDue",
+      "#atcCode": "atcCode",
       "#notes": "notes",
       "#updatedBy": "updatedBy",
       "#updatedAt": "updatedAt",
@@ -442,6 +505,7 @@ export class PurchaseInvoiceService {
       ":totalVatAmount": totalVatAmount,
       ":totalWithholdingTax": totalWithholdingTax,
       ":totalAmountDue": totalAmountDue,
+      ":atcCode": invoiceAtcOverride ?? null,
       ":notes":
         payload.notes !== undefined ? payload.notes : existingRecord.notes,
       ":updatedBy": currentUser.userId,
@@ -517,6 +581,193 @@ export class PurchaseInvoiceService {
         )
       }
       throw error
+    }
+  }
+
+  /**
+   * Compute EWT for a purchase invoice and persist the resulting values.
+   *
+   * ATC resolution precedence:
+   *   1. Invoice-level ATC override (invoice.atcCode)
+   *   2. Supplier default ATC (supplier.defaultAtcCode)
+   *   3. None - EWT is not applicable and no rate is invented.
+   *
+   * The EWT rate is always resolved from the configured tax rates
+   * (TAXRATE#EWT#<atcCode>), never hardcoded. Recomputing is idempotent:
+   * it updates the existing purchase-invoice record (optimistic-locked) and
+   * never creates duplicate tax records.
+   */
+  static async computeEwt(
+    purchaseInvoiceId: string,
+    currentUser: ContextUser
+  ): Promise<EwtComputationResult> {
+    const existing = await this.getById(purchaseInvoiceId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+    }
+
+    if (existing.status === "CANCELLED") {
+      throw new AppError(
+        400,
+        ErrorCode.IMMUTABLE_RECORD,
+        "Cancelled purchase invoices cannot be recomputed"
+      )
+    }
+
+    if (existing.subtotal < 0 || existing.totalVatAmount < 0) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice contains invalid (negative) amounts"
+      )
+    }
+
+    const supplier = existing.supplierId
+      ? await fetchSupplier(existing.supplierId)
+      : null
+
+    const invoiceOverride = normalizeAtcCode(existing.atcCode)
+    const supplierDefaultAtc = normalizeAtcCode(supplier?.defaultAtcCode)
+
+    let atcCode: string | null
+    let atcSource: EwtAtcSource
+    if (invoiceOverride) {
+      atcCode = invoiceOverride
+      atcSource = "INVOICE_OVERRIDE"
+    } else if (supplierDefaultAtc) {
+      atcCode = supplierDefaultAtc
+      atcSource = "SUPPLIER_DEFAULT"
+    } else {
+      atcCode = null
+      atcSource = "NONE"
+    }
+
+    // Tax base follows the purchase invoice business rule: EWT is applied on
+    // the VAT-exclusive line amounts (sum = subtotal), matching the existing
+    // line-item withholding computation.
+    const taxBase = round2(existing.subtotal)
+    const grossAmountDue = round2(existing.subtotal + existing.totalVatAmount)
+
+    let ewtRate: number | null = null
+    let withholdingAmount = 0
+
+    if (atcCode) {
+      const configuredRate = await resolveEwtRate(atcCode, existing.invoiceDate)
+      if (configuredRate === null) {
+        throw new AppError(
+          422,
+          ErrorCode.TAX_RATE_NOT_CONFIGURED,
+          `EWT rate for ATC '${atcCode}' is not configured as of ${existing.invoiceDate}`,
+          { atcCode, invoiceDate: existing.invoiceDate }
+        )
+      }
+      ewtRate = configuredRate
+      withholdingAmount = round2(taxBase * configuredRate)
+    }
+
+    const supplierNetPayable = round2(grossAmountDue - withholdingAmount)
+    const now = getCurrentTimestamp()
+
+    try {
+      await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: {
+            PK: buildPK(purchaseInvoiceId),
+            SK: buildSK(purchaseInvoiceId),
+          },
+          UpdateExpression:
+            "SET #ewtAtcCode = :ewtAtcCode, " +
+            "#ewtAtcSource = :ewtAtcSource, " +
+            "#ewtApplicable = :ewtApplicable, " +
+            "#ewtRate = :ewtRate, " +
+            "#ewtTaxBase = :ewtTaxBase, " +
+            "#totalWithholdingTax = :totalWithholdingTax, " +
+            "#supplierNetPayable = :supplierNetPayable, " +
+            "#totalAmountDue = :totalAmountDue, " +
+            "#ewtComputedAt = :ewtComputedAt, " +
+            "#ewtComputedBy = :ewtComputedBy, " +
+            "#updatedBy = :updatedBy, " +
+            "#updatedAt = :updatedAt, " +
+            "#version = #version + :inc",
+          ConditionExpression: "#version = :currentVersion",
+          ExpressionAttributeNames: {
+            "#ewtAtcCode": "ewtAtcCode",
+            "#ewtAtcSource": "ewtAtcSource",
+            "#ewtApplicable": "ewtApplicable",
+            "#ewtRate": "ewtRate",
+            "#ewtTaxBase": "ewtTaxBase",
+            "#totalWithholdingTax": "totalWithholdingTax",
+            "#supplierNetPayable": "supplierNetPayable",
+            "#totalAmountDue": "totalAmountDue",
+            "#ewtComputedAt": "ewtComputedAt",
+            "#ewtComputedBy": "ewtComputedBy",
+            "#updatedBy": "updatedBy",
+            "#updatedAt": "updatedAt",
+            "#version": "version",
+          },
+          ExpressionAttributeValues: {
+            ":ewtAtcCode": atcCode,
+            ":ewtAtcSource": atcSource,
+            ":ewtApplicable": atcCode !== null,
+            ":ewtRate": ewtRate,
+            ":ewtTaxBase": taxBase,
+            ":totalWithholdingTax": withholdingAmount,
+            ":supplierNetPayable": supplierNetPayable,
+            ":totalAmountDue": supplierNetPayable,
+            ":ewtComputedAt": now,
+            ":ewtComputedBy": currentUser.userId,
+            ":updatedBy": currentUser.userId,
+            ":updatedAt": now,
+            ":inc": 1,
+            ":currentVersion": existing.version,
+          },
+          ReturnValues: "ALL_NEW",
+        })
+      )
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        throw new AppError(
+          409,
+          ErrorCode.CONFLICT,
+          "Concurrent modification error. Please refresh and try again."
+        )
+      }
+      throw error
+    }
+
+    AuditService.log({
+      entityId: purchaseInvoiceId,
+      eventType: "PURCHASE_INVOICE_EWT_COMPUTED",
+      actorId: currentUser.userId,
+      actorEmail: currentUser.email,
+      actorRole: currentUser.role,
+      action: "COMPUTE_PURCHASE_INVOICE_EWT",
+      resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
+      afterState: {
+        purchaseInvoiceId,
+        atcCode,
+        atcSource,
+        ewtApplicable: atcCode !== null,
+        ewtRate,
+        taxBase,
+        withholdingAmount,
+        supplierNetPayable,
+      },
+    })
+
+    return {
+      purchaseInvoiceId,
+      supplierId: existing.supplierId,
+      atcCode,
+      atcSource,
+      ewtApplicable: atcCode !== null,
+      ewtRate,
+      taxBase,
+      withholdingAmount,
+      supplierNetPayable,
+      ewtComputedAt: now,
+      ewtComputedBy: currentUser.userId,
     }
   }
 
@@ -600,5 +851,80 @@ export class PurchaseInvoiceService {
       ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest
     )
     return { items: mapped, count: mapped.length }
+  }
+
+  static async validateVat(
+    purchaseInvoiceId: string,
+    currentUser: ContextUser
+  ): Promise<InputVatValidationResult> {
+    const purchaseInvoice = await this.getById(purchaseInvoiceId)
+    if (!purchaseInvoice) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+    }
+
+    const supplier = await fetchSupplier(purchaseInvoice.supplierId)
+    const supplierVatRegistered = supplier ? supplier.isActive : true
+
+    const appliedVatRate = 0.12
+
+    const validationResult = validatePurchaseInvoiceVatComputations(
+      purchaseInvoice.purchaseInvoiceId,
+      purchaseInvoice.supplierId,
+      purchaseInvoice.supplierTin,
+      supplierVatRegistered,
+      appliedVatRate,
+      purchaseInvoice.lineItems
+    )
+
+    try {
+      await docClient.send(
+        new UpdateCommand({
+          TableName: APP_TABLE,
+          Key: {
+            PK: buildPK(purchaseInvoiceId),
+            SK: buildSK(purchaseInvoiceId),
+          },
+          UpdateExpression:
+            "SET claimableInputVat = :claimable, nonClaimableInputVat = :nonClaimable, vatValidationStatus = :status, updatedAt = :updatedAt, updatedBy = :updatedBy",
+          ExpressionAttributeValues: {
+            ":claimable": validationResult.totalClaimableInputVat,
+            ":nonClaimable": validationResult.totalNonClaimableInputVat,
+            ":status": validationResult.isValid ? "VALIDATED" : "DISCREPANCY",
+            ":updatedAt": getCurrentTimestamp(),
+            ":updatedBy": currentUser.userId,
+          },
+        })
+      )
+    } catch (error) {
+      logger.warn(
+        `Failed to update purchase invoice metadata after VAT validation`,
+        { purchaseInvoiceId, error: String(error) }
+      )
+    }
+
+    await AuditService.log({
+      entityId: purchaseInvoiceId,
+      eventType: "PURCHASE_INVOICE_VAT_VALIDATED",
+      actorId: currentUser.userId,
+      actorEmail: currentUser.email,
+      actorRole: currentUser.role,
+      action: "VALIDATE_INPUT_VAT",
+      resource: `PURCHASE_INVOICE#${purchaseInvoiceId}`,
+      beforeState: {
+        totalVatAmount: purchaseInvoice.totalVatAmount,
+      },
+      afterState: {
+        claimableInputVat: validationResult.totalClaimableInputVat,
+        nonClaimableInputVat: validationResult.totalNonClaimableInputVat,
+        isValid: validationResult.isValid,
+      },
+      success: true,
+      metadata: {
+        supplierVatRegistered,
+        discrepantLines: validationResult.discrepancies.length,
+      },
+    })
+
+    return validationResult
   }
 }

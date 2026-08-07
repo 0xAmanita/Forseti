@@ -23,7 +23,7 @@ export class AuditService {
   static async log(entry: Partial<AuditLogEntry>): Promise<void> {
     const maxRetries = 3
     let attempt = 0
-    let lastError: any = null
+    let lastError: unknown = null
 
     // Initialize base log entry
     const logEntry: AuditLogEntry = {
@@ -66,11 +66,12 @@ export class AuditService {
           eventId: logEntry.eventId,
         })
         return // Write succeeded, exit function
-      } catch (error: any) {
+      } catch (error) {
         lastError = error
+        const errorName = error instanceof Error ? error.name : undefined
 
         // Handle collision in the exact same millisecond
-        if (error.name === "ConditionalCheckFailedException") {
+        if (errorName === "ConditionalCheckFailedException") {
           logger.warn(
             "Audit log timestamp collision, regenerating timestamp and retrying",
             {
@@ -87,7 +88,7 @@ export class AuditService {
           logger.warn(
             `Failed to create audit log (attempt ${attempt + 1}/${maxRetries})`,
             {
-              error: error.message,
+              error: error instanceof Error ? error.message : String(error),
               eventType: logEntry.eventType,
             }
           )

@@ -2,7 +2,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
-export type InvoiceStatus = "DRAFT" | "ISSUED"
+export type InvoiceStatus = "DRAFT" | "ISSUED" | "VOID"
 
 // AR/payment lifecycle of an invoice, derived from its collection records.
 // Kept separate from InvoiceStatus (DRAFT/ISSUED), which describes the
@@ -94,6 +94,9 @@ export interface Invoice {
   updatedAt?: string
   issuedAt?: string
   issuedBy?: string
+  voidReason?: string
+  voidedAt?: string
+  voidedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
   // AR/collections fields. Present on invoices created after the
@@ -137,6 +140,10 @@ export interface UpdateInvoiceRequest {
   dueDate?: string
   notes?: string
   pricingModel?: PricingModel
+}
+
+export interface VoidInvoiceRequest {
+  reason: string
 }
 
 export interface ClassifyLineItemInput {
@@ -471,6 +478,7 @@ export type AuditEventType =
   | "INVOICE_CREATED"
   | "INVOICE_UPDATED"
   | "INVOICE_ISSUED"
+  | "INVOICE_VOIDED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
   | "PAYMENT_RECORDED"
@@ -480,8 +488,65 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_CREATED"
   | "PURCHASE_INVOICE_UPDATED"
   | "PURCHASE_INVOICE_POSTED"
+  | "PURCHASE_INVOICE_EWT_COMPUTED"
+  | "PURCHASE_INVOICE_VAT_VALIDATED"
+
+export interface InputVatValidationDiscrepancy {
+  lineIndex?: number
+  field: string
+  expected: number | string | boolean
+  actual: number | string | boolean
+  message: string
+}
+
+export interface InputVatLineItemValidation {
+  lineIndex: number
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  vatType: VatType
+  billedVatAmount: number
+  computedVatAmount: number
+  claimableInputVat: number
+  nonClaimableInputVat: number
+  isVatValid: boolean
+}
+
+export interface InputVatValidationResult {
+  purchaseInvoiceId: string
+  supplierId: string
+  supplierTin: string
+  supplierVatRegistered: boolean
+  appliedVatRate: number
+  totalBilledVat: number
+  totalClaimableInputVat: number
+  totalNonClaimableInputVat: number
+  isValid: boolean
+  discrepancies: InputVatValidationDiscrepancy[]
+  lineItemsValidation: InputVatLineItemValidation[]
+  validatedAt: string
+}
 
 export type PurchaseInvoiceStatus = "DRAFT" | "POSTED" | "CANCELLED"
+
+// Origin of the ATC used when computing EWT for a purchase invoice.
+export type EwtAtcSource = "INVOICE_OVERRIDE" | "SUPPLIER_DEFAULT" | "NONE"
+
+// Result of a purchase-invoice EWT computation (POST /purchase-invoices/:id/compute-ewt).
+export interface EwtComputationResult {
+  purchaseInvoiceId: string
+  supplierId: string
+  atcCode: string | null
+  atcSource: EwtAtcSource
+  ewtApplicable: boolean
+  ewtRate: number | null
+  taxBase: number
+  withholdingAmount: number
+  supplierNetPayable: number
+  ewtComputedAt: string
+  ewtComputedBy: string
+}
 
 export interface PurchaseInvoiceLineItem {
   description: string
@@ -526,6 +591,18 @@ export interface PurchaseInvoice {
   totalEwtWithheld?: number
   outstandingBalance?: number
   paymentStatus?: PaymentStatus
+  // Invoice-level ATC override. Takes precedence over the supplier's default
+  // ATC when computing EWT. Never mutates the supplier's own configuration.
+  atcCode?: string
+  // Fields written by the EWT computation endpoint (computeEwt).
+  ewtAtcCode?: string
+  ewtAtcSource?: EwtAtcSource
+  ewtApplicable?: boolean
+  ewtRate?: number | null
+  ewtTaxBase?: number
+  supplierNetPayable?: number
+  ewtComputedAt?: string
+  ewtComputedBy?: string
   notes?: string
   version: number
   createdBy: string
@@ -555,6 +632,7 @@ export interface CreatePurchaseInvoiceRequest {
   lineItems: PurchaseInvoiceLineItemInput[]
   invoiceDate: string
   dueDate: string
+  atcCode?: string
   notes?: string
 }
 
@@ -567,6 +645,7 @@ export interface UpdatePurchaseInvoiceRequest {
   lineItems?: PurchaseInvoiceLineItemInput[]
   invoiceDate?: string
   dueDate?: string
+  atcCode?: string
   notes?: string
   status?: PurchaseInvoiceStatus
 }
@@ -596,4 +675,40 @@ export interface AuditLogEntry {
   errorMessage?: string
   metadata?: Record<string, unknown>
   ttl?: number
+}
+
+export type ArAgingBucketKey =
+  "current" | "days1To30" | "days31To60" | "days61To90" | "over90"
+
+export interface ArAgingBucketSummary {
+  key: ArAgingBucketKey
+  label: string
+  count: number
+  totalOutstanding: number
+}
+
+export interface ArAgingInvoiceLine {
+  invoiceId: string
+  invoiceNumber: string
+  customerName: string
+  customerTin: string
+  invoiceDate: string
+  dueDate: string
+  grandTotal: number
+  outstandingBalance: number
+  daysPastDue: number
+  bucket: ArAgingBucketKey
+}
+
+export interface ArAgingReport {
+  asOfDate: string
+  generatedAt: string
+  totalOutstanding: number
+  totalInvoiceCount: number
+  buckets: ArAgingBucketSummary[]
+  invoices: ArAgingInvoiceLine[]
+}
+
+export interface ArAgingReportQuery {
+  asOf?: string
 }

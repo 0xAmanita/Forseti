@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest"
 import { validateAndCalculateMemoInput, halfUpRound } from "../memo-validators"
-import { AppError } from "../../types"
 
 describe("Memo Validators & Financial Math", () => {
   describe("halfUpRound", () => {

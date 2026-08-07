@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import app from "../../app"
+import { ArAgingService } from "../../services/ar-aging.service"
 import { ApAgingService } from "../../services/ap-aging.service"
 
 // Mock Cognito Jwt Verifier
@@ -20,6 +21,7 @@ vi.mock("../../utils/config", () => ({
       if (key === "APP_TABLE") return "ph-tax-table"
       if (key === "USER_POOL_ID") return "mock-pool-id"
       if (key === "CLIENT_ID") return "mock-client-id"
+      if (key === "TZ") return "Asia/Manila"
       return ""
     }),
     isDevelopment: vi.fn(() => true),
@@ -36,16 +38,102 @@ vi.mock("../../utils/logger", () => ({
   },
 }))
 
-// Mock ApAgingService
+// Mock Services
+vi.mock("../../services/ar-aging.service", () => ({
+  ArAgingService: {
+    generateReport: vi.fn(),
+  },
+}))
+
 vi.mock("../../services/ap-aging.service", () => ({
   ApAgingService: {
     generateApAgingReport: vi.fn(),
   },
 }))
 
-describe("Reports API Routes (AP Aging Report)", () => {
+function authAs(role: string) {
+  mockVerify.mockResolvedValue({
+    sub: "user-1",
+    email: "user@example.com",
+    "cognito:groups": [role],
+  })
+}
+
+const baseArReport = {
+  asOfDate: "2026-08-06",
+  generatedAt: "2026-08-06T00:00:00.000Z",
+  totalOutstanding: 112,
+  totalInvoiceCount: 1,
+  buckets: [
+    { key: "current", label: "Current", count: 1, totalOutstanding: 112 },
+    { key: "days1To30", label: "1-30 Days", count: 0, totalOutstanding: 0 },
+    { key: "days31To60", label: "31-60 Days", count: 0, totalOutstanding: 0 },
+    { key: "days61To90", label: "61-90 Days", count: 0, totalOutstanding: 0 },
+    { key: "over90", label: "Over 90 Days", count: 0, totalOutstanding: 0 },
+  ],
+  invoices: [
+    {
+      invoiceId: "invoice-1",
+      invoiceNumber: "INV-260101-AAAA",
+      customerName: "Acme Corp",
+      customerTin: "123456789",
+      invoiceDate: "2026-08-01",
+      dueDate: "2026-08-15",
+      grandTotal: 112,
+      outstandingBalance: 112,
+      daysPastDue: -9,
+      bucket: "current",
+    },
+  ],
+}
+
+describe("Reports API Routes", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    mockVerify.mockReset()
+    vi.mocked(ArAgingService.generateReport).mockReset()
+    vi.mocked(ApAgingService.generateApAgingReport).mockReset()
+  })
+
+  describe("GET /reports/ar-aging", () => {
+    it("returns 200 with the full report envelope on success", async () => {
+      authAs("Accountant")
+      vi.mocked(ArAgingService.generateReport).mockResolvedValue(baseArReport)
+
+      const res = await app.request("/reports/ar-aging", {
+        headers: { Authorization: "Bearer token" },
+      })
+
+      expect(res.status).toBe(200)
+      const json = await res.json()
+      expect(json.success).toBe(true)
+      expect(json.data).toEqual(baseArReport)
+      expect(ArAgingService.generateReport).toHaveBeenCalledWith({
+        asOf: undefined,
+      })
+    })
+
+    it("passes the asOf query param through to the service", async () => {
+      authAs("Accountant")
+      vi.mocked(ArAgingService.generateReport).mockResolvedValue({
+        ...baseArReport,
+        asOfDate: "2026-06-01",
+      })
+
+      const res = await app.request("/reports/ar-aging?asOf=2026-06-01", {
+        headers: { Authorization: "Bearer token" },
+      })
+
+      expect(res.status).toBe(200)
+      expect(ArAgingService.generateReport).toHaveBeenCalledWith({
+        asOf: "2026-06-01",
+      })
+    })
+
+    it("returns 401 with no Authorization header", async () => {
+      const res = await app.request("/reports/ar-aging")
+      expect(res.status).toBe(401)
+      expect(ArAgingService.generateReport).not.toHaveBeenCalled()
+    })
   })
 
   describe("GET /reports/ap-aging", () => {
@@ -55,13 +143,9 @@ describe("Reports API Routes (AP Aging Report)", () => {
     })
 
     it("returns AP aging report for authenticated user", async () => {
-      mockVerify.mockResolvedValueOnce({
-        sub: "user-100",
-        email: "accountant@example.com",
-        "cognito:groups": ["Accountant"],
-      })
+      authAs("Accountant")
 
-      const mockReport = {
+      const mockApReport = {
         asOfDate: "2026-08-06",
         generatedAt: "2026-08-06T00:00:00.000Z",
         summaryTotals: {
@@ -76,7 +160,7 @@ describe("Reports API Routes (AP Aging Report)", () => {
         bySupplier: [],
       }
       vi.mocked(ApAgingService.generateApAgingReport).mockResolvedValueOnce(
-        mockReport as any
+        mockApReport as any
       )
 
       const res = await app.request("/reports/ap-aging?asOfDate=2026-08-06", {
@@ -89,7 +173,7 @@ describe("Reports API Routes (AP Aging Report)", () => {
       const body = await res.json()
       expect(body).toEqual({
         success: true,
-        data: mockReport,
+        data: mockApReport,
       })
     })
   })
