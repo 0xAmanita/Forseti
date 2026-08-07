@@ -70,12 +70,13 @@ class InvoiceSeriesApiConstruct(Construct):
             tracing=_lambda.Tracing.ACTIVE,
         )
 
-        # Grant DynamoDB permissions for invoice_series_table (no DeleteItem)
+        # Grant DynamoDB permissions for invoice_series_table
         invoice_series_table.grant(
             self.invoice_series_lambda,
             "dynamodb:GetItem",
             "dynamodb:PutItem",
             "dynamodb:UpdateItem",
+            "dynamodb:DeleteItem",
             "dynamodb:Query",
         )
 
@@ -129,6 +130,33 @@ class InvoiceSeriesApiConstruct(Construct):
             cloud_watch_role=True,
         )
 
+        # CORS Gateway Responses
+        cors_error_headers = {
+            "Access-Control-Allow-Origin": "'*'",
+            "Access-Control-Allow-Headers": "'Content-Type,Authorization,If-Match,X-Requested-With,X-Api-Key'",
+            "Access-Control-Allow-Methods": "'GET,POST,PATCH,DELETE,OPTIONS'",
+        }
+        self.api.add_gateway_response(
+            "Default4xxCors",
+            type=apigateway.ResponseType.DEFAULT_4_XX,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "Default5xxCors",
+            type=apigateway.ResponseType.DEFAULT_5_XX,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "UnauthorizedCors",
+            type=apigateway.ResponseType.UNAUTHORIZED,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "AccessDeniedCors",
+            type=apigateway.ResponseType.ACCESS_DENIED,
+            response_headers=cors_error_headers,
+        )
+
         # Lambda Proxy Integration
         integration = apigateway.LambdaIntegration(
             self.invoice_series_lambda, proxy=True, allow_test_invoke=True
@@ -148,6 +176,14 @@ class InvoiceSeriesApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
+        # GET /invoice-series - List all series for a company
+        series_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
         # /invoice-series/{seriesId}
         series_id_resource = series_resource.add_resource("{seriesId}")
 
@@ -162,6 +198,14 @@ class InvoiceSeriesApiConstruct(Construct):
         # PATCH /invoice-series/{seriesId} - Update series (prefix / status transition)
         series_id_resource.add_method(
             "PATCH",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # DELETE /invoice-series/{seriesId} - Delete DRAFT series
+        series_id_resource.add_method(
+            "DELETE",
             integration,
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
