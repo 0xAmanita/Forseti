@@ -10,6 +10,7 @@ import {
   GetCommand,
   UpdateCommand,
   QueryCommand,
+  DeleteCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { v4 as uuidv4 } from "uuid"
@@ -250,13 +251,27 @@ export class InvoiceSeriesService {
 
     const currentStatus = current.status as SeriesStatus
 
-    // Terminal state guard
-    if (["LOCKED", "EXHAUSTED", "CANCELLED"].includes(currentStatus)) {
+    // Terminal state guard for EXHAUSTED / CANCELLED
+    if (["EXHAUSTED", "CANCELLED"].includes(currentStatus)) {
       throw new AppError(
         422,
         ErrorCode.UNPROCESSABLE_ENTITY,
         `Cannot modify a series in ${currentStatus} status`
       )
+    }
+
+    // Locked series guard: only status transitions to ACTIVE or CANCELLED are allowed
+    if (currentStatus === "LOCKED") {
+      if (
+        !patch.status ||
+        !["ACTIVE", "CANCELLED"].includes(patch.status as SeriesStatus)
+      ) {
+        throw new AppError(
+          422,
+          ErrorCode.UNPROCESSABLE_ENTITY,
+          "Cannot modify a LOCKED series except to transition status to ACTIVE or CANCELLED"
+        )
+      }
     }
 
     // Immutable field check for ACTIVE series
@@ -327,7 +342,44 @@ export class InvoiceSeriesService {
 
       // Set timestamped marker for specific transitions
       if (patch.status === "ACTIVE") {
-        setExprParts.push("activated_at = :now")
+        setExprParts.push("activated_at = :activated_at")
+        values[":activated_at"] = now
+
+        // Check company series registers for conflicts
+        const allSeries = await this.listSeriesByCompany(companyId)
+
+        // 1. Assert no other series is currently ACTIVE for this branch & document type
+        const otherActive = allSeries.find(
+          (s) =>
+            s.id !== seriesId &&
+            s.branch_code === current.branch_code &&
+            s.document_type === current.document_type &&
+            s.status === "ACTIVE"
+        )
+        if (otherActive) {
+          throw new AppError(
+            422,
+            ErrorCode.RANGE_CONFLICT,
+            `An ACTIVE invoice series (${otherActive.series_prefix || otherActive.document_type}) already exists for branch ${current.branch_code}. Please lock or exhaust it first.`
+          )
+        }
+
+        // 2. Out-of-order guard: Assert no subsequent sequence range (higher range_start) has issued invoices
+        const subsequentIssued = allSeries.find(
+          (s) =>
+            s.id !== seriesId &&
+            s.branch_code === current.branch_code &&
+            s.document_type === current.document_type &&
+            s.range_start > current.range_start &&
+            ((s.issued_count || 0) > 0 || s.next_number > s.range_start)
+        )
+        if (subsequentIssued) {
+          throw new AppError(
+            422,
+            ErrorCode.ILLEGAL_TRANSITION,
+            `Cannot activate or unlock this series because a subsequent sequence range (${subsequentIssued.series_prefix || subsequentIssued.document_type}, Range: ${subsequentIssued.range_start}-${subsequentIssued.range_end}) has already issued invoices.`
+          )
+        }
       } else if (patch.status === "LOCKED") {
         setExprParts.push("locked_at = :now")
       } else if (patch.status === "CANCELLED") {
@@ -417,6 +469,46 @@ export class InvoiceSeriesService {
       companyId,
       seriesId,
       invoiceId,
+    })
+  }
+
+  /**
+   * Delete a DRAFT or CANCELLED invoice series (only allowed if 0 invoices issued).
+   */
+  static async deleteDraftSeries(
+    companyId: string,
+    seriesId: string
+  ): Promise<void> {
+    const existing = await this.getSeriesById(companyId, seriesId)
+    if (!existing) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice series not found")
+    }
+
+    const isAllowedStatus =
+      existing.status === "DRAFT" || existing.status === "CANCELLED"
+    const isUnused = existing.next_number <= existing.range_start
+
+    if (!isAllowedStatus || !isUnused) {
+      throw new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Only DRAFT or CANCELLED invoice series with zero issued invoices can be deleted."
+      )
+    }
+
+    await docClient.send(
+      new DeleteCommand({
+        TableName: SERIES_TABLE,
+        Key: {
+          PK: `COMPANY#${companyId}`,
+          SK: `SERIES#${seriesId}`,
+        },
+      })
+    )
+
+    logger.info("Draft invoice series deleted", {
+      seriesId,
+      companyId,
     })
   }
 }

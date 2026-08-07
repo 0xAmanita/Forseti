@@ -268,6 +268,34 @@ series.patch(
   }
 )
 
+// ─── DELETE /invoice-series/:seriesId ───────────────────────────────────────────
+
+/**
+ * Delete a DRAFT invoice series (only if 0 invoices issued).
+ * Roles: Admin, Accountant
+ */
+series.delete(
+  "/:seriesId",
+  requireAuth,
+  requireRole("Admin", "Accountant"),
+  async (c) => {
+    try {
+      const seriesId = requireParam(c.req.param("seriesId"), "seriesId")
+      const companyId = requireParam(c.req.query("company_id"), "company_id")
+
+      await InvoiceSeriesService.deleteDraftSeries(companyId, seriesId)
+
+      return c.json({
+        success: true,
+        message: "Draft series deleted successfully",
+      })
+    } catch (error) {
+      logger.error("Failed to delete draft invoice series", error)
+      return handleError(c, error)
+    }
+  }
+)
+
 // ─── POST /invoice-series/:seriesId/issue ──────────────────────────────────────
 
 /**

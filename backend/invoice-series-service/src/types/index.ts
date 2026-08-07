@@ -82,7 +82,7 @@ export type SeriesStatus =
 export const ALLOWED_TRANSITIONS: Record<SeriesStatus, SeriesStatus[]> = {
   DRAFT: ["ACTIVE", "CANCELLED"],
   ACTIVE: ["LOCKED"], // EXHAUSTED is system-set only via counter
-  LOCKED: [],
+  LOCKED: ["ACTIVE", "CANCELLED"],
   EXHAUSTED: [],
   CANCELLED: [],
 }
