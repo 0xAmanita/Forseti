@@ -2,7 +2,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
-export type InvoiceStatus = "DRAFT" | "ISSUED"
+export type InvoiceStatus = "DRAFT" | "ISSUED" | "VOID"
 
 // AR/payment lifecycle of an invoice, derived from its collection records.
 // Kept separate from InvoiceStatus (DRAFT/ISSUED), which describes the
@@ -94,6 +94,9 @@ export interface Invoice {
   updatedAt?: string
   issuedAt?: string
   issuedBy?: string
+  voidReason?: string
+  voidedAt?: string
+  voidedBy?: string
   pricingModel?: PricingModel
   summaryTotals?: SummaryTotals
   // AR/collections fields. Present on invoices created after the
@@ -137,6 +140,10 @@ export interface UpdateInvoiceRequest {
   dueDate?: string
   notes?: string
   pricingModel?: PricingModel
+}
+
+export interface VoidInvoiceRequest {
+  reason: string
 }
 
 export interface ClassifyLineItemInput {
@@ -406,6 +413,7 @@ export type AuditEventType =
   | "INVOICE_CREATED"
   | "INVOICE_UPDATED"
   | "INVOICE_ISSUED"
+  | "INVOICE_VOIDED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
   | "PAYMENT_RECORDED"
@@ -526,4 +534,40 @@ export interface AuditLogEntry {
   errorMessage?: string
   metadata?: Record<string, unknown>
   ttl?: number
+}
+
+export type ArAgingBucketKey =
+  "current" | "days1To30" | "days31To60" | "days61To90" | "over90"
+
+export interface ArAgingBucketSummary {
+  key: ArAgingBucketKey
+  label: string
+  count: number
+  totalOutstanding: number
+}
+
+export interface ArAgingInvoiceLine {
+  invoiceId: string
+  invoiceNumber: string
+  customerName: string
+  customerTin: string
+  invoiceDate: string
+  dueDate: string
+  grandTotal: number
+  outstandingBalance: number
+  daysPastDue: number
+  bucket: ArAgingBucketKey
+}
+
+export interface ArAgingReport {
+  asOfDate: string
+  generatedAt: string
+  totalOutstanding: number
+  totalInvoiceCount: number
+  buckets: ArAgingBucketSummary[]
+  invoices: ArAgingInvoiceLine[]
+}
+
+export interface ArAgingReportQuery {
+  asOf?: string
 }

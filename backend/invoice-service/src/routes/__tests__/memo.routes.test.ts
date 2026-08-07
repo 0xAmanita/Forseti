@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import app from "../../app"
 import { MemoService } from "../../services/memo.service"
+import { Memo } from "../../types"
 
 // Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
@@ -74,7 +75,7 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         totalAdjustmentAmount: 1120,
       }
       vi.mocked(MemoService.createCreditMemo).mockResolvedValueOnce(
-        mockMemo as any
+        mockMemo as unknown as Memo
       )
 
       const res = await app.request("/credit-memos", {
@@ -118,7 +119,7 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         totalAdjustmentAmount: 560,
       }
       vi.mocked(MemoService.createDebitMemo).mockResolvedValueOnce(
-        mockMemo as any
+        mockMemo as unknown as Memo
       )
 
       const res = await app.request("/debit-memos", {
@@ -176,7 +177,7 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         { memoId: "cm-1", type: "CREDIT", totalAdjustmentAmount: 1120 },
       ]
       vi.mocked(MemoService.listMemosForInvoice).mockResolvedValueOnce(
-        mockMemos as any
+        mockMemos as unknown as Memo[]
       )
 
       const res = await app.request("/sales-invoices/inv-100/memos", {

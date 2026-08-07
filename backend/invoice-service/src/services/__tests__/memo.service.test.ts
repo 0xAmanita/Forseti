@@ -26,7 +26,7 @@ vi.mock("../../utils/logger", () => ({
 // Mock AuditService
 vi.mock("../audit.service", () => ({
   AuditService: {
-    logEvent: vi.fn().mockResolvedValue(undefined),
+    log: vi.fn().mockResolvedValue(undefined),
   },
 }))
 
