@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../contexts/AuthHook';
 
 export interface SellerProfile {
   profileId: string;
@@ -50,6 +51,7 @@ const initialFormState: ProfileFormState = {
 };
 
 export default function SellerProfilePage() {
+  const { user } = useAuth();
   const [profile, setProfile] = useState<SellerProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -450,7 +452,7 @@ export default function SellerProfilePage() {
           </p>
         </div>
 
-        {profile && !isEditing && (
+        {profile && !isEditing && (user?.role === 'Admin' || !user) && (
           <button
             onClick={() => {
               setIsEditing(true);
@@ -517,7 +519,18 @@ export default function SellerProfilePage() {
           <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>Loading company profile...</p>
         </div>
       ) : !profile ? (
-        renderForm(false)
+        user?.role === 'Admin' || !user ? (
+          renderForm(false)
+        ) : (
+          <div style={cardContainerStyle}>
+            <h3 style={{ color: '#f8fafc', fontSize: 18, fontWeight: 700, margin: '0 0 8px 0' }}>
+              No Company Profile Setup
+            </h3>
+            <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>
+              The initial company profile has not been initialized. Only an <strong>Admin</strong> can setup the official BIR seller profile.
+            </p>
+          </div>
+        )
       ) : isEditing ? (
         renderForm(true)
       ) : (
