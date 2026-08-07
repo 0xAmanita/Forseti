@@ -48,7 +48,7 @@ export function validateAndNormalizeTin(tin?: string | null): {
       400,
       ErrorCode.INVALID_INPUT,
       tinResult.message ||
-        "Invalid TIN format. Must be a valid 9 or 12 digit Taxpayer Identification Number."
+        "Invalid TIN format. Must be a valid 9 to 14 digit Taxpayer Identification Number."
     )
   }
 
