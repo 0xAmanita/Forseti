@@ -222,7 +222,8 @@ class DatabaseConstruct(Construct):
         #   Customer: PK = "CUSTOMER#<customerId>"
         #             SK = "CUSTOMER#METADATA"
         #   Invoice:  PK = "INVOICE#<invoiceId>" / "INVOICE#STATUS#<status>"
-        #             (status queries via GSI1)
+        #             (status queries via GSI1; status is one of DRAFT,
+        #             ISSUED, VOID - GSI1PK moves partitions on issue/void)
         #   AuditLog: PK = "AUDITLOG#<entityId>"   (invoice-service only so
         #             far, see SPECIFICATIONS.md Section 4)
         #             SK = "LOG#<timestamp>"

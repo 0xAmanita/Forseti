@@ -106,6 +106,40 @@ export class AuditService {
     })
   }
 
+  static async logInvoiceIssued(
+    invoiceId: string,
+    invoiceNumber: string,
+    actorId: string,
+    actorEmail: string
+  ): Promise<void> {
+    await this.log({
+      entityId: invoiceId,
+      eventType: "INVOICE_ISSUED",
+      actorId,
+      actorEmail,
+      action: "ISSUE_INVOICE",
+      resource: "Invoice",
+      afterState: { invoiceId, invoiceNumber, status: "ISSUED" },
+    })
+  }
+
+  static async logInvoiceVoided(
+    invoiceId: string,
+    reason: string,
+    actorId: string,
+    actorEmail: string
+  ): Promise<void> {
+    await this.log({
+      entityId: invoiceId,
+      eventType: "INVOICE_VOIDED",
+      actorId,
+      actorEmail,
+      action: "VOID_INVOICE",
+      resource: "Invoice",
+      afterState: { invoiceId, status: "VOID", voidReason: reason },
+    })
+  }
+
   static async logInvoiceComputed(
     invoiceId: string,
     outputVat: number,

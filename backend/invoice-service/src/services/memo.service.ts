@@ -192,7 +192,7 @@ export class MemoService {
       })
 
       // Emit domain audit event
-      await AuditService.logEvent({
+      await AuditService.log({
         entityId: memoId,
         eventType: "CREDIT_MEMO_CREATED",
         actorId: createdBy,
@@ -337,7 +337,7 @@ export class MemoService {
       })
 
       // Emit domain audit event
-      await AuditService.logEvent({
+      await AuditService.log({
         entityId: memoId,
         eventType: "DEBIT_MEMO_CREATED",
         actorId: createdBy,

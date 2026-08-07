@@ -8,8 +8,6 @@
 
 import "dotenv/config"
 import { InvoiceSeriesService } from "../src/services/series.service"
-import { incrementSeriesCounter } from "@ph-tax/shared"
-import { getDynamoDocumentClient } from "../src/services/series.service" // uses local DynamoDB
 
 async function runAcceptanceCriteriaTests() {
   console.log(
@@ -72,9 +70,12 @@ async function runAcceptanceCriteriaTests() {
       150,
       250
     )
-  } catch (err: any) {
+  } catch (err) {
     conflictDetected = true
-    console.log("✅ Successfully rejected overlapping range:", err.message)
+    console.log(
+      "✅ Successfully rejected overlapping range:",
+      err instanceof Error ? err.message : err
+    )
   }
 
   if (!conflictDetected) {
@@ -92,9 +93,12 @@ async function runAcceptanceCriteriaTests() {
       range_start: 50,
       version: series1.version + 1,
     })
-  } catch (err: any) {
+  } catch (err) {
     rangeModificationBlocked = true
-    console.log("✅ Successfully blocked modifying active range:", err.message)
+    console.log(
+      "✅ Successfully blocked modifying active range:",
+      err instanceof Error ? err.message : err
+    )
   }
 
   if (!rangeModificationBlocked) {

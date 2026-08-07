@@ -34,7 +34,9 @@ vi.mock("../../utils/logger", () => ({
 // network-facing `send` is faked.
 const mockSend = vi.hoisted(() => vi.fn())
 vi.mock("@aws-sdk/lib-dynamodb", async () => {
-  const actual = await vi.importActual<any>("@aws-sdk/lib-dynamodb")
+  const actual = await vi.importActual<Record<string, unknown>>(
+    "@aws-sdk/lib-dynamodb"
+  )
   return {
     ...actual,
     DynamoDBDocumentClient: {

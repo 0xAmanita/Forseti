@@ -34,12 +34,18 @@ vi.mock("../../services/invoice.service", () => ({
   InvoiceService: {
     getById: vi.fn(),
     computeVat: vi.fn(),
+    issue: vi.fn(),
+    void: vi.fn(),
+    update: vi.fn(),
   },
 }))
 
 vi.mock("../../services/audit.service", () => ({
   AuditService: {
     logInvoiceComputed: vi.fn(),
+    logInvoiceIssued: vi.fn(),
+    logInvoiceVoided: vi.fn(),
+    logInvoiceUpdated: vi.fn(),
   },
 }))
 
@@ -90,7 +96,13 @@ beforeEach(() => {
   mockVerify.mockReset()
   vi.mocked(InvoiceService.getById).mockReset()
   vi.mocked(InvoiceService.computeVat).mockReset()
+  vi.mocked(InvoiceService.issue).mockReset()
+  vi.mocked(InvoiceService.void).mockReset()
+  vi.mocked(InvoiceService.update).mockReset()
   vi.mocked(AuditService.logInvoiceComputed).mockReset()
+  vi.mocked(AuditService.logInvoiceIssued).mockReset()
+  vi.mocked(AuditService.logInvoiceVoided).mockReset()
+  vi.mocked(AuditService.logInvoiceUpdated).mockReset()
 })
 
 describe("POST /sales-invoices/:invoiceId/compute", () => {
@@ -266,5 +278,452 @@ describe("POST /sales-invoices/:invoiceId/compute", () => {
     const json = await res.json()
     expect(json.code).toBe("CONFLICT")
     expect(AuditService.logInvoiceComputed).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /sales-invoices/:invoiceId/issue", () => {
+  it("returns 200 with the full response envelope on success", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    const issued = {
+      ...baseInvoice,
+      status: "ISSUED",
+      version: 2,
+      issuedAt: "2024-07-02T00:00:00.000Z",
+      issuedBy: "user-1",
+    }
+    vi.mocked(InvoiceService.issue).mockResolvedValue(issued)
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json).toEqual({ success: true, data: issued })
+    expect(InvoiceService.issue).toHaveBeenCalledWith(
+      "invoice-1",
+      1,
+      expect.objectContaining({ userId: "user-1", email: "user@example.com" })
+    )
+    expect(AuditService.logInvoiceIssued).toHaveBeenCalledWith(
+      "invoice-1",
+      issued.invoiceNumber,
+      "user-1",
+      "user@example.com"
+    )
+  })
+
+  it("returns 401 without an Authorization header", async () => {
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(401)
+    expect(InvoiceService.issue).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 when the If-Match header is missing", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+    expect(InvoiceService.getById).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 when the If-Match header is not a valid positive integer", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "not-a-number" },
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+  })
+
+  it("returns 404 when the invoice does not exist", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/unknown-id/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(404)
+    const json = await res.json()
+    expect(json.code).toBe("NOT_FOUND")
+    expect(InvoiceService.issue).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 UNPROCESSABLE_ENTITY when the invoice is not DRAFT", async () => {
+    authAs("Encoder")
+    const { AppError, ErrorCode } = await import("../../types")
+    vi.mocked(InvoiceService.getById).mockResolvedValue({
+      ...baseInvoice,
+      status: "ISSUED",
+    })
+    vi.mocked(InvoiceService.issue).mockRejectedValue(
+      new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot issue invoice in ISSUED status; only DRAFT invoices can be issued"
+      )
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(AuditService.logInvoiceIssued).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 with the validation errors payload when validation fails", async () => {
+    authAs("Encoder")
+    const { AppError, ErrorCode } = await import("../../types")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.issue).mockRejectedValue(
+      new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot issue invoice: validation failed",
+        {
+          errors: [
+            { field: "seller", message: "Seller profile is not configured" },
+          ],
+        }
+      )
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(json.details.errors).toEqual([
+      expect.objectContaining({ field: "seller" }),
+    ])
+    expect(AuditService.logInvoiceIssued).not.toHaveBeenCalled()
+  })
+
+  it("returns 409 CONFLICT on a stale version (optimistic lock failure)", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.issue).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(409)
+    const json = await res.json()
+    expect(json.code).toBe("CONFLICT")
+    expect(AuditService.logInvoiceIssued).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /sales-invoices/:invoiceId/void", () => {
+  const issuedInvoice = {
+    ...baseInvoice,
+    status: "ISSUED",
+    issuedAt: "2024-07-02T00:00:00.000Z",
+    issuedBy: "user-1",
+  }
+
+  it("returns 200 with the full response envelope on success", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(issuedInvoice)
+    const voided = {
+      ...issuedInvoice,
+      status: "VOID",
+      version: 2,
+      voidReason: "Duplicate billing",
+      voidedAt: "2024-07-03T00:00:00.000Z",
+      voidedBy: "user-1",
+    }
+    vi.mocked(InvoiceService.void).mockResolvedValue(voided)
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json).toEqual({ success: true, data: voided })
+    expect(InvoiceService.void).toHaveBeenCalledWith(
+      "invoice-1",
+      "Duplicate billing",
+      1,
+      expect.objectContaining({ userId: "user-1", email: "user@example.com" })
+    )
+    expect(AuditService.logInvoiceVoided).toHaveBeenCalledWith(
+      "invoice-1",
+      "Duplicate billing",
+      "user-1",
+      "user@example.com"
+    )
+  })
+
+  it("returns 401 without an Authorization header", async () => {
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(401)
+    expect(InvoiceService.void).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 when the If-Match header is missing", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+    expect(InvoiceService.getById).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 when the If-Match header is not a valid positive integer", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "not-a-number",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+  })
+
+  it("returns 400 when reason is missing", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+    expect(InvoiceService.void).not.toHaveBeenCalled()
+  })
+
+  it("returns 400 when reason is blank", async () => {
+    authAs("Encoder")
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "   " }),
+    })
+
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.code).toBe("INVALID_INPUT")
+    expect(InvoiceService.void).not.toHaveBeenCalled()
+  })
+
+  it("returns 404 when the invoice does not exist", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/unknown-id/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(404)
+    const json = await res.json()
+    expect(json.code).toBe("NOT_FOUND")
+    expect(InvoiceService.void).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 UNPROCESSABLE_ENTITY when voiding a DRAFT invoice", async () => {
+    authAs("Encoder")
+    const { AppError, ErrorCode } = await import("../../types")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.void).mockRejectedValue(
+      new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot void invoice in DRAFT status; only ISSUED invoices can be voided"
+      )
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(AuditService.logInvoiceVoided).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 UNPROCESSABLE_ENTITY when voiding an already-VOID invoice", async () => {
+    authAs("Encoder")
+    const { AppError, ErrorCode } = await import("../../types")
+    vi.mocked(InvoiceService.getById).mockResolvedValue({
+      ...issuedInvoice,
+      status: "VOID",
+    })
+    vi.mocked(InvoiceService.void).mockRejectedValue(
+      new AppError(
+        422,
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        "Cannot void invoice in VOID status; only ISSUED invoices can be voided"
+      )
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(AuditService.logInvoiceVoided).not.toHaveBeenCalled()
+  })
+
+  it("returns 409 CONFLICT on a stale version (optimistic lock failure)", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(issuedInvoice)
+    vi.mocked(InvoiceService.void).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(409)
+    const json = await res.json()
+    expect(json.code).toBe("CONFLICT")
+    expect(AuditService.logInvoiceVoided).not.toHaveBeenCalled()
+  })
+})
+
+describe("PATCH /sales-invoices/:invoiceId (edit-lock)", () => {
+  it("returns 422 when the invoice is ISSUED", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue({
+      ...baseInvoice,
+      status: "ISSUED",
+    })
+
+    const res = await app.request("/sales-invoices/invoice-1", {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ customerName: "Should Be Rejected" }),
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(json.error).toBe("Cannot edit invoice in ISSUED status")
+    expect(InvoiceService.update).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 when the invoice is VOID", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue({
+      ...baseInvoice,
+      status: "VOID",
+    })
+
+    const res = await app.request("/sales-invoices/invoice-1", {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ customerName: "Should Be Rejected" }),
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("UNPROCESSABLE_ENTITY")
+    expect(json.error).toBe("Cannot edit invoice in VOID status")
+    expect(InvoiceService.update).not.toHaveBeenCalled()
   })
 })

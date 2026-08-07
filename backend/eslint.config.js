@@ -23,10 +23,49 @@ export default [
             "customer-service/vitest.config.ts",
             "supplier-service/vitest.config.ts",
             "tax-rate-service/vitest.config.ts",
+            "invoice-service/vitest.config.ts",
+            "invoice-series-service/vitest.config.ts",
+            "shared/vitest.config.ts",
+            "invoice-series-service/scripts/setup-local-db.ts",
+            "invoice-series-service/scripts/test-acceptance-criteria.ts",
+            // invoice-service's and tax-rate-service's tsconfig.json exclude
+            // test files from `include` (keeps `tsc --noEmit` scoped to
+            // production code), which also hides them from typescript-
+            // eslint's project-based file discovery. allowDefaultProject
+            // glob patterns can't use "**", so these are listed explicitly
+            // rather than globbed - update this list when a service's test
+            // suite gains or loses a file.
+            "invoice-service/src/routes/__tests__/invoices.routes.test.ts",
+            "invoice-service/src/routes/__tests__/memo.routes.test.ts",
+            "invoice-service/src/routes/__tests__/reports.routes.test.ts",
+            "invoice-service/src/services/__tests__/ar-aging.service.test.ts",
+            "invoice-service/src/services/__tests__/audit.service.test.ts",
+            "invoice-service/src/services/__tests__/invoice.service.test.ts",
+            "invoice-service/src/services/__tests__/memo.service.test.ts",
+            "invoice-service/src/services/__tests__/vat-classification.service.test.ts",
+            "invoice-service/src/services/__tests__/vat-computation.service.test.ts",
+            "invoice-service/src/utils/__tests__/memo-validators.test.ts",
+            "invoice-service/src/utils/__tests__/validators.test.ts",
+            "tax-rate-service/src/routes/__tests__/tax-rate.routes.test.ts",
+            "tax-rate-service/src/services/__tests__/tax-rate.service.test.ts",
           ],
+          // 10 workspaces now each contribute a vitest.config.ts (plus a
+          // handful of stray scripts/test files) to this list, past
+          // typescript-eslint's default cap of 8. Bumped with headroom for
+          // new workspaces rather than raised one-by-one every time.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 25,
         },
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+    rules: {
+      // Leading underscore is this codebase's existing convention for a
+      // deliberately-unused destructured binding (e.g. stripping DynamoDB
+      // key attributes: `const { PK: _PK, ...rest } = item`).
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { varsIgnorePattern: "^_", argsIgnorePattern: "^_" },
+      ],
     },
   },
 
