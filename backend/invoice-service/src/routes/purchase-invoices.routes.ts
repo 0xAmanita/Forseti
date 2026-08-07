@@ -223,6 +223,57 @@ purchaseInvoices.patch("/:id", requireAuth, async (c) => {
   }
 })
 
+purchaseInvoices.post("/:id/compute-ewt", requireAuth, async (c) => {
+  try {
+    const id = c.req.param("id")
+
+    if (!id) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Purchase invoice ID is required"
+      )
+    }
+
+    const currentUser = c.get("user") as ContextUser
+
+    const result = await PurchaseInvoiceService.computeEwt(id, currentUser)
+
+    logger.info("Purchase invoice EWT computed via API", {
+      purchaseInvoiceId: id,
+      atcCode: result.atcCode,
+      atcSource: result.atcSource,
+      withholdingAmount: result.withholdingAmount,
+      computedBy: currentUser.userId,
+    })
+
+    return c.json({ success: true, data: result }, 200)
+  } catch (error) {
+    logger.error("Failed to compute purchase invoice EWT", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to compute purchase invoice EWT",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
 purchaseInvoices.post("/:id/validate-vat", requireAuth, async (c) => {
   try {
     const id = c.req.param("id")

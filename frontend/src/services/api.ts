@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
 const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
+const SUPPLIER_API_BASE = import.meta.env.VITE_SUPPLIER_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
@@ -277,6 +278,47 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ company_id: companyId, ...(data || {}) }),
     }),
+
+  // Purchase-invoice API (invoice-service)
+  listPurchaseInvoices: (params?: { status?: string; supplierId?: string; invoiceNumber?: string; limit?: number }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/purchase-invoices${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  getPurchaseInvoice: (id: string) => request(`/purchase-invoices/${id}`, {}, INVOICE_API_BASE),
+
+  createPurchaseInvoice: (data: Record<string, unknown>) =>
+    request('/purchase-invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  updatePurchaseInvoice: (id: string, data: Record<string, unknown>) =>
+    request(`/purchase-invoices/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  computePurchaseInvoiceEwt: (id: string) =>
+    request(`/purchase-invoices/${id}/compute-ewt`, {
+      method: 'POST',
+    }, INVOICE_API_BASE),
+
+  // Supplier master-data API (supplier-service)
+  listSuppliers: (params?: { name?: string; tin?: string; isActive?: boolean; limit?: number }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const normalized = { ...clean };
+    if (typeof normalized.isActive === 'boolean') normalized.isActive = String(normalized.isActive);
+    const qs = Object.keys(normalized).length ? '?' + new URLSearchParams(normalized as Record<string, string>).toString() : '';
+    return request(`/suppliers${qs}`, {}, SUPPLIER_API_BASE);
+  },
+
+  getSupplier: (id: string) => request(`/suppliers/${id}`, {}, SUPPLIER_API_BASE),
 };
 
 if (typeof window !== 'undefined') {

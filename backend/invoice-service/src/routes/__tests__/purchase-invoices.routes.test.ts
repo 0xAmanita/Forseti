@@ -36,6 +36,7 @@ vi.mock("../../services/purchase-invoice.service", () => ({
     getById: vi.fn(),
     update: vi.fn(),
     search: vi.fn(),
+    computeEwt: vi.fn(),
     validateVat: vi.fn(),
   },
 }))
@@ -244,6 +245,81 @@ describe("Purchase Invoices Routes", () => {
       const body = await res.json()
       expect(body.success).toBe(false)
       expect(body.code).toBe("IMMUTABLE_RECORD")
+    })
+  })
+
+  describe("POST /purchase-invoices/:id/compute-ewt", () => {
+    it("computes and returns EWT for a purchase invoice", async () => {
+      const mockComputation = {
+        purchaseInvoiceId: "pi-123",
+        supplierId: "supp-001",
+        atcCode: "WC160",
+        atcSource: "SUPPLIER_DEFAULT",
+        ewtApplicable: true,
+        ewtRate: 0.01,
+        taxBase: 100000,
+        withholdingAmount: 1000,
+        supplierNetPayable: 111000,
+        ewtComputedAt: "2026-08-06T00:00:00.000Z",
+        ewtComputedBy: "user-1",
+      }
+      vi.mocked(PurchaseInvoiceService.computeEwt).mockResolvedValue(
+        mockComputation as any
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123/compute-ewt", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body.success).toBe(true)
+      expect(body.data.atcCode).toBe("WC160")
+      expect(body.data.atcSource).toBe("SUPPLIER_DEFAULT")
+      expect(body.data.withholdingAmount).toBe(1000)
+      expect(body.data.supplierNetPayable).toBe(111000)
+    })
+
+    it("returns 404 if purchase invoice is not found", async () => {
+      const { AppError, ErrorCode } = await import("../../types")
+      vi.mocked(PurchaseInvoiceService.computeEwt).mockRejectedValue(
+        new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
+      )
+
+      const res = await app.request(
+        "/purchase-invoices/non-existent/compute-ewt",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer valid-token" },
+        }
+      )
+
+      expect(res.status).toBe(404)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("NOT_FOUND")
+    })
+
+    it("returns 422 when the ATC has no configured EWT rate", async () => {
+      const { AppError, ErrorCode } = await import("../../types")
+      vi.mocked(PurchaseInvoiceService.computeEwt).mockRejectedValue(
+        new AppError(
+          422,
+          ErrorCode.TAX_RATE_NOT_CONFIGURED,
+          "EWT rate for ATC 'WC999' is not configured as of 2026-08-01"
+        )
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123/compute-ewt", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(422)
+      const body = await res.json()
+      expect(body.success).toBe(false)
+      expect(body.code).toBe("TAX_RATE_NOT_CONFIGURED")
     })
   })
 
