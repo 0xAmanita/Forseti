@@ -723,9 +723,7 @@ export interface ArAgingReportQuery {
 // ---- Purchase invoice attachments (PI-05, backed by shared ph-tax-attachments / DS-03) ----
 
 export type PurchaseInvoiceAttachmentStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "ARCHIVED"
+  "PENDING" | "CONFIRMED" | "ARCHIVED"
 
 export interface PurchaseInvoiceAttachmentUploadRequest {
   fileName: string

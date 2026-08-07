@@ -91,7 +91,9 @@ describe("AttachmentRepository", () => {
 
     const { input } = send.mock.calls[0][0]
     expect(input.FilterExpression).toBe("attribute_not_exists(#archivedAt)")
-    expect(input.ExpressionAttributeNames).toEqual({ "#archivedAt": "archivedAt" })
+    expect(input.ExpressionAttributeNames).toEqual({
+      "#archivedAt": "archivedAt",
+    })
   })
 
   it("returns ARCHIVED rows when includeArchived=true (DS-01 retention)", async () => {

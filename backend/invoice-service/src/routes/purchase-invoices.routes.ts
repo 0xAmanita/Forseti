@@ -445,60 +445,68 @@ purchaseInvoices.get("/:id/attachments", requireAuth, async (c) => {
  * invoice is still a draft; never physically removes the record or its S3
  * object (DS-01).
  */
-purchaseInvoices.delete("/:id/attachments/:attachmentId", requireAuth, async (c) => {
-  try {
-    const id = c.req.param("id")
-    const attachmentId = c.req.param("attachmentId")
-    if (!id) {
-      throw new AppError(
-        400,
-        ErrorCode.INVALID_INPUT,
-        "Purchase invoice ID is required"
+purchaseInvoices.delete(
+  "/:id/attachments/:attachmentId",
+  requireAuth,
+  async (c) => {
+    try {
+      const id = c.req.param("id")
+      const attachmentId = c.req.param("attachmentId")
+      if (!id) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Purchase invoice ID is required"
+        )
+      }
+      if (!attachmentId) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Attachment ID is required"
+        )
+      }
+
+      const currentUser = c.get("user") as ContextUser
+
+      await PurchaseInvoiceAttachmentService.archive(
+        id,
+        attachmentId,
+        currentUser
       )
-    }
-    if (!attachmentId) {
-      throw new AppError(
-        400,
-        ErrorCode.INVALID_INPUT,
-        "Attachment ID is required"
-      )
-    }
 
-    const currentUser = c.get("user") as ContextUser
+      logger.info("Purchase invoice attachment archived", {
+        purchaseInvoiceId: id,
+        attachmentId,
+        archivedBy: currentUser.userId,
+      })
 
-    await PurchaseInvoiceAttachmentService.archive(id, attachmentId, currentUser)
+      return c.json({ success: true }, 200)
+    } catch (error) {
+      logger.error("Failed to archive purchase invoice attachment", error)
 
-    logger.info("Purchase invoice attachment archived", {
-      purchaseInvoiceId: id,
-      attachmentId,
-      archivedBy: currentUser.userId,
-    })
+      if (error instanceof AppError) {
+        return c.json(
+          {
+            success: false,
+            error: error.message,
+            code: error.code,
+            details: error.details,
+          },
+          error.statusCode
+        )
+      }
 
-    return c.json({ success: true }, 200)
-  } catch (error) {
-    logger.error("Failed to archive purchase invoice attachment", error)
-
-    if (error instanceof AppError) {
       return c.json(
         {
           success: false,
-          error: error.message,
-          code: error.code,
-          details: error.details,
+          error: "Failed to archive purchase invoice attachment",
+          code: ErrorCode.INTERNAL_ERROR,
         },
-        error.statusCode
+        500 as const
       )
     }
-
-    return c.json(
-      {
-        success: false,
-        error: "Failed to archive purchase invoice attachment",
-        code: ErrorCode.INTERNAL_ERROR,
-      },
-      500 as const
-    )
   }
-})
+)
 
 export default purchaseInvoices

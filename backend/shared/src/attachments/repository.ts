@@ -22,10 +22,7 @@ import {
   UpdateCommand,
   QueryCommand,
 } from "@aws-sdk/lib-dynamodb"
-import {
-  AttachmentRecord,
-  CreateAttachmentRecordInput,
-} from "./types"
+import { AttachmentRecord, CreateAttachmentRecordInput } from "./types"
 
 function getTableName(): string {
   return process.env.ATTACHMENTS_TABLE || ""
@@ -69,9 +66,7 @@ export class AttachmentRepository {
   /**
    * Look up an attachment by id.
    */
-  static async getById(
-    attachmentId: string
-  ): Promise<AttachmentRecord | null> {
+  static async getById(attachmentId: string): Promise<AttachmentRecord | null> {
     const result = await docClient.send(
       new GetCommand({
         TableName: getTableName(),

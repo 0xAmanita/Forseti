@@ -31,11 +31,7 @@ import {
 import { PurchaseInvoiceService } from "./purchase-invoice.service"
 import { AuditService } from "./audit.service"
 
-const ALLOWED_CONTENT_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-]
+const ALLOWED_CONTENT_TYPES = ["application/pdf", "image/jpeg", "image/png"]
 
 function assertValidAttachmentRequest(
   request: PurchaseInvoiceAttachmentUploadRequest
@@ -180,8 +176,9 @@ export class PurchaseInvoiceAttachmentService {
 
     const items: PurchaseInvoiceAttachmentListItem[] = []
     for (const record of records) {
-      const { url, expiresIn } =
-        await AttachmentStorage.createPresignedGetUrl(record.s3Key)
+      const { url, expiresIn } = await AttachmentStorage.createPresignedGetUrl(
+        record.s3Key
+      )
       items.push({
         attachmentId: record.attachmentId,
         fileName: record.fileName,

@@ -32,8 +32,10 @@ const mockPresignedUpload = vi.hoisted(() => vi.fn())
 const mockPresignedGet = vi.hoisted(() => vi.fn())
 
 vi.mock("@ph-tax/shared", () => ({
-  buildPurchaseInvoiceAttachmentKey: (invoiceId: string, attachmentId: string) =>
-    `attachments/purchase-invoices/${invoiceId}/${attachmentId}/invoice.pdf`,
+  buildPurchaseInvoiceAttachmentKey: (
+    invoiceId: string,
+    attachmentId: string
+  ) => `attachments/purchase-invoices/${invoiceId}/${attachmentId}/invoice.pdf`,
   AttachmentRepository: {
     createPending: mockCreatePending,
     getById: mockGetById,
@@ -68,9 +70,8 @@ vi.mock("../../utils/config", () => ({
 const { PurchaseInvoiceService } =
   await import("../../services/purchase-invoice.service")
 const { AuditService } = await import("../../services/audit.service")
-const { PurchaseInvoiceAttachmentService } = await import(
-  "../../services/purchase-invoice-attachment.service"
-)
+const { PurchaseInvoiceAttachmentService } =
+  await import("../../services/purchase-invoice-attachment.service")
 
 function activeInvoice() {
   return { ...mockInvoice, status: "DRAFT" } as any
@@ -94,7 +95,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
 
   describe("initiateUpload", () => {
     it("writes a PENDING record, returns a pre-signed URL, and audits", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockPresignedUpload.mockResolvedValue({
         url: "https://s3/put",
         expiresIn: 300,
@@ -104,7 +107,11 @@ describe("PurchaseInvoiceAttachmentService", () => {
 
       const result = await PurchaseInvoiceAttachmentService.initiateUpload(
         "pi-123",
-        { fileName: "invoice.pdf", contentType: "application/pdf", fileSizeBytes: 1024 },
+        {
+          fileName: "invoice.pdf",
+          contentType: "application/pdf",
+          fileSizeBytes: 1024,
+        },
         mockUser
       )
 
@@ -134,7 +141,11 @@ describe("PurchaseInvoiceAttachmentService", () => {
       await expect(
         PurchaseInvoiceAttachmentService.initiateUpload(
           "pi-missing",
-          { fileName: "a.pdf", contentType: "application/pdf", fileSizeBytes: 1 },
+          {
+            fileName: "a.pdf",
+            contentType: "application/pdf",
+            fileSizeBytes: 1,
+          },
           mockUser
         )
       ).rejects.toMatchObject({
@@ -144,12 +155,18 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("rejects with PURCHASE_INVOICE_LOCKED when the invoice is posted/finalized", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(postedInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        postedInvoice()
+      )
 
       await expect(
         PurchaseInvoiceAttachmentService.initiateUpload(
           "pi-123",
-          { fileName: "a.pdf", contentType: "application/pdf", fileSizeBytes: 1 },
+          {
+            fileName: "a.pdf",
+            contentType: "application/pdf",
+            fileSizeBytes: 1,
+          },
           mockUser
         )
       ).rejects.toMatchObject({
@@ -159,7 +176,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("rejects an unsupported content type", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
 
       await expect(
         PurchaseInvoiceAttachmentService.initiateUpload(
@@ -167,11 +186,16 @@ describe("PurchaseInvoiceAttachmentService", () => {
           { fileName: "clip.gif", contentType: "image/gif", fileSizeBytes: 1 },
           mockUser
         )
-      ).rejects.toMatchObject({ statusCode: 400, code: ErrorCode.INVALID_INPUT })
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        code: ErrorCode.INVALID_INPUT,
+      })
     })
 
     it("rejects an oversized file", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
 
       await expect(
         PurchaseInvoiceAttachmentService.initiateUpload(
@@ -183,13 +207,18 @@ describe("PurchaseInvoiceAttachmentService", () => {
           },
           mockUser
         )
-      ).rejects.toMatchObject({ statusCode: 400, code: ErrorCode.INVALID_INPUT })
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        code: ErrorCode.INVALID_INPUT,
+      })
     })
   })
 
   describe("list", () => {
     it("returns only active attachments by default, each with a presigned GET URL", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockListByEntityKey.mockResolvedValue([
         {
           attachmentId: "att-1",
@@ -233,7 +262,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("passes includeArchived=true through (DS-01 retention regression)", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockListByEntityKey.mockResolvedValue([
         {
           attachmentId: "att-arch",
@@ -270,7 +301,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
 
   describe("archive", () => {
     it("soft-deletes an attachment and audits it", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockGetById.mockResolvedValue({
         attachmentId: "att-1",
         entityId: "pi-123",
@@ -307,7 +340,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("returns 404 when the attachment does not belong to the invoice", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockGetById.mockResolvedValue({
         attachmentId: "att-x",
         entityId: "OTHER-INVOICE",
@@ -321,7 +356,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("rejects deletion after posting with ATTACHMENT_DELETE_NOT_ALLOWED_AFTER_POSTING", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(postedInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        postedInvoice()
+      )
 
       await expect(
         PurchaseInvoiceAttachmentService.archive("pi-123", "att-1", mockUser)
@@ -332,7 +369,9 @@ describe("PurchaseInvoiceAttachmentService", () => {
     })
 
     it("is idempotent - archiving an already-archived attachment succeeds", async () => {
-      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(activeInvoice())
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
       mockGetById.mockResolvedValue({
         attachmentId: "att-1",
         entityId: "pi-123",

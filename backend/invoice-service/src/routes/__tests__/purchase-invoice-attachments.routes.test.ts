@@ -49,9 +49,8 @@ vi.mock("../../services/audit.service", () => ({
 }))
 
 const { default: app } = await import("../../app")
-const { PurchaseInvoiceAttachmentService } = await import(
-  "../../services/purchase-invoice-attachment.service"
-)
+const { PurchaseInvoiceAttachmentService } =
+  await import("../../services/purchase-invoice-attachment.service")
 
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
@@ -102,7 +101,9 @@ describe("Purchase Invoice Attachment Routes", () => {
 
     it("returns 404 when the invoice does not exist", async () => {
       const { AppError, ErrorCode } = await import("../../types")
-      vi.mocked(PurchaseInvoiceAttachmentService.initiateUpload).mockRejectedValue(
+      vi.mocked(
+        PurchaseInvoiceAttachmentService.initiateUpload
+      ).mockRejectedValue(
         new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
       )
 
@@ -122,7 +123,9 @@ describe("Purchase Invoice Attachment Routes", () => {
 
     it("returns 409 PURCHASE_INVOICE_LOCKED for a posted invoice", async () => {
       const { AppError, ErrorCode } = await import("../../types")
-      vi.mocked(PurchaseInvoiceAttachmentService.initiateUpload).mockRejectedValue(
+      vi.mocked(
+        PurchaseInvoiceAttachmentService.initiateUpload
+      ).mockRejectedValue(
         new AppError(
           409,
           ErrorCode.PURCHASE_INVOICE_LOCKED,
@@ -130,14 +133,17 @@ describe("Purchase Invoice Attachment Routes", () => {
         )
       )
 
-      const res = await app.request("/purchase-invoices/pi-posted/attachments", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer valid-token",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(validBody),
-      })
+      const res = await app.request(
+        "/purchase-invoices/pi-posted/attachments",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer valid-token",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(validBody),
+        }
+      )
 
       expect(res.status).toBe(409)
       const body = await res.json()
@@ -146,7 +152,9 @@ describe("Purchase Invoice Attachment Routes", () => {
 
     it("returns 400 for an unsupported content type", async () => {
       const { AppError, ErrorCode } = await import("../../types")
-      vi.mocked(PurchaseInvoiceAttachmentService.initiateUpload).mockRejectedValue(
+      vi.mocked(
+        PurchaseInvoiceAttachmentService.initiateUpload
+      ).mockRejectedValue(
         new AppError(400, ErrorCode.INVALID_INPUT, "Unsupported content type")
       )
 
@@ -166,7 +174,9 @@ describe("Purchase Invoice Attachment Routes", () => {
 
     it("returns 400 for an oversized file", async () => {
       const { AppError, ErrorCode } = await import("../../types")
-      vi.mocked(PurchaseInvoiceAttachmentService.initiateUpload).mockRejectedValue(
+      vi.mocked(
+        PurchaseInvoiceAttachmentService.initiateUpload
+      ).mockRejectedValue(
         new AppError(400, ErrorCode.INVALID_INPUT, "File exceeds maximum size")
       )
 
@@ -253,7 +263,9 @@ describe("Purchase Invoice Attachment Routes", () => {
 
   describe("DELETE /purchase-invoices/:id/attachments/:attachmentId", () => {
     it("soft-deletes (archives) an attachment", async () => {
-      vi.mocked(PurchaseInvoiceAttachmentService.archive).mockResolvedValue(true)
+      vi.mocked(PurchaseInvoiceAttachmentService.archive).mockResolvedValue(
+        true
+      )
 
       const res = await app.request(
         "/purchase-invoices/pi-123/attachments/att-1",
@@ -300,7 +312,9 @@ describe("Purchase Invoice Attachment Routes", () => {
     })
 
     it("is idempotent - double archive still succeeds", async () => {
-      vi.mocked(PurchaseInvoiceAttachmentService.archive).mockResolvedValue(true)
+      vi.mocked(PurchaseInvoiceAttachmentService.archive).mockResolvedValue(
+        true
+      )
 
       const first = await app.request(
         "/purchase-invoices/pi-123/attachments/att-1",
