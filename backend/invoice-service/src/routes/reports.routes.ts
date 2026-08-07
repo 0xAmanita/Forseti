@@ -1,12 +1,25 @@
+/**
+ * Tax, Accounts Receivable (AR) & Accounts Payable (AP) Reporting Routes
+ *
+ * Endpoints:
+ * - GET /reports/ar-aging (Accounts Receivable Aging Report)
+ * - GET /reports/ap-aging (Accounts Payable Aging Report)
+ */
+
 import { Hono } from "hono"
-import { ArAgingService } from "../services/ar-aging.service"
 import { requireAuth } from "../middleware/auth.middleware"
+import { ArAgingService } from "../services/ar-aging.service"
+import { ApAgingService } from "../services/ap-aging.service"
 import { logger } from "../utils/logger"
 import { AppError, ErrorCode, HonoVariables } from "../types"
 
-const reports = new Hono<{ Variables: HonoVariables }>()
+const reportsRoutes = new Hono<{ Variables: HonoVariables }>()
 
-reports.get("/ar-aging", requireAuth, async (c) => {
+/**
+ * GET /reports/ar-aging
+ * Generate Accounts Receivable (AR) Aging Report
+ */
+reportsRoutes.get("/ar-aging", requireAuth, async (c) => {
   try {
     const asOf = c.req.query("asOf")
 
@@ -14,29 +27,49 @@ reports.get("/ar-aging", requireAuth, async (c) => {
 
     return c.json({ success: true, data: report })
   } catch (error) {
-    logger.error("Failed to generate AR aging report", error)
-
     if (error instanceof AppError) {
-      return c.json(
-        {
-          success: false,
-          error: error.message,
-          code: error.code,
-          details: error.details,
-        },
-        error.statusCode
-      )
+      throw error
     }
 
-    return c.json(
-      {
-        success: false,
-        error: "Failed to generate AR aging report",
-        code: ErrorCode.INTERNAL_ERROR,
-      },
-      500 as const
+    logger.error("Failed to generate AR aging report", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate AR aging report"
     )
   }
 })
 
-export default reports
+/**
+ * GET /reports/ap-aging
+ * Generate Accounts Payable (AP) Aging Report
+ */
+reportsRoutes.get("/ap-aging", requireAuth, async (c) => {
+  try {
+    const asOfDate = c.req.query("asOfDate")
+    const supplierId = c.req.query("supplierId")
+
+    const report = await ApAgingService.generateApAgingReport(
+      asOfDate,
+      supplierId
+    )
+
+    return c.json({
+      success: true,
+      data: report,
+    })
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Error in GET /reports/ap-aging route", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate AP Aging Report"
+    )
+  }
+})
+
+export default reportsRoutes

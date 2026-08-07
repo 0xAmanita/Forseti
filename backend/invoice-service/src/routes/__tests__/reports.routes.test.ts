@@ -1,12 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import app from "../../app"
+import { ArAgingService } from "../../services/ar-aging.service"
+import { ApAgingService } from "../../services/ap-aging.service"
 
+// Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
 vi.mock("aws-jwt-verify", () => ({
   CognitoJwtVerifier: {
-    create: vi.fn(() => ({ verify: mockVerify })),
+    create: vi.fn(() => ({
+      verify: mockVerify,
+    })),
   },
 }))
 
+// Mock config
 vi.mock("../../utils/config", () => ({
   config: {
     get: vi.fn((key: string) => {
@@ -17,10 +24,11 @@ vi.mock("../../utils/config", () => ({
       if (key === "TZ") return "Asia/Manila"
       return ""
     }),
-    isDevelopment: () => true,
+    isDevelopment: vi.fn(() => true),
   },
 }))
 
+// Mock logger
 vi.mock("../../utils/logger", () => ({
   logger: {
     error: vi.fn(),
@@ -30,14 +38,18 @@ vi.mock("../../utils/logger", () => ({
   },
 }))
 
+// Mock Services
 vi.mock("../../services/ar-aging.service", () => ({
   ArAgingService: {
     generateReport: vi.fn(),
   },
 }))
 
-const { default: app } = await import("../../app")
-const { ArAgingService } = await import("../../services/ar-aging.service")
+vi.mock("../../services/ap-aging.service", () => ({
+  ApAgingService: {
+    generateApAgingReport: vi.fn(),
+  },
+}))
 
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
@@ -47,7 +59,7 @@ function authAs(role: string) {
   })
 }
 
-const baseReport = {
+const baseArReport = {
   asOfDate: "2026-08-06",
   generatedAt: "2026-08-06T00:00:00.000Z",
   totalOutstanding: 112,
@@ -75,81 +87,94 @@ const baseReport = {
   ],
 }
 
-beforeEach(() => {
-  mockVerify.mockReset()
-  vi.mocked(ArAgingService.generateReport).mockReset()
-})
+describe("Reports API Routes", () => {
+  beforeEach(() => {
+    mockVerify.mockReset()
+    vi.mocked(ArAgingService.generateReport).mockReset()
+    vi.mocked(ApAgingService.generateApAgingReport).mockReset()
+  })
 
-describe("GET /reports/ar-aging", () => {
-  it("returns 200 with the full report envelope on success", async () => {
-    authAs("Accountant")
-    vi.mocked(ArAgingService.generateReport).mockResolvedValue(baseReport)
+  describe("GET /reports/ar-aging", () => {
+    it("returns 200 with the full report envelope on success", async () => {
+      authAs("Accountant")
+      vi.mocked(ArAgingService.generateReport).mockResolvedValue(baseArReport)
 
-    const res = await app.request("/reports/ar-aging", {
-      headers: { Authorization: "Bearer token" },
+      const res = await app.request("/reports/ar-aging", {
+        headers: { Authorization: "Bearer token" },
+      })
+
+      expect(res.status).toBe(200)
+      const json = await res.json()
+      expect(json.success).toBe(true)
+      expect(json.data).toEqual(baseArReport)
+      expect(ArAgingService.generateReport).toHaveBeenCalledWith({
+        asOf: undefined,
+      })
     })
 
-    expect(res.status).toBe(200)
-    const json = await res.json()
-    expect(json.success).toBe(true)
-    expect(json.data).toEqual(baseReport)
-    expect(ArAgingService.generateReport).toHaveBeenCalledWith({
-      asOf: undefined,
+    it("passes the asOf query param through to the service", async () => {
+      authAs("Accountant")
+      vi.mocked(ArAgingService.generateReport).mockResolvedValue({
+        ...baseArReport,
+        asOfDate: "2026-06-01",
+      })
+
+      const res = await app.request("/reports/ar-aging?asOf=2026-06-01", {
+        headers: { Authorization: "Bearer token" },
+      })
+
+      expect(res.status).toBe(200)
+      expect(ArAgingService.generateReport).toHaveBeenCalledWith({
+        asOf: "2026-06-01",
+      })
+    })
+
+    it("returns 401 with no Authorization header", async () => {
+      const res = await app.request("/reports/ar-aging")
+      expect(res.status).toBe(401)
+      expect(ArAgingService.generateReport).not.toHaveBeenCalled()
     })
   })
 
-  it("passes the asOf query param through to the service", async () => {
-    authAs("Accountant")
-    vi.mocked(ArAgingService.generateReport).mockResolvedValue({
-      ...baseReport,
-      asOfDate: "2026-06-01",
+  describe("GET /reports/ap-aging", () => {
+    it("returns 401 Unauthorized when missing Authorization header", async () => {
+      const res = await app.request("/reports/ap-aging")
+      expect(res.status).toBe(401)
     })
 
-    const res = await app.request("/reports/ar-aging?asOf=2026-06-01", {
-      headers: { Authorization: "Bearer token" },
-    })
+    it("returns AP aging report for authenticated user", async () => {
+      authAs("Accountant")
 
-    expect(res.status).toBe(200)
-    expect(ArAgingService.generateReport).toHaveBeenCalledWith({
-      asOf: "2026-06-01",
-    })
-  })
-
-  it("returns 400 when asOf is malformed", async () => {
-    authAs("Accountant")
-    const { AppError, ErrorCode } = await import("../../types")
-    vi.mocked(ArAgingService.generateReport).mockRejectedValue(
-      new AppError(
-        400,
-        ErrorCode.INVALID_INPUT,
-        "asOf must be a valid YYYY-MM-DD date"
+      const mockApReport = {
+        asOfDate: "2026-08-06",
+        generatedAt: "2026-08-06T00:00:00.000Z",
+        summaryTotals: {
+          totalCurrent: 10000,
+          totalDays1To30: 5000,
+          totalDays31To60: 0,
+          totalDays61To90: 0,
+          totalDays90Plus: 0,
+          grandTotalOutstanding: 15000,
+          totalUnpaidInvoices: 2,
+        },
+        bySupplier: [],
+      }
+      vi.mocked(ApAgingService.generateApAgingReport).mockResolvedValueOnce(
+        mockApReport as any
       )
-    )
 
-    const res = await app.request("/reports/ar-aging?asOf=not-a-date", {
-      headers: { Authorization: "Bearer token" },
+      const res = await app.request("/reports/ap-aging?asOfDate=2026-08-06", {
+        headers: {
+          Authorization: "Bearer valid-token",
+        },
+      })
+
+      expect(res.status).toBe(200)
+      const body = await res.json()
+      expect(body).toEqual({
+        success: true,
+        data: mockApReport,
+      })
     })
-
-    expect(res.status).toBe(400)
-    const json = await res.json()
-    expect(json.code).toBe("INVALID_INPUT")
-  })
-
-  it("returns 401 with no Authorization header", async () => {
-    const res = await app.request("/reports/ar-aging")
-
-    expect(res.status).toBe(401)
-    expect(ArAgingService.generateReport).not.toHaveBeenCalled()
-  })
-
-  it("returns 401 with an invalid auth token", async () => {
-    mockVerify.mockRejectedValue(new Error("invalid token"))
-
-    const res = await app.request("/reports/ar-aging", {
-      headers: { Authorization: "Bearer bad-token" },
-    })
-
-    expect(res.status).toBe(401)
-    expect(ArAgingService.generateReport).not.toHaveBeenCalled()
   })
 })

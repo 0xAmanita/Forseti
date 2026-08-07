@@ -341,3 +341,18 @@ class InvoiceApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # /purchase-invoices/{id}/payments
+        purchase_payments_resource = purchase_id_resource.add_resource("payments")
+        purchase_payments_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+        purchase_payments_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )

@@ -327,6 +327,7 @@ export enum ErrorCode {
   INTERNAL_ERROR = "INTERNAL_ERROR",
   TAX_RATE_NOT_CONFIGURED = "TAX_RATE_NOT_CONFIGURED",
   INVOICE_OVER_CREDIT_EXCEEDED = "INVOICE_OVER_CREDIT_EXCEEDED",
+  INVOICE_OVERPAYMENT_EXCEEDED = "INVOICE_OVERPAYMENT_EXCEEDED",
   INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
   IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
 }
@@ -409,6 +410,70 @@ export interface CreateDebitMemoInput {
   issuedDate?: string
 }
 
+export interface SupplierPayment {
+  paymentId: string
+  purchaseInvoiceId: string
+  supplierInvoiceNumber: string
+  supplierId: string
+  supplierName: string
+  paymentDate: string
+  amount: number
+  ewtAmount?: number
+  totalPaid: number
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+  createdBy: string
+  createdAt: string
+}
+
+export interface SupplierPaymentItem extends SupplierPayment {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  entityType: "PURCHASE_PAYMENT"
+}
+
+export interface RecordSupplierPaymentRequest {
+  paymentDate: string
+  amount: number
+  ewtAmount?: number
+  paymentMethod: PaymentMethod
+  referenceNumber?: string
+  notes?: string
+}
+
+export interface ApAgingSupplierGroup {
+  supplierId: string
+  supplierName: string
+  supplierTin?: string
+  current: number
+  days1To30: number
+  days31To60: number
+  days61To90: number
+  days90Plus: number
+  totalOutstanding: number
+  invoiceCount: number
+}
+
+export interface ApAgingSummaryTotals {
+  totalCurrent: number
+  totalDays1To30: number
+  totalDays31To60: number
+  totalDays61To90: number
+  totalDays90Plus: number
+  grandTotalOutstanding: number
+  totalUnpaidInvoices: number
+}
+
+export interface ApAgingReport {
+  asOfDate: string
+  generatedAt: string
+  summaryTotals: ApAgingSummaryTotals
+  bySupplier: ApAgingSupplierGroup[]
+}
+
 export type AuditEventType =
   | "INVOICE_CREATED"
   | "INVOICE_UPDATED"
@@ -417,6 +482,7 @@ export type AuditEventType =
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
   | "PAYMENT_RECORDED"
+  | "SUPPLIER_PAYMENT_RECORDED"
   | "CREDIT_MEMO_CREATED"
   | "DEBIT_MEMO_CREATED"
   | "PURCHASE_INVOICE_CREATED"
@@ -521,6 +587,10 @@ export interface PurchaseInvoice {
   vatExemptSales: number
   totalWithholdingTax: number
   totalAmountDue: number
+  totalAmountPaid?: number
+  totalEwtWithheld?: number
+  outstandingBalance?: number
+  paymentStatus?: PaymentStatus
   // Invoice-level ATC override. Takes precedence over the supplier's default
   // ATC when computing EWT. Never mutates the supplier's own configuration.
   atcCode?: string
