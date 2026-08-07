@@ -234,6 +234,13 @@ export const api = {
       body: JSON.stringify(data),
     }, INVOICE_API_BASE),
 
+  issueInvoiceV2: (invoiceId: string, version: number, data?: { invoiceNumber?: string }) =>
+    request(`/sales-invoices/${invoiceId}/issue`, {
+      method: 'POST',
+      headers: { 'If-Match': String(version) },
+      body: data ? JSON.stringify(data) : undefined,
+    }, INVOICE_API_BASE),
+
   validateInvoiceV2: (invoiceId: string) =>
     request(`/sales-invoices/${invoiceId}/validate`, { method: 'POST' }, INVOICE_API_BASE),
 
