@@ -9,6 +9,8 @@ export default defineConfig({
       CLIENT_ID: "test-client-id",
       APP_TABLE: "ph-tax-table-test",
       AUDIT_LOG_TABLE: "ph-tax-audit-log-test",
+      ATTACHMENTS_TABLE: "ph-tax-attachments-test",
+      ATTACHMENTS_BUCKET: "ph-tax-attachments-bucket-test",
       REGION: "us-east-1",
       TZ: "Asia/Manila",
       NODE_ENV: "test",

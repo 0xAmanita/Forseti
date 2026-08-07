@@ -312,6 +312,9 @@ export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
   APP_TABLE: string
+  ATTACHMENTS_TABLE: string
+  ATTACHMENTS_BUCKET: string
+  PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES: number
   REGION: string
   TZ: string
   NODE_ENV: string
@@ -330,6 +333,8 @@ export enum ErrorCode {
   INVOICE_OVERPAYMENT_EXCEEDED = "INVOICE_OVERPAYMENT_EXCEEDED",
   INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
   IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
+  PURCHASE_INVOICE_LOCKED = "PURCHASE_INVOICE_LOCKED",
+  ATTACHMENT_DELETE_NOT_ALLOWED_AFTER_POSTING = "ATTACHMENT_DELETE_NOT_ALLOWED_AFTER_POSTING",
 }
 
 export class AppError extends Error {
@@ -490,6 +495,8 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_POSTED"
   | "PURCHASE_INVOICE_EWT_COMPUTED"
   | "PURCHASE_INVOICE_VAT_VALIDATED"
+  | "ATTACHMENT_UPLOAD_INITIATED"
+  | "ATTACHMENT_ARCHIVED"
 
 export interface InputVatValidationDiscrepancy {
   lineIndex?: number
@@ -711,4 +718,35 @@ export interface ArAgingReport {
 
 export interface ArAgingReportQuery {
   asOf?: string
+}
+
+// ---- Purchase invoice attachments (PI-05, backed by shared ph-tax-attachments / DS-03) ----
+
+export type PurchaseInvoiceAttachmentStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "ARCHIVED"
+
+export interface PurchaseInvoiceAttachmentUploadRequest {
+  fileName: string
+  contentType: string
+  fileSizeBytes: number
+}
+
+export interface InitiatePurchaseInvoiceAttachmentResult {
+  attachmentId: string
+  uploadUrl: string
+  expiresIn: number
+}
+
+export interface PurchaseInvoiceAttachmentListItem {
+  attachmentId: string
+  fileName: string
+  contentType: string
+  fileSizeBytes: number
+  status: PurchaseInvoiceAttachmentStatus
+  uploadedByEmail: string
+  createdAt: string
+  url: string
+  expiresIn: number
 }
