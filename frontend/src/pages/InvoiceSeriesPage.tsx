@@ -361,30 +361,18 @@ export default function InvoiceSeriesPage() {
             <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: '#f8fafc', letterSpacing: '-0.02em' }}>
               BIR Invoice Series Register
             </h1>
-            <span style={{ fontSize: 11, background: '#1e293b', border: '1px solid #3b82f6', color: '#60a5fa', padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
-              AWS Deployed
-            </span>
           </div>
           <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
             Manage official BIR Authority to Print (ATP) / PTU / CAS invoice sequence registers with atomic lock counters.
           </p>
           {companyName && (
             <div style={{ color: '#38bdf8', fontSize: 13, fontWeight: 600, marginTop: 6 }}>
-              Company: {companyName} <span style={{ color: '#64748b' }}>({companyId})</span>
+              Company: {companyName}
             </div>
           )}
         </div>
 
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', background: '#1e293b', border: '1px solid #334155', borderRadius: 6, padding: '4px 10px' }}>
-            <label style={{ fontSize: 12, color: '#94a3b8', marginRight: 8, fontWeight: 600 }}>Company ID:</label>
-            <input
-              type="text"
-              value={companyId}
-              onChange={(e) => setCompanyId(e.target.value)}
-              style={compactInputStyle}
-            />
-          </div>
           <button onClick={fetchSeries} style={secondaryBtnStyle}>
             Refresh
           </button>
@@ -996,16 +984,6 @@ const statCardStyle: React.CSSProperties = {
   border: '1px solid #334155',
   borderRadius: 8,
   padding: '16px 20px',
-};
-
-const compactInputStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: 'none',
-  color: '#38bdf8',
-  fontWeight: 700,
-  fontSize: 13,
-  width: 120,
-  outline: 'none',
 };
 
 const modalOverlayStyle: React.CSSProperties = {
