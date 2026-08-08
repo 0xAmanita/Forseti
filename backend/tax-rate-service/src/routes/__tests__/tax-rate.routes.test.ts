@@ -41,6 +41,7 @@ vi.mock("../../services/tax-rate.service", () => ({
   TaxRateService: {
     resolveRate: vi.fn(),
     createRate: vi.fn(),
+    listAllVersions: vi.fn(),
   },
 }))
 
