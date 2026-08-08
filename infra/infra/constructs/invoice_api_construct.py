@@ -140,6 +140,7 @@ class InvoiceApiConstruct(Construct):
             "InvoiceApi",
             rest_api_name="ph-tax-invoice-api",
             description="Sales Invoice Management API for PH Tax App",
+            binary_media_types=["application/pdf"],
             default_cors_preflight_options=apigateway.CorsOptions(
                 allow_origins=apigateway.Cors.ALL_ORIGINS,
                 allow_methods=apigateway.Cors.ALL_METHODS,
@@ -150,7 +151,6 @@ class InvoiceApiConstruct(Construct):
                     "X-Requested-With",
                     "X-Api-Key",
                 ],
-                allow_credentials=True,
             ),
             deploy_options=apigateway.StageOptions(
                 stage_name="prod",
@@ -404,6 +404,25 @@ class InvoiceApiConstruct(Construct):
         )
         purchase_payments_resource.add_method(
             "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /purchase-invoices/{id}/compute-ewt
+        purchase_compute_ewt_resource = purchase_id_resource.add_resource("compute-ewt")
+        purchase_compute_ewt_resource.add_method(
+            "POST",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /withholding-tax and /withholding-tax/{proxy+}
+        withholding_tax_resource = self.api.root.add_resource("withholding-tax")
+        withholding_tax_proxy = withholding_tax_resource.add_resource("{proxy+}")
+        withholding_tax_proxy.add_method(
+            "ANY",
             integration,
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
