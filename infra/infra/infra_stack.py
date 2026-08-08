@@ -19,6 +19,9 @@ from infra.constructs.database_construct import DatabaseConstruct
 from infra.constructs.invoice_api_construct import InvoiceApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
 from infra.constructs.profile_api_construct import ProfileApiConstruct
+from infra.constructs.sales_invoice_pdf_storage_construct import (
+    SalesInvoicePdfStorageConstruct,
+)
 from infra.constructs.supplier_api_construct import SupplierApiConstruct
 from infra.constructs.tax_rate_api_construct import TaxRateApiConstruct
 
@@ -143,6 +146,17 @@ class InfraStack(Stack):
         )
 
         # ====================================================================
+        # SALES INVOICE PDF INFRASTRUCTURE (SI-08)
+        # ====================================================================
+
+        # S3 bucket for generated sales invoice PDFs. Instantiated before
+        # InvoiceApiConstruct since that construct needs the bucket reference
+        # to wire up its Lambda's env var and IAM grants.
+        sales_invoice_pdf_storage = SalesInvoicePdfStorageConstruct(
+            self, "SalesInvoicePdfStorage"
+        )
+
+        # ====================================================================
         # INVOICE INFRASTRUCTURE
         # ====================================================================
 
@@ -158,6 +172,7 @@ class InfraStack(Stack):
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
+            sales_invoice_pdf_bucket=sales_invoice_pdf_storage.bucket,
             attachments_table=database.attachments_table,
             attachments_bucket=attachment_storage.bucket,
         )
@@ -305,6 +320,13 @@ class InfraStack(Stack):
             "AppTableName",
             value=database.app_table.table_name,
             description="Shared single-table DynamoDB table name (houses TaxRates and Customers)",
+        )
+
+        cdk.CfnOutput(
+            self,
+            "SalesInvoicePdfBucketName",
+            value=sales_invoice_pdf_storage.bucket.bucket_name,
+            description="Sales Invoice PDF S3 Bucket Name",
         )
 
         # Customer outputs

@@ -46,12 +46,38 @@ vi.mock("../../services/audit.service", () => ({
     logInvoiceIssued: vi.fn(),
     logInvoiceVoided: vi.fn(),
     logInvoiceUpdated: vi.fn(),
+    logInvoicePdfGenerated: vi.fn(),
+  },
+}))
+
+vi.mock("../../services/company-profile.service", () => ({
+  CompanyProfileService: {
+    getActive: vi.fn(),
+  },
+}))
+
+vi.mock("../../services/pdf-generation.service", () => ({
+  PdfGenerationService: {
+    generate: vi.fn(),
+  },
+}))
+
+vi.mock("../../services/pdf-storage.service", () => ({
+  PdfStorageService: {
+    getCachedVersion: vi.fn(),
+    putGeneratedPdf: vi.fn(),
+    createPresignedDownloadUrl: vi.fn(),
   },
 }))
 
 const { default: app } = await import("../../app")
 const { InvoiceService } = await import("../../services/invoice.service")
 const { AuditService } = await import("../../services/audit.service")
+const { CompanyProfileService } =
+  await import("../../services/company-profile.service")
+const { PdfGenerationService } =
+  await import("../../services/pdf-generation.service")
+const { PdfStorageService } = await import("../../services/pdf-storage.service")
 
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
@@ -103,6 +129,12 @@ beforeEach(() => {
   vi.mocked(AuditService.logInvoiceIssued).mockReset()
   vi.mocked(AuditService.logInvoiceVoided).mockReset()
   vi.mocked(AuditService.logInvoiceUpdated).mockReset()
+  vi.mocked(AuditService.logInvoicePdfGenerated).mockReset()
+  vi.mocked(CompanyProfileService.getActive).mockReset()
+  vi.mocked(PdfGenerationService.generate).mockReset()
+  vi.mocked(PdfStorageService.getCachedVersion).mockReset()
+  vi.mocked(PdfStorageService.putGeneratedPdf).mockReset()
+  vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockReset()
 })
 
 describe("POST /sales-invoices/:invoiceId/compute", () => {
@@ -725,5 +757,171 @@ describe("PATCH /sales-invoices/:invoiceId (edit-lock)", () => {
     expect(json.code).toBe("UNPROCESSABLE_ENTITY")
     expect(json.error).toBe("Cannot edit invoice in VOID status")
     expect(InvoiceService.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("GET /sales-invoices/:invoiceId/pdf", () => {
+  const pdfIssuedInvoice = {
+    ...baseInvoice,
+    status: "ISSUED",
+    version: 2,
+    issuedAt: "2024-07-02T00:00:00.000Z",
+    issuedBy: "user-1",
+  }
+
+  const companyProfile = {
+    registeredName: "Acme Trading Inc.",
+    tin: "123-456-789-000",
+    rdoCode: "044",
+    registeredAddress: "123 Rizal St, Makati City",
+    lineOfBusiness: "Retail",
+    taxType: "VAT" as const,
+  }
+
+  const presignedDownload = {
+    downloadUrl: "https://example.com/presigned",
+    expiresAt: "2024-07-02T00:05:00.000Z",
+  }
+
+  it("returns 200 with a downloadUrl on a cache miss, regenerating and storing the PDF", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
+    vi.mocked(CompanyProfileService.getActive).mockResolvedValue(companyProfile)
+    vi.mocked(PdfStorageService.getCachedVersion).mockResolvedValue(null)
+    vi.mocked(PdfGenerationService.generate).mockResolvedValue(
+      new Uint8Array([1, 2, 3])
+    )
+    vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockResolvedValue(
+      presignedDownload
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json).toEqual({
+      success: true,
+      data: {
+        invoiceId: "invoice-1",
+        invoiceNumber: pdfIssuedInvoice.invoiceNumber,
+        fileName: `${pdfIssuedInvoice.invoiceNumber}.pdf`,
+        downloadUrl: presignedDownload.downloadUrl,
+        expiresAt: presignedDownload.expiresAt,
+      },
+    })
+    expect(PdfGenerationService.generate).toHaveBeenCalledWith({
+      invoice: pdfIssuedInvoice,
+      company: companyProfile,
+    })
+    expect(PdfStorageService.putGeneratedPdf).toHaveBeenCalledWith(
+      "invoice-1",
+      expect.any(Uint8Array),
+      pdfIssuedInvoice.version
+    )
+    expect(AuditService.logInvoicePdfGenerated).toHaveBeenCalledWith(
+      "invoice-1",
+      pdfIssuedInvoice.invoiceNumber,
+      "user-1",
+      "user@example.com"
+    )
+  })
+
+  it("returns 200 without regenerating on a cache hit (version matches)", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
+    vi.mocked(CompanyProfileService.getActive).mockResolvedValue(companyProfile)
+    vi.mocked(PdfStorageService.getCachedVersion).mockResolvedValue(
+      pdfIssuedInvoice.version
+    )
+    vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockResolvedValue(
+      presignedDownload
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.data.downloadUrl).toBe(presignedDownload.downloadUrl)
+    expect(PdfGenerationService.generate).not.toHaveBeenCalled()
+    expect(PdfStorageService.putGeneratedPdf).not.toHaveBeenCalled()
+    expect(PdfStorageService.createPresignedDownloadUrl).toHaveBeenCalledWith(
+      "invoice-1",
+      `${pdfIssuedInvoice.invoiceNumber}.pdf`
+    )
+  })
+
+  it("returns 404 when the invoice does not exist", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/unknown-id/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(404)
+    const json = await res.json()
+    expect(json.code).toBe("NOT_FOUND")
+    expect(CompanyProfileService.getActive).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 INVOICE_NOT_ISSUED for a DRAFT invoice", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("INVOICE_NOT_ISSUED")
+    expect(CompanyProfileService.getActive).not.toHaveBeenCalled()
+  })
+
+  it("returns 422 COMPANY_PROFILE_NOT_CONFIGURED when no profile exists", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
+    vi.mocked(CompanyProfileService.getActive).mockResolvedValue(null)
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(422)
+    const json = await res.json()
+    expect(json.code).toBe("COMPANY_PROFILE_NOT_CONFIGURED")
+    expect(PdfStorageService.getCachedVersion).not.toHaveBeenCalled()
+  })
+
+  it("returns 401 without an Authorization header", async () => {
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+    })
+
+    expect(res.status).toBe(401)
+    expect(InvoiceService.getById).not.toHaveBeenCalled()
+  })
+
+  it("returns 403 for a user whose role maps to no known permissions", async () => {
+    authAs("SomeUnrecognizedGroup")
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(403)
+    const json = await res.json()
+    expect(json.code).toBe("FORBIDDEN")
+    expect(InvoiceService.getById).not.toHaveBeenCalled()
   })
 })

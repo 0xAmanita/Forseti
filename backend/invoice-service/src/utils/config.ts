@@ -13,6 +13,7 @@ class Config {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
       CLIENT_ID: process.env.CLIENT_ID || "",
       APP_TABLE: process.env.APP_TABLE || "",
+      SALES_INVOICE_PDF_BUCKET: process.env.SALES_INVOICE_PDF_BUCKET || "",
       ATTACHMENTS_TABLE: process.env.ATTACHMENTS_TABLE || "",
       ATTACHMENTS_BUCKET: process.env.ATTACHMENTS_BUCKET || "",
       PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES:
@@ -29,6 +30,7 @@ class Config {
       "USER_POOL_ID",
       "CLIENT_ID",
       "APP_TABLE",
+      "SALES_INVOICE_PDF_BUCKET",
       "ATTACHMENTS_TABLE",
       "ATTACHMENTS_BUCKET",
       "REGION",
