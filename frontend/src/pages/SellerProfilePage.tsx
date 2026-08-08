@@ -63,15 +63,20 @@ export default function SellerProfilePage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Fetch profile from backend or read cached profileId
-  const loadProfile = async (profileId: string) => {
+  const loadProfile = async (profileId?: string) => {
     setLoading(true);
     setError('');
     setVersionConflict(false);
     try {
-      const res = await api.getProfile(profileId);
+      let res = profileId ? await api.getProfile(profileId) : await api.getActiveProfile();
+      if ((!res.success || res.code === 'NOT_FOUND') && profileId) {
+        res = await api.getActiveProfile();
+      }
+
       if (res.success && res.data) {
         const p = res.data as SellerProfile;
         setProfile(p);
+        localStorage.setItem(STORAGE_KEY, p.profileId);
         setForm({
           registeredName: p.registeredName,
           tin: p.tin,
@@ -96,11 +101,7 @@ export default function SellerProfilePage() {
 
   useEffect(() => {
     const storedId = localStorage.getItem(STORAGE_KEY);
-    if (storedId) {
-      loadProfile(storedId);
-    } else {
-      setLoading(false);
-    }
+    loadProfile(storedId || undefined);
   }, []);
 
   // Form Validation Logic

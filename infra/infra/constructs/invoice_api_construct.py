@@ -11,6 +11,7 @@ from aws_cdk import (
     aws_apigateway as apigateway,
 )
 from aws_cdk import (
+    aws_iam as iam,
     aws_lambda as _lambda,
 )
 from aws_cdk import (
@@ -46,6 +47,8 @@ class InvoiceApiConstruct(Construct):
         user_pool_client,
         app_table,
         sales_invoice_pdf_bucket,
+        attachments_table,
+        attachments_bucket,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -65,12 +68,22 @@ class InvoiceApiConstruct(Construct):
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "APP_TABLE": app_table.table_name,
                 "SALES_INVOICE_PDF_BUCKET": sales_invoice_pdf_bucket.bucket_name,
+                "ATTACHMENTS_TABLE": attachments_table.table_name,
+                "ATTACHMENTS_BUCKET": attachments_bucket.bucket_name,
                 "REGION": Stack.of(self).region,
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
             log_retention=logs.RetentionDays.ONE_MONTH,
             tracing=_lambda.Tracing.ACTIVE,
+        )
+
+        # Grant API Gateway permissive wildcard invocation permission
+        self.invoice_lambda.add_permission(
+            "ApiGatewayWildcardInvoke",
+            principal=iam.ServicePrincipal("apigateway.amazonaws.com"),
+            action="lambda:InvokeFunction",
+            source_arn=f"arn:aws:execute-api:{Stack.of(self).region}:{Stack.of(self).account}:*/*/*/*",
         )
 
         # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
@@ -96,6 +109,20 @@ class InvoiceApiConstruct(Construct):
         # enforcement of that guarantee.
         sales_invoice_pdf_bucket.grant_read(self.invoice_lambda)
         sales_invoice_pdf_bucket.grant_put(self.invoice_lambda)
+        # Grant attachment table permissions (read/write for purchase-invoice
+        # attachment metadata; DeleteItem deliberately excluded per DS-01).
+        attachments_table.grant(
+            self.invoice_lambda,
+            "dynamodb:GetItem",
+            "dynamodb:PutItem",
+            "dynamodb:UpdateItem",
+            "dynamodb:Query",
+        )
+
+        # Grant S3 read + put for pre-signed URL generation and download.
+        # No delete grant - Object Lock + IAM both enforce "no hard deletes".
+        attachments_bucket.grant_read(self.invoice_lambda)
+        attachments_bucket.grant_put(self.invoice_lambda)
 
         # Cognito Authorizer
         authorizer = apigateway.CognitoUserPoolsAuthorizer(

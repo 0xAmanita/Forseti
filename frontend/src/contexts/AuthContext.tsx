@@ -93,11 +93,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await api.logout();
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-    setState({ user: null, isAuthenticated: false, isLoading: false, error: null });
+    try {
+      await api.logout();
+    } catch {
+      // Ignore API logout errors and clear client storage
+    } finally {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+      localStorage.removeItem('sellerProfileId');
+      setState({ user: null, isAuthenticated: false, isLoading: false, error: null });
+    }
   }, []);
 
   const clearError = useCallback(() => {
