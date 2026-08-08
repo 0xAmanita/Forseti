@@ -73,12 +73,10 @@ vi.mock("../../services/pdf-storage.service", () => ({
 const { default: app } = await import("../../app")
 const { InvoiceService } = await import("../../services/invoice.service")
 const { AuditService } = await import("../../services/audit.service")
-const { CompanyProfileService } = await import(
-  "../../services/company-profile.service"
-)
-const { PdfGenerationService } = await import(
-  "../../services/pdf-generation.service"
-)
+const { CompanyProfileService } =
+  await import("../../services/company-profile.service")
+const { PdfGenerationService } =
+  await import("../../services/pdf-generation.service")
 const { PdfStorageService } = await import("../../services/pdf-storage.service")
 
 function authAs(role: string) {

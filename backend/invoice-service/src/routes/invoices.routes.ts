@@ -823,7 +823,11 @@ invoices.get(
     try {
       const invoiceId = c.req.param("invoiceId")
       if (!invoiceId) {
-        throw new AppError(400, ErrorCode.INVALID_INPUT, "Invoice ID is required")
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Invoice ID is required"
+        )
       }
 
       const invoice = await InvoiceService.getById(invoiceId)
@@ -850,15 +854,20 @@ invoices.get(
 
       const cachedVersion = await PdfStorageService.getCachedVersion(invoiceId)
       if (cachedVersion !== invoice.version) {
-        const pdfBytes = await PdfGenerationService.generate({ invoice, company })
-        await PdfStorageService.putGeneratedPdf(invoiceId, pdfBytes, invoice.version)
+        const pdfBytes = await PdfGenerationService.generate({
+          invoice,
+          company,
+        })
+        await PdfStorageService.putGeneratedPdf(
+          invoiceId,
+          pdfBytes,
+          invoice.version
+        )
       }
 
       const fileName = `${invoice.invoiceNumber}.pdf`
-      const { downloadUrl, expiresAt } = await PdfStorageService.createPresignedDownloadUrl(
-        invoiceId,
-        fileName
-      )
+      const { downloadUrl, expiresAt } =
+        await PdfStorageService.createPresignedDownloadUrl(invoiceId, fileName)
 
       const currentUser = c.get("user") as ContextUser
       await AuditService.logInvoicePdfGenerated(
@@ -875,20 +884,35 @@ invoices.get(
 
       return c.json({
         success: true,
-        data: { invoiceId, invoiceNumber: invoice.invoiceNumber, fileName, downloadUrl, expiresAt },
+        data: {
+          invoiceId,
+          invoiceNumber: invoice.invoiceNumber,
+          fileName,
+          downloadUrl,
+          expiresAt,
+        },
       })
     } catch (error) {
       logger.error("Failed to generate invoice PDF", error)
 
       if (error instanceof AppError) {
         return c.json(
-          { success: false, error: error.message, code: error.code, details: error.details },
+          {
+            success: false,
+            error: error.message,
+            code: error.code,
+            details: error.details,
+          },
           error.statusCode
         )
       }
 
       return c.json(
-        { success: false, error: "Failed to generate invoice PDF", code: ErrorCode.INTERNAL_ERROR },
+        {
+          success: false,
+          error: "Failed to generate invoice PDF",
+          code: ErrorCode.INTERNAL_ERROR,
+        },
         500 as const
       )
     }
