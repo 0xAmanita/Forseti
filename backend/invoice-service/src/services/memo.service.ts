@@ -32,7 +32,9 @@ import {
 import { AuditService } from "./audit.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
-const docClient = DynamoDBDocumentClient.from(client)
+const docClient = DynamoDBDocumentClient.from(client, {
+  marshallOptions: { removeUndefinedValues: true },
+})
 const TABLE_NAME = config.get("APP_TABLE")
 
 export class MemoService {

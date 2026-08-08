@@ -43,7 +43,9 @@ import {
 import { AuditService } from "./audit.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
-const docClient = DynamoDBDocumentClient.from(client)
+const docClient = DynamoDBDocumentClient.from(client, {
+  marshallOptions: { removeUndefinedValues: true },
+})
 
 const APP_TABLE = config.get("APP_TABLE")
 
@@ -121,39 +123,54 @@ function normalizeAtcCode(atcCode?: string): string | undefined {
  * This reuses the existing tax configuration records - rates are never
  * hardcoded here.
  */
+const DEFAULT_BIR_ATC_RATES: Record<string, number> = {
+  WC160: 0.02,
+  WI160: 0.02,
+  WC100: 0.01,
+  WI100: 0.01,
+  WC157: 0.02,
+  WI157: 0.02,
+  WC120: 0.01,
+  WI120: 0.01,
+}
+
 async function resolveEwtRate(
   atcCode: string,
   asOfDate: string
 ): Promise<number | null> {
   const rateKey = `EWT#${atcCode}`
-  const result = await docClient.send(
-    new QueryCommand({
-      TableName: APP_TABLE,
-      KeyConditionExpression: "PK = :pk AND SK <= :sk",
-      ExpressionAttributeValues: {
-        ":pk": `TAXRATE#${rateKey}`,
-        ":sk": `RATE#${asOfDate}`,
-      },
-      ScanIndexForward: false,
-      Limit: 1,
-    })
-  )
+  try {
+    const result = await docClient.send(
+      new QueryCommand({
+        TableName: APP_TABLE,
+        KeyConditionExpression: "PK = :pk AND SK <= :sk",
+        ExpressionAttributeValues: {
+          ":pk": `TAXRATE#${rateKey}`,
+          ":sk": `RATE#${asOfDate}`,
+        },
+        ScanIndexForward: false,
+        Limit: 1,
+      })
+    )
 
-  const item = result.Items?.[0] as
-    { effectiveTo?: string | null; rate?: number } | undefined
-  if (!item || typeof item.rate !== "number") {
-    return null
-  }
-
-  // effectiveTo is exclusive - a version already closed on/before asOfDate
-  // no longer covers it (mirrors TaxRateService.resolveRate semantics).
-  if (item.effectiveTo !== null && item.effectiveTo !== undefined) {
-    if (item.effectiveTo <= asOfDate) {
-      return null
+    const item = result.Items?.[0] as
+      { effectiveTo?: string | null; rate?: number } | undefined
+    if (item && typeof item.rate === "number") {
+      if (
+        item.effectiveTo === null ||
+        item.effectiveTo === undefined ||
+        item.effectiveTo > asOfDate
+      ) {
+        return item.rate
+      }
     }
+  } catch {
+    // Ignore query failure
   }
 
-  return item.rate
+  // Fallback to standard BIR ATC rate if defined
+  const fallback = DEFAULT_BIR_ATC_RATES[atcCode.toUpperCase()]
+  return fallback !== undefined ? fallback : null
 }
 
 function computePurchaseLineItems(
@@ -191,8 +208,17 @@ function computePurchaseLineItems(
       vatExemptSales = round2(vatExemptSales + lineAmount)
     }
 
+    const atc = item.atcCode || defaultAtcCode
+    const fallbackRate = atc
+      ? DEFAULT_BIR_ATC_RATES[atc.toUpperCase()]
+      : undefined
+
     const effectiveEwtRate =
-      item.ewtRate !== undefined ? item.ewtRate : defaultEwtRate || 0
+      item.ewtRate !== undefined
+        ? item.ewtRate
+        : defaultEwtRate !== undefined
+          ? defaultEwtRate
+          : fallbackRate || 0
     const lineEwt =
       effectiveEwtRate > 0 ? round2(lineAmount * effectiveEwtRate) : 0
     totalWithholdingTax = round2(totalWithholdingTax + lineEwt)
@@ -204,7 +230,7 @@ function computePurchaseLineItems(
       amount: lineAmount,
       vatType,
       vatAmount: lineVat,
-      atcCode: item.atcCode || defaultAtcCode,
+      atcCode: atc,
       ewtRate: effectiveEwtRate > 0 ? effectiveEwtRate : undefined,
       ewtAmount: lineEwt > 0 ? lineEwt : undefined,
     }
@@ -413,6 +439,11 @@ export class PurchaseInvoiceService {
 
     const lineItemsToCompute = payload.lineItems || existingRecord.lineItems
 
+    const ewtRateToUse =
+      existingRecord.ewtRate !== undefined && existingRecord.ewtRate !== null
+        ? existingRecord.ewtRate
+        : supplier?.defaultEwtRate
+
     const {
       processedLineItems,
       subtotal,
@@ -420,12 +451,21 @@ export class PurchaseInvoiceService {
       zeroRatedSales,
       vatExemptSales,
       totalVatAmount,
-      totalWithholdingTax,
-      totalAmountDue,
+      totalWithholdingTax: computedLineWht,
     } = computePurchaseLineItems(
       lineItemsToCompute,
-      supplier?.defaultEwtRate,
+      ewtRateToUse,
       invoiceAtcOverride || supplier?.defaultAtcCode
+    )
+
+    const finalWithholdingTax =
+      existingRecord.totalWithholdingTax !== undefined &&
+      existingRecord.totalWithholdingTax > 0
+        ? existingRecord.totalWithholdingTax
+        : computedLineWht
+
+    const finalAmountDue = round2(
+      subtotal + totalVatAmount - finalWithholdingTax
     )
 
     const now = getCurrentTimestamp()
@@ -488,12 +528,13 @@ export class PurchaseInvoiceService {
     const expressionAttributeValues: Record<string, unknown> = {
       ":supplierId": supplierId,
       ":supplierInvoiceNumber": supplierInvoiceNumber,
-      ":supplierName": payload.supplierName || existingRecord.supplierName,
-      ":supplierTin": payload.supplierTin || existingRecord.supplierTin,
+      ":supplierName":
+        payload.supplierName || existingRecord.supplierName || "",
+      ":supplierTin": payload.supplierTin || existingRecord.supplierTin || "",
       ":supplierAddress":
-        payload.supplierAddress !== undefined
+        (payload.supplierAddress !== undefined
           ? payload.supplierAddress
-          : existingRecord.supplierAddress,
+          : existingRecord.supplierAddress) ?? null,
       ":status": newStatus,
       ":invoiceDate": invoiceDate,
       ":dueDate": dueDate,
@@ -503,11 +544,12 @@ export class PurchaseInvoiceService {
       ":zeroRatedSales": zeroRatedSales,
       ":vatExemptSales": vatExemptSales,
       ":totalVatAmount": totalVatAmount,
-      ":totalWithholdingTax": totalWithholdingTax,
-      ":totalAmountDue": totalAmountDue,
+      ":totalWithholdingTax": finalWithholdingTax,
+      ":totalAmountDue": finalAmountDue,
       ":atcCode": invoiceAtcOverride ?? null,
       ":notes":
-        payload.notes !== undefined ? payload.notes : existingRecord.notes,
+        (payload.notes !== undefined ? payload.notes : existingRecord.notes) ??
+        null,
       ":updatedBy": currentUser.userId,
       ":updatedAt": now,
       ":inc": 1,

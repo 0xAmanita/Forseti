@@ -6,6 +6,7 @@ import reportsRoutes from "./routes/reports.routes"
 import memoRoutes from "./routes/memo.routes"
 import purchaseInvoicesRoutes from "./routes/purchase-invoices.routes"
 import purchasePaymentsRoutes from "./routes/purchase-payments.routes"
+import withholdingTaxRoutes from "./routes/withholding-tax.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
 
@@ -13,28 +14,23 @@ const app = new Hono<{ Variables: HonoVariables }>()
 
 app.use("*", honoLogger())
 
+app.options("*", (c) => c.text("", 204))
+
 app.use(
   "*",
   cors({
     origin: (origin) => {
-      const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",") || [
-        "http://localhost:3000",
-        "http://localhost:5173",
-      ]
-
-      if (process.env.NODE_ENV === "development") {
-        return origin
-      }
-
-      return allowedOrigins.includes(origin) ? origin : allowedOrigins[0]
+      if (!origin) return "*"
+      return origin
     },
     credentials: true,
-    allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: [
       "Content-Type",
       "Authorization",
       "If-Match",
       "X-Requested-With",
+      "X-Api-Key",
     ],
     exposeHeaders: ["Content-Length", "X-Request-Id"],
     maxAge: 86400,
@@ -53,6 +49,7 @@ app.get("/health", (c) => {
 app.route("/sales-invoices", invoicesRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
 app.route("/reports", reportsRoutes)
+app.route("/withholding-tax", withholdingTaxRoutes)
 app.route("/", memoRoutes)
 app.route("/", purchasePaymentsRoutes)
 

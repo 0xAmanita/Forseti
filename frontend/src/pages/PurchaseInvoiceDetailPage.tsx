@@ -166,6 +166,37 @@ export default function PurchaseInvoiceDetailPage() {
     }
   };
 
+  const [posting, setPosting] = useState(false);
+
+  const handlePostInvoice = async () => {
+    if (!invoice || invoice.status !== 'DRAFT') return;
+    if (!window.confirm(`Are you sure you want to post purchase invoice ${invoice.supplierInvoiceNumber}? Posted invoices are finalized and eligible for BIR Form 2307 generation.`)) {
+      return;
+    }
+    setActionError(null);
+    setActionSuccess(null);
+    setPosting(true);
+
+    try {
+      // Ensure EWT is computed prior to posting if not computed yet
+      if (invoice.ewtAtcSource === undefined) {
+        await api.computePurchaseInvoiceEwt(invoice.purchaseInvoiceId);
+      }
+
+      const res = await api.updatePurchaseInvoice(invoice.purchaseInvoiceId, { status: 'POSTED' });
+      if (res.success && res.data) {
+        setActionSuccess('Purchase invoice posted successfully. It is now POSTED and eligible for BIR Form 2307 certificate generation.');
+        await reload();
+      } else {
+        setActionError(res.error || 'Failed to post purchase invoice');
+      }
+    } catch (err: any) {
+      setActionError(err.message || 'Failed to post purchase invoice');
+    } finally {
+      setPosting(false);
+    }
+  };
+
   if (loading) {
     return <p style={{ color: '#94a3b8' }}>Loading purchase invoice...</p>;
   }
@@ -184,7 +215,31 @@ export default function PurchaseInvoiceDetailPage() {
 
   return (
     <div style={{ color: '#f1f5f9', maxWidth: 860, margin: '0 auto' }}>
-      <button onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', marginBottom: 16 }}>&larr; Back to Purchase Invoices</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <button onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>&larr; Back to Purchase Invoices</button>
+        
+        {invoice.status === 'DRAFT' && (
+          <button
+            onClick={handlePostInvoice}
+            disabled={posting}
+            style={{
+              background: '#16a34a',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 6,
+              padding: '9px 18px',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: posting ? 'not-allowed' : 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            {posting ? 'Posting Invoice...' : 'Post Purchase Invoice'}
+          </button>
+        )}
+      </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <div>

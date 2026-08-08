@@ -43,7 +43,9 @@ import { VatClassificationService } from "./vat-classification.service"
 import { CompanyProfileService } from "./company-profile.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
-const docClient = DynamoDBDocumentClient.from(client)
+const docClient = DynamoDBDocumentClient.from(client, {
+  marshallOptions: { removeUndefinedValues: true },
+})
 
 const APP_TABLE = config.get("APP_TABLE")
 
