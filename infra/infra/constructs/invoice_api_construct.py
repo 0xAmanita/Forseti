@@ -79,7 +79,7 @@ class InvoiceApiConstruct(Construct):
             "ApiGatewayWildcardInvoke",
             principal=iam.ServicePrincipal("apigateway.amazonaws.com"),
             action="lambda:InvokeFunction",
-            source_arn=f"arn:aws:execute-api:{Stack.of(self).region}:{Stack.of(self).account}:*/*/*/*"
+            source_arn=f"arn:aws:execute-api:{Stack.of(self).region}:{Stack.of(self).account}:*/*/*/*",
         )
 
         # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also
