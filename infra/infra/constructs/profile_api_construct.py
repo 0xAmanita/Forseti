@@ -71,6 +71,7 @@ class ProfileApiConstruct(Construct):
             "dynamodb:GetItem",
             "dynamodb:PutItem",
             "dynamodb:UpdateItem",
+            "dynamodb:Scan",
         )
 
         # Grant write-only for audit logging

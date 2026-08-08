@@ -96,6 +96,53 @@ invoices.post("/", requireAuth, async (c) => {
   }
 })
 
+invoices.get("/", requireAuth, async (c) => {
+  try {
+    const status = c.req.query("status")
+    const customerName = c.req.query("customerName")
+    const invoiceNumber = c.req.query("invoiceNumber")
+    const dateFrom = c.req.query("dateFrom")
+    const dateTo = c.req.query("dateTo")
+    const limit = c.req.query("limit")
+
+    const items = await InvoiceService.list({
+      status: status as "DRAFT" | "ISSUED" | "VOID" | undefined,
+      customerName,
+      invoiceNumber,
+      dateFrom,
+      dateTo,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    })
+
+    logger.info("Listed invoices", { count: items.length, status })
+
+    return c.json({ success: true, data: { invoices: items } })
+  } catch (error) {
+    logger.error("Failed to list invoices", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to list invoices",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
 invoices.get("/:invoiceId", requireAuth, async (c) => {
   try {
     const invoiceId = c.req.param("invoiceId")
@@ -130,51 +177,6 @@ invoices.get("/:invoiceId", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to get invoice",
-        code: ErrorCode.INTERNAL_ERROR,
-      },
-      500 as const
-    )
-  }
-})
-
-invoices.get("/", requireAuth, async (c) => {
-  try {
-    const status = c.req.query("status")
-    const customerName = c.req.query("customerName")
-    const invoiceNumber = c.req.query("invoiceNumber")
-    const dateFrom = c.req.query("dateFrom")
-    const dateTo = c.req.query("dateTo")
-    const limit = c.req.query("limit")
-
-    const items = await InvoiceService.list({
-      status: status as "DRAFT" | "ISSUED" | "VOID" | undefined,
-      customerName,
-      invoiceNumber,
-      dateFrom,
-      dateTo,
-      limit: limit ? parseInt(limit, 10) : undefined,
-    })
-
-    return c.json({ success: true, data: { invoices: items } })
-  } catch (error) {
-    logger.error("Failed to list invoices", error)
-
-    if (error instanceof AppError) {
-      return c.json(
-        {
-          success: false,
-          error: error.message,
-          code: error.code,
-          details: error.details,
-        },
-        error.statusCode
-      )
-    }
-
-    return c.json(
-      {
-        success: false,
-        error: "Failed to list invoices",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const
@@ -472,12 +474,24 @@ invoices.post("/:invoiceId/issue", requireAuth, async (c) => {
 
     const currentUser = c.get("user") as ContextUser
 
+    let body: { invoiceNumber?: string } = {}
+    try {
+      body = (await c.req.json()) as { invoiceNumber?: string }
+    } catch {
+      // Body is optional
+    }
+
     const existing = await InvoiceService.getById(invoiceId)
     if (!existing) {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
     }
 
-    const issued = await InvoiceService.issue(invoiceId, version, currentUser)
+    const issued = await InvoiceService.issue(
+      invoiceId,
+      version,
+      currentUser,
+      body.invoiceNumber
+    )
     if (!issued) {
       throw new AppError(
         409,

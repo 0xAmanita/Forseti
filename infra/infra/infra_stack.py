@@ -158,6 +158,8 @@ class InfraStack(Stack):
             user_pool=cognito.user_pool,
             user_pool_client=cognito.user_pool_client,
             app_table=database.app_table,
+            attachments_table=database.attachments_table,
+            attachments_bucket=attachment_storage.bucket,
         )
 
         # ====================================================================
