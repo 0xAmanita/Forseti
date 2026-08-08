@@ -7,6 +7,7 @@ import {
   PutCommand,
   GetCommand,
   UpdateCommand,
+  ScanCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
 import { config } from "../utils/config"
@@ -99,6 +100,25 @@ export class ProfileService {
     )
 
     return result.Item ? toProfile(result.Item as ProfileItem) : null
+  }
+
+  static async getActiveProfile(): Promise<Profile | null> {
+    const result = await docClient.send(
+      new ScanCommand({
+        TableName: APP_TABLE,
+        FilterExpression: "SK = :sk AND entityType = :entityType",
+        ExpressionAttributeValues: {
+          ":sk": SK,
+          ":entityType": "PROFILE",
+        },
+      })
+    )
+
+    if (result.Items && result.Items.length > 0) {
+      return toProfile(result.Items[0] as ProfileItem)
+    }
+
+    return null
   }
 
   static async update(

@@ -23,6 +23,15 @@ const profiles = new Hono<{ Variables: HonoVariables }>()
 
 profiles.post("/", requireAuth, async (c) => {
   try {
+    const existing = await ProfileService.getActiveProfile()
+    if (existing) {
+      throw new AppError(
+        409,
+        ErrorCode.CONFLICT,
+        "A seller profile already exists. Multiple company profiles are not permitted."
+      )
+    }
+
     const body = (await c.req.json()) as CreateProfileRequest
 
     validateRequiredFields(body, [
@@ -77,6 +86,41 @@ profiles.post("/", requireAuth, async (c) => {
       {
         success: false,
         error: "Failed to create profile",
+        code: ErrorCode.INTERNAL_ERROR,
+      },
+      500 as const
+    )
+  }
+})
+
+profiles.get("/active", requireAuth, async (c) => {
+  try {
+    const profile = await ProfileService.getActiveProfile()
+
+    if (!profile) {
+      throw new AppError(404, ErrorCode.NOT_FOUND, "Profile not found")
+    }
+
+    return c.json({ success: true, data: profile })
+  } catch (error) {
+    logger.error("Failed to get active profile", error)
+
+    if (error instanceof AppError) {
+      return c.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        },
+        error.statusCode
+      )
+    }
+
+    return c.json(
+      {
+        success: false,
+        error: "Failed to get active profile",
         code: ErrorCode.INTERNAL_ERROR,
       },
       500 as const

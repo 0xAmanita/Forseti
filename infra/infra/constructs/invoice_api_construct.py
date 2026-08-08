@@ -11,6 +11,7 @@ from aws_cdk import (
     aws_apigateway as apigateway,
 )
 from aws_cdk import (
+    aws_iam as iam,
     aws_lambda as _lambda,
 )
 from aws_cdk import (
@@ -71,6 +72,14 @@ class InvoiceApiConstruct(Construct):
             },
             log_retention=logs.RetentionDays.ONE_MONTH,
             tracing=_lambda.Tracing.ACTIVE,
+        )
+
+        # Grant API Gateway permissive wildcard invocation permission
+        self.invoice_lambda.add_permission(
+            "ApiGatewayWildcardInvoke",
+            principal=iam.ServicePrincipal("apigateway.amazonaws.com"),
+            action="lambda:InvokeFunction",
+            source_arn=f"arn:aws:execute-api:{Stack.of(self).region}:{Stack.of(self).account}:*/*/*/*"
         )
 
         # Grant DynamoDB permissions - explicitly excludes DeleteItem. Also

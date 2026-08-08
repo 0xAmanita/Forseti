@@ -50,11 +50,11 @@ app.get("/health", (c) => {
   })
 })
 
-app.route("/", memoRoutes)
-app.route("/", purchasePaymentsRoutes)
-app.route("/reports", reportsRoutes)
 app.route("/sales-invoices", invoicesRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
+app.route("/reports", reportsRoutes)
+app.route("/", memoRoutes)
+app.route("/", purchasePaymentsRoutes)
 
 app.notFound((c) => {
   return c.json(

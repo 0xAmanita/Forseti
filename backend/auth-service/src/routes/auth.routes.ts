@@ -479,11 +479,18 @@ auth.post("/logout", requireAuth, async (c) => {
     const email = c.get("email") as string
 
     if (accessToken) {
-      await CognitoService.signOut(accessToken)
+      try {
+        await CognitoService.signOut(accessToken)
+      } catch (err) {
+        logger.warn("Cognito GlobalSignOut warning", { error: err })
+      }
     }
 
-    // Log sign-out event
-    await AuditService.logSignOut(userId, email)
+    try {
+      await AuditService.logSignOut(userId, email)
+    } catch (err) {
+      logger.warn("Audit signout logging warning", { error: err })
+    }
 
     logger.info("User signed out", { userId, email })
 

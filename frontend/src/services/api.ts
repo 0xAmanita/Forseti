@@ -8,6 +8,7 @@ const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
 const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
+  if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
   if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports')) return INVOICE_API_BASE;
@@ -263,6 +264,9 @@ export const api = {
 
   getProfile: (profileId: string) =>
     request(`/profiles/${profileId}`, {}, PROFILE_API_BASE),
+
+  getActiveProfile: () =>
+    request('/profiles/active', {}, PROFILE_API_BASE),
 
   updateProfile: (profileId: string, data: Record<string, unknown>, version: number) =>
     request(`/profiles/${profileId}`, {

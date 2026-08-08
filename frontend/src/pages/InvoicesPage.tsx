@@ -172,6 +172,21 @@ export default function InvoicesPage() {
           }));
         }
       }).catch(() => { });
+    } else {
+      api.getActiveProfile().then((res) => {
+        if (res.success && res.data) {
+          setCompanyId(res.data.profileId);
+          localStorage.setItem('sellerProfileId', res.data.profileId);
+          if (res.data.registeredAddress) {
+            const addr = res.data.registeredAddress;
+            setSellerAddress(addr);
+            setForm((prev) => ({
+              ...prev,
+              customerAddress: prev.customerAddress || addr,
+            }));
+          }
+        }
+      }).catch(() => { });
     }
   }, []);
 
@@ -192,13 +207,11 @@ export default function InvoicesPage() {
     fetchActiveSeries();
   }, [fetchActiveSeries]);
 
-  const fetchInvoices = useCallback(async (status?: string) => {
+  const fetchInvoices = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const params: Record<string, string> = {};
-      if (status && status !== 'ALL') params.status = status;
-      const res = await api.listInvoicesV2(params);
+      const res = await api.listInvoicesV2({});
       setInvoices(res.success && res.data?.invoices ? res.data.invoices : []);
     } catch (err: any) {
       setError(err.message || 'Failed to load invoices');
@@ -207,7 +220,7 @@ export default function InvoicesPage() {
     }
   }, []);
 
-  useEffect(() => { fetchInvoices(statusFilter); }, [statusFilter, fetchInvoices]);
+  useEffect(() => { fetchInvoices(); }, [fetchInvoices]);
 
   const loadPayments = useCallback(async (invoiceId: string) => {
     setPaymentsLoading(invoiceId);

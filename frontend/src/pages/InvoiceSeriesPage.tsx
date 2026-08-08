@@ -79,7 +79,18 @@ export default function InvoiceSeriesPage() {
           // Fallback if profile fetch fails
         }
       } else {
-        setCompanyId('COMP01');
+        try {
+          const res = await api.getActiveProfile();
+          if (res.success && res.data) {
+            setCompanyId(res.data.profileId);
+            setCompanyName(res.data.registeredName || '');
+            localStorage.setItem('sellerProfileId', res.data.profileId);
+          } else {
+            setCompanyId('COMP01');
+          }
+        } catch {
+          setCompanyId('COMP01');
+        }
       }
     };
     initCompanyContext();
