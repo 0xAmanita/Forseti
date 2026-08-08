@@ -210,6 +210,31 @@ describe("GET /tax-rates", () => {
   })
 })
 
+describe("GET /tax-rates/history", () => {
+  it("returns 200 with list of versions for valid rateType", async () => {
+    authAs("Accountant")
+    const mockVersions = [
+      {
+        rateKey: "VAT",
+        effectiveFrom: "2024-01-01",
+        effectiveTo: null,
+        rate: 0.12,
+        createdBy: "user1",
+        createdAt: "2024-01-01T00:00:00Z",
+      },
+    ]
+    vi.mocked(TaxRateService.listAllVersions).mockResolvedValue(mockVersions)
+
+    const res = await app.request("/tax-rates/history?rateType=VAT", {
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json).toEqual({ success: true, data: mockVersions })
+  })
+})
+
 describe("POST /tax-rates", () => {
   it("returns 401 without an Authorization header", async () => {
     const res = await app.request("/tax-rates", {
