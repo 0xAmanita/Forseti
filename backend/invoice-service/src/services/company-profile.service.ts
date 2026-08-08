@@ -38,6 +38,7 @@ export class CompanyProfileService {
       registeredAddress: item.registeredAddress as string,
       lineOfBusiness: item.lineOfBusiness as string,
       taxType: item.taxType as CompanyProfileForPdf["taxType"],
+      zipCode: item.zipCode as string,
     }
   }
 }
