@@ -720,6 +720,51 @@ export interface ArAgingReportQuery {
   asOf?: string
 }
 
+// ---- Sales Report (GET /reports/sales) ----
+
+export interface SalesReportQuery {
+  dateFrom?: string
+  dateTo?: string
+  customerName?: string
+  status?: InvoiceStatus
+}
+
+export interface SalesReportSummary {
+  totalSales: number
+  taxableSales: number
+  vatableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  outputVat: number
+  transactionCount: number
+}
+
+export interface SalesTransactionLine {
+  invoiceId: string
+  invoiceNumber: string
+  invoiceDate: string
+  customerName: string
+  status: InvoiceStatus
+  totalSales: number
+  taxableSales: number
+  vatableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  outputVat: number
+}
+
+export interface SalesReport {
+  dateFrom: string
+  dateTo: string
+  generatedAt: string
+  filters: {
+    customerName?: string
+    status?: InvoiceStatus
+  }
+  summary: SalesReportSummary
+  transactions: SalesTransactionLine[]
+}
+
 // ---- Purchase invoice attachments (PI-05, backed by shared ph-tax-attachments / DS-03) ----
 
 export type PurchaseInvoiceAttachmentStatus =
