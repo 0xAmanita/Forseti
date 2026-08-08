@@ -154,10 +154,13 @@ async function resolveEwtRate(
     )
 
     const item = result.Items?.[0] as
-      | { effectiveTo?: string | null; rate?: number }
-      | undefined
+      { effectiveTo?: string | null; rate?: number } | undefined
     if (item && typeof item.rate === "number") {
-      if (item.effectiveTo === null || item.effectiveTo === undefined || item.effectiveTo > asOfDate) {
+      if (
+        item.effectiveTo === null ||
+        item.effectiveTo === undefined ||
+        item.effectiveTo > asOfDate
+      ) {
         return item.rate
       }
     }
@@ -206,14 +209,16 @@ function computePurchaseLineItems(
     }
 
     const atc = item.atcCode || defaultAtcCode
-    const fallbackRate = atc ? DEFAULT_BIR_ATC_RATES[atc.toUpperCase()] : undefined
+    const fallbackRate = atc
+      ? DEFAULT_BIR_ATC_RATES[atc.toUpperCase()]
+      : undefined
 
     const effectiveEwtRate =
       item.ewtRate !== undefined
         ? item.ewtRate
         : defaultEwtRate !== undefined
-        ? defaultEwtRate
-        : fallbackRate || 0
+          ? defaultEwtRate
+          : fallbackRate || 0
     const lineEwt =
       effectiveEwtRate > 0 ? round2(lineAmount * effectiveEwtRate) : 0
     totalWithholdingTax = round2(totalWithholdingTax + lineEwt)
@@ -454,11 +459,14 @@ export class PurchaseInvoiceService {
     )
 
     const finalWithholdingTax =
-      existingRecord.totalWithholdingTax !== undefined && existingRecord.totalWithholdingTax > 0
+      existingRecord.totalWithholdingTax !== undefined &&
+      existingRecord.totalWithholdingTax > 0
         ? existingRecord.totalWithholdingTax
         : computedLineWht
 
-    const finalAmountDue = round2(subtotal + totalVatAmount - finalWithholdingTax)
+    const finalAmountDue = round2(
+      subtotal + totalVatAmount - finalWithholdingTax
+    )
 
     const now = getCurrentTimestamp()
     const newStatus: PurchaseInvoiceStatus =
@@ -540,9 +548,8 @@ export class PurchaseInvoiceService {
       ":totalAmountDue": finalAmountDue,
       ":atcCode": invoiceAtcOverride ?? null,
       ":notes":
-        (payload.notes !== undefined
-          ? payload.notes
-          : existingRecord.notes) ?? null,
+        (payload.notes !== undefined ? payload.notes : existingRecord.notes) ??
+        null,
       ":updatedBy": currentUser.userId,
       ":updatedAt": now,
       ":inc": 1,

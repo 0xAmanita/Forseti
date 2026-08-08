@@ -9,9 +9,15 @@ export class Bir2307PdfGenerator {
    * Generates a filled-out official BIR Form No. 2307 PDF buffer using pdf-lib
    */
   static async generatePdfBuffer(cert: Bir2307Cert): Promise<Buffer> {
-    const templatePath = path.join(__dirname, "../../assets/bir2307_template.pdf")
+    const templatePath = path.join(
+      __dirname,
+      "../../assets/bir2307_template.pdf"
+    )
     const fallbackPath = path.join(process.cwd(), "assets/bir2307_template.pdf")
-    const lambdaPath = path.join(process.cwd(), "dist/assets/bir2307_template.pdf")
+    const lambdaPath = path.join(
+      process.cwd(),
+      "dist/assets/bir2307_template.pdf"
+    )
     let templateBytes: Buffer
 
     if (fs.existsSync(templatePath)) {
@@ -28,13 +34,18 @@ export class Bir2307PdfGenerator {
     const pdfDoc = await PDFDocument.load(templateBytes)
     const form = pdfDoc.getForm()
 
-    const setField = (name: string, val: string | number | undefined | null) => {
+    const setField = (
+      name: string,
+      val: string | number | undefined | null
+    ) => {
       try {
         const field = form.getTextField(name)
         if (field) {
           const str = val != null ? String(val) : ""
           const maxLen = field.getMaxLength()
-          field.setText(maxLen && str.length > maxLen ? str.slice(0, maxLen) : str)
+          field.setText(
+            maxLen && str.length > maxLen ? str.slice(0, maxLen) : str
+          )
         }
       } catch {
         // Field omitted or non-existent in template
@@ -104,11 +115,51 @@ export class Bir2307PdfGenerator {
 
     // Field mappings for Schedule rows 1..5
     const rowFieldMappings = [
-      { nature: "sf-input-33", atc: "sf-input-43", m1: "sf-input-54", m2: "sf-input-65", m3: "sf-input-77", gross: "sf-input-88", tax: "sf-input-99" },
-      { nature: "sf-input-34", atc: "sf-input-44", m1: "sf-input-55", m2: "sf-input-66", m3: "sf-input-78", gross: "sf-input-90", tax: "sf-input-100" },
-      { nature: "sf-input-35", atc: "sf-input-45", m1: "sf-input-56", m2: "sf-input-67", m3: "sf-input-79", gross: "sf-input-89", tax: "sf-input-101" },
-      { nature: "sf-input-38", atc: "sf-input-48", m1: "sf-input-59", m2: "sf-input-70", m3: "sf-input-82", gross: "sf-input-93", tax: "sf-input-103" },
-      { nature: "sf-input-39", atc: "sf-input-49", m1: "sf-input-60", m2: "sf-input-71", m3: "sf-input-83", gross: "sf-input-94", tax: "sf-input-104" },
+      {
+        nature: "sf-input-33",
+        atc: "sf-input-43",
+        m1: "sf-input-54",
+        m2: "sf-input-65",
+        m3: "sf-input-77",
+        gross: "sf-input-88",
+        tax: "sf-input-99",
+      },
+      {
+        nature: "sf-input-34",
+        atc: "sf-input-44",
+        m1: "sf-input-55",
+        m2: "sf-input-66",
+        m3: "sf-input-78",
+        gross: "sf-input-90",
+        tax: "sf-input-100",
+      },
+      {
+        nature: "sf-input-35",
+        atc: "sf-input-45",
+        m1: "sf-input-56",
+        m2: "sf-input-67",
+        m3: "sf-input-79",
+        gross: "sf-input-89",
+        tax: "sf-input-101",
+      },
+      {
+        nature: "sf-input-38",
+        atc: "sf-input-48",
+        m1: "sf-input-59",
+        m2: "sf-input-70",
+        m3: "sf-input-82",
+        gross: "sf-input-93",
+        tax: "sf-input-103",
+      },
+      {
+        nature: "sf-input-39",
+        atc: "sf-input-49",
+        m1: "sf-input-60",
+        m2: "sf-input-71",
+        m3: "sf-input-83",
+        gross: "sf-input-94",
+        tax: "sf-input-104",
+      },
     ]
 
     items.slice(0, rowFieldMappings.length).forEach((item, idx) => {
@@ -128,7 +179,10 @@ export class Bir2307PdfGenerator {
 
     // 5. Signatory
     setField("sf-input-31", cert.signatoryName || cert.payor?.name || "")
-    setField("sf-input-32", cert.signatoryTitle || "AUTHORIZED TAX WITHHOLDING AGENT")
+    setField(
+      "sf-input-32",
+      cert.signatoryTitle || "AUTHORIZED TAX WITHHOLDING AGENT"
+    )
 
     // Flatten form so values become non-editable document text
     try {

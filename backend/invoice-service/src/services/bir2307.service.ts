@@ -120,8 +120,11 @@ export class Bir2307Service {
       WI100: "PAYMENTS TO CONTRACTORS",
     }
     const lineItemDesc = invoice.lineItems?.[0]?.description?.trim()
-    const defaultNature = (invoice.atcCode && atcNatureMap[invoice.atcCode]) || "PROFESSIONAL FEES"
-    const natureOfPayment = lineItemDesc ? lineItemDesc.toUpperCase() : defaultNature
+    const defaultNature =
+      (invoice.atcCode && atcNatureMap[invoice.atcCode]) || "PROFESSIONAL FEES"
+    const natureOfPayment = lineItemDesc
+      ? lineItemDesc.toUpperCase()
+      : defaultNature
 
     const lineItem = {
       atcCode: invoice.atcCode || "WC160",
@@ -130,7 +133,10 @@ export class Bir2307Service {
       secondMonthAmount: monthInQuarter === 2 ? grossPayment : 0,
       thirdMonthAmount: monthInQuarter === 3 ? grossPayment : 0,
       grossPaymentAmount: grossPayment,
-      taxRate: invoice.totalWithholdingTax && grossPayment ? (invoice.totalWithholdingTax / grossPayment) * 100 : 2,
+      taxRate:
+        invoice.totalWithholdingTax && grossPayment
+          ? (invoice.totalWithholdingTax / grossPayment) * 100
+          : 2,
       taxWithheldAmount: taxWithheld,
     }
 
@@ -156,14 +162,19 @@ export class Bir2307Service {
       },
       payor: {
         tin: payorProfile.tin || "987-654-321-00000",
-        name: payorProfile.registeredName || payorProfile.name || "MY COMPANY PHILIPPINES INC.",
-        address: payorProfile.address || "100 Bonifacio High Street, BGC, Taguig City",
+        name:
+          payorProfile.registeredName ||
+          payorProfile.name ||
+          "MY COMPANY PHILIPPINES INC.",
+        address:
+          payorProfile.address || "100 Bonifacio High Street, BGC, Taguig City",
         zipCode: payorProfile.zipCode || "1634",
       },
       lineItems: [lineItem],
       totalGrossPayment: grossPayment,
       totalTaxWithheld: taxWithheld,
-      signatoryName: signatoryName || payorProfile.registeredName || "JUAN DELA CRUZ",
+      signatoryName:
+        signatoryName || payorProfile.registeredName || "JUAN DELA CRUZ",
       signatoryTitle: signatoryTitle || "CHIEF FINANCIAL OFFICER",
       notes: notes || "",
       createdAt: now,
@@ -199,7 +210,9 @@ export class Bir2307Service {
   /**
    * Retrieves single certificate by ID
    */
-  static async getCertificateById(certificateId: string): Promise<Bir2307Cert | null> {
+  static async getCertificateById(
+    certificateId: string
+  ): Promise<Bir2307Cert | null> {
     const res = await docClient.send(
       new GetCommand({
         TableName: APP_TABLE,
@@ -211,14 +224,17 @@ export class Bir2307Service {
     )
 
     if (!res.Item) return null
-    const { PK, SK, GSI1PK, GSI1SK, entityType, ...cert } = res.Item as Bir2307CertItem
+    const { PK, SK, GSI1PK, GSI1SK, entityType, ...cert } =
+      res.Item as Bir2307CertItem
     return cert as Bir2307Cert
   }
 
   /**
    * Lists all BIR 2307 certificates
    */
-  static async listCertificates(query?: ListBir2307Query): Promise<Bir2307Cert[]> {
+  static async listCertificates(
+    query?: ListBir2307Query
+  ): Promise<Bir2307Cert[]> {
     const res = await docClient.send(
       new ScanCommand({
         TableName: APP_TABLE,
@@ -230,7 +246,9 @@ export class Bir2307Service {
     )
 
     const items = (res.Items || []) as Bir2307CertItem[]
-    let certs = items.map(({ PK, SK, GSI1PK, GSI1SK, entityType, ...c }) => c as Bir2307Cert)
+    let certs = items.map(
+      ({ PK, SK, GSI1PK, GSI1SK, entityType, ...c }) => c as Bir2307Cert
+    )
 
     if (query?.year) {
       certs = certs.filter((c) => c.year === Number(query.year))
@@ -251,7 +269,10 @@ export class Bir2307Service {
     const invoices = res.items || []
 
     const eligible = invoices.filter(
-      (inv) => inv.status === "POSTED" && inv.totalWithholdingTax && inv.totalWithholdingTax > 0
+      (inv) =>
+        inv.status === "POSTED" &&
+        inv.totalWithholdingTax &&
+        inv.totalWithholdingTax > 0
     )
 
     return eligible
@@ -404,12 +425,17 @@ export class Bir2307Service {
           tin: activeProfile.tin || "987-654-321-00000",
           name: activeProfile.registeredName,
           registeredName: activeProfile.registeredName,
-          address: activeProfile.registeredAddress || "100 Bonifacio High Street, BGC, Taguig City",
+          address:
+            activeProfile.registeredAddress ||
+            "100 Bonifacio High Street, BGC, Taguig City",
           zipCode: activeProfile.zipCode || "1634",
         }
       }
     } catch (error) {
-      logger.warn("Failed to load active seller profile for BIR 2307, using fallback", { error })
+      logger.warn(
+        "Failed to load active seller profile for BIR 2307, using fallback",
+        { error }
+      )
     }
 
     return {

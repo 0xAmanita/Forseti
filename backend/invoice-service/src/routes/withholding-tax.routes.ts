@@ -167,7 +167,8 @@ withholdingTaxRoutes.get("/2307/:id/html", requireAuth, async (c) => {
 withholdingTaxRoutes.get("/2307/:id/pdf", requireAuth, async (c) => {
   try {
     const certificateId = c.req.param("id")
-    const { buffer, cert } = await Bir2307Service.generatePdfPayload(certificateId)
+    const { buffer, cert } =
+      await Bir2307Service.generatePdfPayload(certificateId)
 
     const pdfBase64 = buffer.toString("base64")
     return c.json({
