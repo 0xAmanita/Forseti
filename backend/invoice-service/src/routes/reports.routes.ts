@@ -4,14 +4,16 @@
  * Endpoints:
  * - GET /reports/ar-aging (Accounts Receivable Aging Report)
  * - GET /reports/ap-aging (Accounts Payable Aging Report)
+ * - GET /reports/sales (Sales & VAT Report)
  */
 
 import { Hono } from "hono"
 import { requireAuth } from "../middleware/auth.middleware"
 import { ArAgingService } from "../services/ar-aging.service"
 import { ApAgingService } from "../services/ap-aging.service"
+import { SalesReportService } from "../services/sales-report.service"
 import { logger } from "../utils/logger"
-import { AppError, ErrorCode, HonoVariables } from "../types"
+import { AppError, ErrorCode, HonoVariables, InvoiceStatus } from "../types"
 
 const reportsRoutes = new Hono<{ Variables: HonoVariables }>()
 
@@ -36,6 +38,62 @@ reportsRoutes.get("/ar-aging", requireAuth, async (c) => {
       500,
       ErrorCode.INTERNAL_ERROR,
       "Failed to generate AR aging report"
+    )
+  }
+})
+
+/**
+ * GET /reports/sales
+ * Generate the Sales & VAT Report for a reporting period.
+ * Filters: dateFrom, dateTo, customerName, status (DRAFT | ISSUED | VOID).
+ */
+reportsRoutes.get("/sales", requireAuth, async (c) => {
+  try {
+    const dateFrom = c.req.query("dateFrom") ?? ""
+    const dateTo = c.req.query("dateTo") ?? ""
+    const customerName = c.req.query("customerName")?.trim()
+    const rawStatus = c.req.query("status")
+
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Start date cannot be later than the end date",
+        { field: "dateFrom" }
+      )
+    }
+
+    let status: InvoiceStatus | undefined
+    if (rawStatus) {
+      if (!["DRAFT", "ISSUED", "VOID"].includes(rawStatus)) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Invalid invoice status filter",
+          { field: "status" }
+        )
+      }
+      status = rawStatus as InvoiceStatus
+    }
+
+    const report = await SalesReportService.generate({
+      ...(dateFrom ? { dateFrom } : {}),
+      ...(dateTo ? { dateTo } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(status ? { status } : {}),
+    })
+
+    return c.json({ success: true, data: report })
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Failed to generate sales report", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate sales report"
     )
   }
 })
