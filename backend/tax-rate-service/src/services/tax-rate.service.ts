@@ -249,6 +249,15 @@ export class TaxRateService {
   }
 
   /**
+   * Fetch every version for a rateKey (no date filter) as clean TaxRate domain objects,
+   * sorted chronologically by effectiveFrom.
+   */
+  static async listAllVersions(rateKey: string): Promise<TaxRate[]> {
+    const items = await this.listVersions(rateKey)
+    return items.map(toTaxRate)
+  }
+
+  /**
    * Fetch every version for a rateKey (no date filter), as raw storage
    * items (PK/SK intact) since callers use them to build the auto-close
    * Update's Key. Rate changes are infrequent - a handful of versions per
