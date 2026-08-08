@@ -29,16 +29,13 @@ class InvoiceApiConstruct(Construct):
     - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
       PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
       POST /sales-invoices/{id}/compute, POST /sales-invoices/{id}/issue,
-      POST /sales-invoices/{id}/void
+      POST /sales-invoices/{id}/void, GET /sales-invoices/{id}/pdf
     - GET /reports/ar-aging - Accounts Receivable aging report
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
     - IAM permissions for S3 GetObject/PutObject (never Delete) on the
       sales-invoice-pdf bucket, backing generated invoice PDFs (SI-08).
-      The GET /sales-invoices/{id}/pdf route itself is added once the
-      Lambda code that serves it lands (see SPECIFICATIONS.md Phase 5) -
-      this construct only wires the bucket/env var/IAM grant for now.
     """
 
     def __init__(
@@ -268,6 +265,18 @@ class InvoiceApiConstruct(Construct):
         # /sales-invoices/{id}/memos - List all memos linked to invoice
         memos_resource = invoice_id_resource.add_resource("memos")
         memos_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/pdf
+        pdf_resource = invoice_id_resource.add_resource("pdf")
+
+        # GET /sales-invoices/{id}/pdf - Generate (or retrieve cached) a
+        # presigned download URL for the invoice PDF (SI-08)
+        pdf_resource.add_method(
             "GET",
             integration,
             authorizer=authorizer,
