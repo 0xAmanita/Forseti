@@ -2,6 +2,18 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
+// Permissions this service checks (trimmed subset of auth-service's
+// Permission union - this service only ever guards its own routes)
+export type InvoicePermission = "invoices:read" | "invoices:write" | "invoices:delete"
+
+// Mirrors the invoices:* entries of auth-service's ROLE_PERMISSIONS map
+export const ROLE_PERMISSIONS: Record<UserRole, InvoicePermission[]> = {
+  Admin: ["invoices:read", "invoices:write", "invoices:delete"],
+  Accountant: ["invoices:read", "invoices:write", "invoices:delete"],
+  Encoder: ["invoices:read", "invoices:write"],
+  ReadOnly: ["invoices:read"],
+}
+
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "VOID"
 
 // AR/payment lifecycle of an invoice, derived from its collection records.
