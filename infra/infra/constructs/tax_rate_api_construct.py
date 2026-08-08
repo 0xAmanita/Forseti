@@ -171,3 +171,14 @@ class TaxRateApiConstruct(Construct):
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
+
+        # /tax-rates/history
+        history_resource = tax_rates_resource.add_resource("history")
+
+        # GET /tax-rates/history - return all rate versions chronologically
+        history_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
