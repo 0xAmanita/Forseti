@@ -158,6 +158,23 @@ export class AuditService {
     })
   }
 
+  static async logInvoicePdfGenerated(
+    invoiceId: string,
+    invoiceNumber: string,
+    actorId: string,
+    actorEmail: string
+  ): Promise<void> {
+    await this.log({
+      entityId: invoiceId,
+      eventType: "INVOICE_PDF_GENERATED",
+      actorId,
+      actorEmail,
+      action: "GENERATE_INVOICE_PDF",
+      resource: "Invoice",
+      afterState: { invoiceId, invoiceNumber },
+    })
+  }
+
   static async logPaymentRecorded(
     paymentId: string,
     invoiceId: string,
