@@ -15,6 +15,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <NavLink to="/customers" style={linkStyle}>Customers</NavLink>
         <NavLink to="/invoices" style={linkStyle}>Invoices</NavLink>
         <NavLink to="/purchase-invoices" style={linkStyle}>Purchase Invoices</NavLink>
+        <NavLink to="/withholding-tax/2307" style={linkStyle}>BIR 2307</NavLink>
         <NavLink to="/invoice-series" style={linkStyle}>Invoice Series</NavLink>
         <NavLink to="/seller-profile" style={linkStyle}>Seller Profile</NavLink>
         {user?.role === 'Admin' && <NavLink to="/users" style={linkStyle}>Users</NavLink>}

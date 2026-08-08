@@ -10,6 +10,8 @@ import InvoicesPage from './pages/InvoicesPage';
 import PurchaseInvoicesPage from './pages/PurchaseInvoicesPage';
 import PurchaseInvoiceCreatePage from './pages/PurchaseInvoiceCreatePage';
 import PurchaseInvoiceDetailPage from './pages/PurchaseInvoiceDetailPage';
+import Bir2307CertificatesPage from './pages/Bir2307CertificatesPage';
+import Bir2307DetailPage from './pages/Bir2307DetailPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
 import CustomersPage from './pages/CustomersPage';
@@ -45,6 +47,8 @@ function App() {
           <Route path="/purchase-invoices" element={<ProtectedRoute><PurchaseInvoicesPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/new" element={<ProtectedRoute><PurchaseInvoiceCreatePage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/:id" element={<ProtectedRoute><PurchaseInvoiceDetailPage /></ProtectedRoute>} />
+          <Route path="/withholding-tax/2307" element={<ProtectedRoute><Bir2307CertificatesPage /></ProtectedRoute>} />
+          <Route path="/withholding-tax/2307/:id" element={<ProtectedRoute><Bir2307DetailPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>

@@ -325,7 +325,7 @@ export default function InvoicesPage() {
 
       if (updateRes.success && updateRes.data) {
         setSuccessMsg(`Invoice successfully issued with official BIR Number: ${formattedNumber}`);
-        fetchInvoices(statusFilter);
+        fetchInvoices();
         fetchActiveSeries();
       } else {
         throw new Error(updateRes.error || updateRes.message || 'Failed to update invoice status to ISSUED');
