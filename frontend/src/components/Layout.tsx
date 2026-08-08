@@ -20,6 +20,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <NavLink to="/seller-profile" style={linkStyle}>Seller Profile</NavLink>
         {user?.role === 'Admin' && <NavLink to="/users" style={linkStyle}>Users</NavLink>}
         {(user?.role === 'Admin' || user?.role === 'Accountant') && (
+          <NavLink to="/tax-rates" style={linkStyle}>Tax Rates</NavLink>
+        )}
+        {(user?.role === 'Admin' || user?.role === 'Accountant') && (
           <NavLink to="/audit-logs" style={linkStyle}>Audit Logs</NavLink>
         )}
         <div style={{ marginLeft: 'auto', color: '#94a3b8', fontSize: 13 }}>
