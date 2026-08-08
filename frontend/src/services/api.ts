@@ -1,11 +1,20 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
-const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || 'http://localhost:3001';
+const SERIES_API_BASE = import.meta.env.VITE_SERIES_API_URL || API_BASE;
 const SUPPLIER_API_BASE = import.meta.env.VITE_SUPPLIER_API_URL || API_BASE;
+const CUSTOMER_API_BASE = import.meta.env.VITE_CUSTOMER_API_URL || API_BASE;
+const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
+const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
+  if (path.startsWith('/profiles')) return PROFILE_API_BASE;
+  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports')) return INVOICE_API_BASE;
+  if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
+  if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
+  if (path.startsWith('/tax-rates')) return TAX_RATE_API_BASE;
+  if (path.startsWith('/attachments')) return ATTACHMENT_API_BASE;
   return base;
 }
 
@@ -29,7 +38,7 @@ async function request(path: string, options: RequestInit = {}, base: string = A
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const baseUrl = getBaseUrl(path, base);
+  const baseUrl = getBaseUrl(path, base).replace(/\/+$/, '');
   const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
@@ -272,6 +281,10 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
+  deleteInvoiceSeries: (seriesId: string, companyId: string) =>
+    request(`/invoice-series/${seriesId}?company_id=${encodeURIComponent(companyId)}`, {
+      method: 'DELETE',
+    }),
 
   issueInvoiceNumber: (seriesId: string, companyId: string, data?: Record<string, unknown>) =>
     request(`/invoice-series/${seriesId}/issue?company_id=${encodeURIComponent(companyId)}`, {
@@ -319,6 +332,34 @@ export const api = {
   },
 
   getSupplier: (id: string) => request(`/suppliers/${id}`, {}, SUPPLIER_API_BASE),
+
+  // Customer master-data API (customer-service)
+  listCustomers: (params?: { search?: string; missingTin?: boolean; limit?: number; cursor?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const normalized: Record<string, string> = {};
+    Object.entries(clean).forEach(([k, v]) => {
+      normalized[k] = String(v);
+    });
+    const qs = Object.keys(normalized).length ? '?' + new URLSearchParams(normalized).toString() : '';
+    return request(`/customers${qs}`, {}, CUSTOMER_API_BASE);
+  },
+
+  getCustomer: (id: string) => request(`/customers/${id}`, {}, CUSTOMER_API_BASE),
+
+  createCustomer: (data: Record<string, unknown>) =>
+    request('/customers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, CUSTOMER_API_BASE),
+
+  updateCustomer: (id: string, data: Record<string, unknown>, version: number) =>
+    request(`/customers/${id}`, {
+      method: 'PATCH',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify(data),
+    }, CUSTOMER_API_BASE),
 };
 
 if (typeof window !== 'undefined') {

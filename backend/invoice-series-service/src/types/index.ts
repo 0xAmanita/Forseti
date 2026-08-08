@@ -82,7 +82,7 @@ export type SeriesStatus =
 export const ALLOWED_TRANSITIONS: Record<SeriesStatus, SeriesStatus[]> = {
   DRAFT: ["ACTIVE", "CANCELLED"],
   ACTIVE: ["LOCKED"], // EXHAUSTED is system-set only via counter
-  LOCKED: [],
+  LOCKED: ["ACTIVE", "CANCELLED"],
   EXHAUSTED: [],
   CANCELLED: [],
 }
@@ -116,6 +116,7 @@ export interface InvoiceSeries {
   // State
   status: SeriesStatus
   version: number // Optimistic concurrency lock counter
+  issued_count?: number
 
   // Timestamps (ISO 8601 Manila time)
   created_at: string
@@ -196,6 +197,7 @@ export enum ErrorCode {
   CONFLICT = "CONFLICT",
   UNPROCESSABLE_ENTITY = "UNPROCESSABLE_ENTITY",
   RANGE_OVERLAP = "RANGE_OVERLAP",
+  RANGE_CONFLICT = "RANGE_CONFLICT",
   DUPLICATE_ACTIVE_SERIES = "DUPLICATE_ACTIVE_SERIES",
   SERIES_EXHAUSTED = "SERIES_EXHAUSTED",
   SERIES_NOT_ACTIVE = "SERIES_NOT_ACTIVE",

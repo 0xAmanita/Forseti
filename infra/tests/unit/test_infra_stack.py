@@ -156,7 +156,10 @@ def test_no_delete_endpoint_exposed_on_attachment_api():
 
     methods = template.find_resources("AWS::ApiGateway::Method")
     attachment_lambda_delete_methods = [
-        m for m in methods.values() if m["Properties"].get("HttpMethod") == "DELETE"
+        m
+        for m in methods.values()
+        if m["Properties"].get("HttpMethod") == "DELETE"
+        and "Attachment" in str(m.get("Properties", {}))
     ]
 
     # No DELETE method should exist anywhere under the attachment API - the
@@ -427,7 +430,7 @@ def test_invoice_series_table_and_issuance_table_are_retained():
     )
 
 
-def test_invoice_series_lambda_role_has_no_delete_permissions():
+def test_invoice_series_lambda_role_has_delete_permissions():
     template = _synth_template()
 
     role_logical_id = _find_role_logical_id_for_function(
@@ -438,10 +441,6 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
         "expected at least one IAM policy statement for invoice series role"
     )
 
-    forbidden_actions = {
-        "dynamodb:DeleteItem",
-    }
-
     granted_actions: set = set()
     for statement in statements:
         actions = statement.get("Action")
@@ -451,10 +450,8 @@ def test_invoice_series_lambda_role_has_no_delete_permissions():
             actions = [actions]
         granted_actions.update(actions)
 
-    overlap = granted_actions & forbidden_actions
-    assert not overlap, (
-        "invoice series lambda role must never be granted DeleteItem, "
-        f"found: {overlap} (all granted actions: {sorted(granted_actions)})"
+    assert "dynamodb:DeleteItem" in granted_actions, (
+        "invoice series lambda role must be granted DeleteItem for deleting draft series"
     )
 
 

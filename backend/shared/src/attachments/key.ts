@@ -34,6 +34,25 @@ export interface BuildAttachmentS3KeyParams {
 }
 
 /**
+ * Builds a purchase-invoice-scoped S3 key (PI-05):
+ * `attachments/purchase-invoices/{invoiceId}/{attachmentId}/{sanitizedFileName}`
+ *
+ * Kept separate from the shared `entityType/{entityId}/...` convention
+ * because purchase-invoice attachments deliberately live under their own
+ * `attachments/purchase-invoices/...` prefix.
+ */
+export function buildPurchaseInvoiceAttachmentKey(
+  invoiceId: string,
+  attachmentId: string,
+  fileName: string
+): string {
+  assertSafePathSegment(invoiceId, "invoiceId")
+  assertSafePathSegment(attachmentId, "attachmentId")
+
+  return `attachments/purchase-invoices/${invoiceId}/${attachmentId}/${sanitizeAttachmentFileName(fileName)}`
+}
+
+/**
  * Canonical S3 key convention for attachments:
  * `{entityType}/{entityId}/{attachmentId}/{sanitizedFileName}`
  *

@@ -131,6 +131,16 @@ class ProfileApiConstruct(Construct):
             type=apigateway.ResponseType.DEFAULT_5_XX,
             response_headers=cors_error_headers,
         )
+        self.api.add_gateway_response(
+            "UnauthorizedCors",
+            type=apigateway.ResponseType.UNAUTHORIZED,
+            response_headers=cors_error_headers,
+        )
+        self.api.add_gateway_response(
+            "AccessDeniedCors",
+            type=apigateway.ResponseType.ACCESS_DENIED,
+            response_headers=cors_error_headers,
+        )
 
         # Lambda integration
         integration = apigateway.LambdaIntegration(

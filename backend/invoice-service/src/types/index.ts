@@ -530,6 +530,8 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_POSTED"
   | "PURCHASE_INVOICE_EWT_COMPUTED"
   | "PURCHASE_INVOICE_VAT_VALIDATED"
+  | "ATTACHMENT_UPLOAD_INITIATED"
+  | "ATTACHMENT_ARCHIVED"
 
 export interface InputVatValidationDiscrepancy {
   lineIndex?: number
@@ -751,4 +753,33 @@ export interface ArAgingReport {
 
 export interface ArAgingReportQuery {
   asOf?: string
+}
+
+// ---- Purchase invoice attachments (PI-05, backed by shared ph-tax-attachments / DS-03) ----
+
+export type PurchaseInvoiceAttachmentStatus =
+  "PENDING" | "CONFIRMED" | "ARCHIVED"
+
+export interface PurchaseInvoiceAttachmentUploadRequest {
+  fileName: string
+  contentType: string
+  fileSizeBytes: number
+}
+
+export interface InitiatePurchaseInvoiceAttachmentResult {
+  attachmentId: string
+  uploadUrl: string
+  expiresIn: number
+}
+
+export interface PurchaseInvoiceAttachmentListItem {
+  attachmentId: string
+  fileName: string
+  contentType: string
+  fileSizeBytes: number
+  status: PurchaseInvoiceAttachmentStatus
+  uploadedByEmail: string
+  createdAt: string
+  url: string
+  expiresIn: number
 }
