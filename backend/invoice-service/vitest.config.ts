@@ -10,6 +10,8 @@ export default defineConfig({
       APP_TABLE: "ph-tax-table-test",
       AUDIT_LOG_TABLE: "ph-tax-audit-log-test",
       SALES_INVOICE_PDF_BUCKET: "ph-tax-sales-invoice-pdfs-test",
+      ATTACHMENTS_TABLE: "ph-tax-attachments-test",
+      ATTACHMENTS_BUCKET: "ph-tax-attachments-bucket-test",
       REGION: "us-east-1",
       TZ: "Asia/Manila",
       NODE_ENV: "test",

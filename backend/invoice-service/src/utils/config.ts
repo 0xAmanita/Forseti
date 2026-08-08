@@ -14,6 +14,11 @@ class Config {
       CLIENT_ID: process.env.CLIENT_ID || "",
       APP_TABLE: process.env.APP_TABLE || "",
       SALES_INVOICE_PDF_BUCKET: process.env.SALES_INVOICE_PDF_BUCKET || "",
+      ATTACHMENTS_TABLE: process.env.ATTACHMENTS_TABLE || "",
+      ATTACHMENTS_BUCKET: process.env.ATTACHMENTS_BUCKET || "",
+      PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES:
+        Number(process.env.PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES) ||
+        10 * 1024 * 1024, // default 10 MB, configurable, never hardcoded (NF-06)
       REGION: process.env.REGION || process.env.AWS_REGION || "ap-southeast-1",
       TZ: process.env.TZ || "Asia/Manila",
       NODE_ENV: process.env.NODE_ENV || "development",
@@ -26,6 +31,8 @@ class Config {
       "CLIENT_ID",
       "APP_TABLE",
       "SALES_INVOICE_PDF_BUCKET",
+      "ATTACHMENTS_TABLE",
+      "ATTACHMENTS_BUCKET",
       "REGION",
     ]
 
