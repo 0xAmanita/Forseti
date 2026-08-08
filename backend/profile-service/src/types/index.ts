@@ -12,6 +12,7 @@ export interface Profile {
   tin: string
   rdoCode: string
   registeredAddress: string
+  zipCode?: string
   lineOfBusiness: string
   taxType: TaxType
   taxpayerClassification: TaxpayerClassification
@@ -33,6 +34,7 @@ export interface CreateProfileRequest {
   tin: string
   rdoCode: string
   registeredAddress: string
+  zipCode?: string
   lineOfBusiness: string
   taxType: TaxType
   taxpayerClassification: TaxpayerClassification
@@ -42,6 +44,7 @@ export interface UpdateProfileRequest {
   registeredName?: string
   rdoCode?: string
   registeredAddress?: string
+  zipCode?: string
   lineOfBusiness?: string
   taxType?: TaxType
   taxpayerClassification?: TaxpayerClassification

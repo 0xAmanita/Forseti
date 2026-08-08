@@ -8,6 +8,7 @@ export interface SellerProfile {
   tin: string;
   rdoCode: string;
   registeredAddress: string;
+  zipCode?: string;
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
@@ -23,6 +24,7 @@ interface ProfileFormState {
   tin: string;
   rdoCode: string;
   registeredAddress: string;
+  zipCode: string;
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
@@ -33,6 +35,7 @@ interface FieldErrors {
   tin?: string;
   rdoCode?: string;
   registeredAddress?: string;
+  zipCode?: string;
   lineOfBusiness?: string;
   taxType?: string;
   taxpayerClassification?: string;
@@ -45,6 +48,7 @@ const initialFormState: ProfileFormState = {
   tin: '',
   rdoCode: '',
   registeredAddress: '',
+  zipCode: '',
   lineOfBusiness: '',
   taxType: 'VAT',
   taxpayerClassification: 'Small',
@@ -82,6 +86,7 @@ export default function SellerProfilePage() {
           tin: p.tin,
           rdoCode: p.rdoCode,
           registeredAddress: p.registeredAddress,
+          zipCode: p.zipCode || '',
           lineOfBusiness: p.lineOfBusiness,
           taxType: p.taxType,
           taxpayerClassification: p.taxpayerClassification,
@@ -156,6 +161,7 @@ export default function SellerProfilePage() {
         tin: form.tin.trim(),
         rdoCode: form.rdoCode.trim(),
         registeredAddress: form.registeredAddress.trim(),
+        zipCode: form.zipCode.trim() || undefined,
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
@@ -203,6 +209,7 @@ export default function SellerProfilePage() {
         registeredName: form.registeredName.trim(),
         rdoCode: form.rdoCode.trim(),
         registeredAddress: form.registeredAddress.trim(),
+        zipCode: form.zipCode.trim() || undefined,
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
@@ -390,6 +397,19 @@ export default function SellerProfilePage() {
           {fieldErrors.registeredAddress && <span style={errorTextStyle}>{fieldErrors.registeredAddress}</span>}
         </div>
 
+        {/* ZIP Code */}
+        <div style={{ marginBottom: 20 }}>
+          <label style={labelStyle}>ZIP Code</label>
+          <input
+            type="text"
+            placeholder="e.g. 1200"
+            maxLength={6}
+            value={form.zipCode}
+            onChange={(e) => handleFieldChange('zipCode', e.target.value)}
+            style={inputStyle}
+          />
+        </div>
+
         {/* Buttons */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <button
@@ -424,6 +444,7 @@ export default function SellerProfilePage() {
                     tin: profile.tin,
                     rdoCode: profile.rdoCode,
                     registeredAddress: profile.registeredAddress,
+                    zipCode: profile.zipCode || '',
                     lineOfBusiness: profile.lineOfBusiness,
                     taxType: profile.taxType,
                     taxpayerClassification: profile.taxpayerClassification,
@@ -566,6 +587,7 @@ export default function SellerProfilePage() {
             <DetailItem label="Tax Type" value={profile.taxType} />
             <DetailItem label="Taxpayer Classification" value={profile.taxpayerClassification} />
             <DetailItem label="Registered Address" value={profile.registeredAddress} fullWidth />
+            {profile.zipCode && <DetailItem label="ZIP Code" value={profile.zipCode} />}
             <DetailItem label="Profile ID" value={profile.profileId} code />
             <DetailItem label="Created At" value={new Date(profile.createdAt).toLocaleString()} />
             {profile.updatedAt && (

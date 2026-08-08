@@ -380,6 +380,51 @@ export const api = {
       body: JSON.stringify(data),
     }, CUSTOMER_API_BASE),
 
+  // BIR Form 2307 API (withholding-tax)
+  listBir2307Certificates: (params?: { year?: number; quarter?: number }) => {
+    const queryObj: Record<string, string> = {};
+    if (params?.year) queryObj.year = String(params.year);
+    if (params?.quarter) queryObj.quarter = String(params.quarter);
+    const qs = Object.keys(queryObj).length ? '?' + new URLSearchParams(queryObj).toString() : '';
+    return request(`/withholding-tax/2307${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  listEligiblePurchaseInvoicesFor2307: () =>
+    request('/withholding-tax/2307/eligible-invoices', {}, INVOICE_API_BASE),
+
+  getBir2307Certificate: (id: string) =>
+    request(`/withholding-tax/2307/${id}`, {}, INVOICE_API_BASE),
+
+  generateBir2307Certificate: (data: { purchaseInvoiceId: string; periodFrom?: string; periodTo?: string; quarter?: number; year?: number; signatoryName?: string; signatoryTitle?: string; notes?: string }) =>
+    request('/withholding-tax/2307', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  getBir2307PdfBase64: (id: string) =>
+    request(`/withholding-tax/2307/${id}/pdf`, {}, INVOICE_API_BASE),
+
+  downloadBir2307Pdf: async (id: string, certificateNumber?: string) => {
+    const res = await api.getBir2307PdfBase64(id);
+    if (!res.success || !res.data?.pdfBase64) {
+      throw new Error(res.error || 'Failed to download BIR Form 2307 PDF');
+    }
+    const binaryString = window.atob(res.data.pdfBase64);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.data.filename || `BIR_Form_2307_${certificateNumber || id}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   // Tax Rate management API (tax-rate-service)
   getTaxRate: (params: { rateType: string; atcCode?: string; asOfDate?: string }) => {
     const clean = Object.fromEntries(

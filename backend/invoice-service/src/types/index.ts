@@ -239,6 +239,7 @@ export interface CompanyProfileForPdf {
   registeredAddress: string
   lineOfBusiness: string
   taxType: "VAT" | "Non-VAT"
+  zipCode?: string
 }
 
 export interface InvoicePdfDownloadResponse {
