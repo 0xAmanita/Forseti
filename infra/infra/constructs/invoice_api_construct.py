@@ -30,11 +30,13 @@ class InvoiceApiConstruct(Construct):
     - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
       PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
       POST /sales-invoices/{id}/compute, POST /sales-invoices/{id}/issue,
-      POST /sales-invoices/{id}/void
+      POST /sales-invoices/{id}/void, GET /sales-invoices/{id}/pdf
     - GET /reports/ar-aging - Accounts Receivable aging report
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
+    - IAM permissions for S3 GetObject/PutObject (never Delete) on the
+      sales-invoice-pdf bucket, backing generated invoice PDFs (SI-08).
     """
 
     def __init__(
@@ -44,6 +46,7 @@ class InvoiceApiConstruct(Construct):
         user_pool,
         user_pool_client,
         app_table,
+        sales_invoice_pdf_bucket,
         attachments_table,
         attachments_bucket,
         **kwargs,
@@ -64,6 +67,7 @@ class InvoiceApiConstruct(Construct):
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
                 "APP_TABLE": app_table.table_name,
+                "SALES_INVOICE_PDF_BUCKET": sales_invoice_pdf_bucket.bucket_name,
                 "ATTACHMENTS_TABLE": attachments_table.table_name,
                 "ATTACHMENTS_BUCKET": attachments_bucket.bucket_name,
                 "REGION": Stack.of(self).region,
@@ -97,6 +101,14 @@ class InvoiceApiConstruct(Construct):
             "dynamodb:TransactWriteItems",
         )
 
+        # Grant S3 permissions for generated invoice PDFs - read + put only,
+        # deliberately no delete (SI-08). Same "no hard deletes" rationale as
+        # AttachmentApiConstruct: the bucket's own Object Lock (Governance
+        # mode) already blocks deletes at the storage layer, and withholding
+        # delete from the Lambda's IAM role is a second, independent
+        # enforcement of that guarantee.
+        sales_invoice_pdf_bucket.grant_read(self.invoice_lambda)
+        sales_invoice_pdf_bucket.grant_put(self.invoice_lambda)
         # Grant attachment table permissions (read/write for purchase-invoice
         # attachment metadata; DeleteItem deliberately excluded per DS-01).
         attachments_table.grant(
@@ -280,6 +292,18 @@ class InvoiceApiConstruct(Construct):
         # /sales-invoices/{id}/memos - List all memos linked to invoice
         memos_resource = invoice_id_resource.add_resource("memos")
         memos_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /sales-invoices/{id}/pdf
+        pdf_resource = invoice_id_resource.add_resource("pdf")
+
+        # GET /sales-invoices/{id}/pdf - Generate (or retrieve cached) a
+        # presigned download URL for the invoice PDF (SI-08)
+        pdf_resource.add_method(
             "GET",
             integration,
             authorizer=authorizer,

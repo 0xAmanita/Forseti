@@ -1,7 +1,11 @@
 import { Hono } from "hono"
 import { InvoiceService } from "../services/invoice.service"
 import { AuditService } from "../services/audit.service"
+import { CompanyProfileService } from "../services/company-profile.service"
+import { PdfGenerationService } from "../services/pdf-generation.service"
+import { PdfStorageService } from "../services/pdf-storage.service"
 import { requireAuth } from "../middleware/auth.middleware"
+import { requirePermission } from "../middleware/rbac.middleware"
 import { logger } from "../utils/logger"
 import {
   validateRequiredFields,
@@ -824,5 +828,109 @@ invoices.get("/:invoiceId/payments", requireAuth, async (c) => {
     )
   }
 })
+
+invoices.get(
+  "/:invoiceId/pdf",
+  requireAuth,
+  requirePermission("invoices:read"),
+  async (c) => {
+    try {
+      const invoiceId = c.req.param("invoiceId")
+      if (!invoiceId) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Invoice ID is required"
+        )
+      }
+
+      const invoice = await InvoiceService.getById(invoiceId)
+      if (!invoice) {
+        throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
+      }
+
+      if (invoice.status === "DRAFT") {
+        throw new AppError(
+          422,
+          ErrorCode.INVOICE_NOT_ISSUED,
+          "Cannot generate a PDF for a DRAFT invoice; issue the invoice first"
+        )
+      }
+
+      const company = await CompanyProfileService.getActive()
+      if (!company) {
+        throw new AppError(
+          422,
+          ErrorCode.COMPANY_PROFILE_NOT_CONFIGURED,
+          "Company profile is not configured. Create the company profile before generating invoice PDFs"
+        )
+      }
+
+      const cachedVersion = await PdfStorageService.getCachedVersion(invoiceId)
+      if (cachedVersion !== invoice.version) {
+        const pdfBytes = await PdfGenerationService.generate({
+          invoice,
+          company,
+        })
+        await PdfStorageService.putGeneratedPdf(
+          invoiceId,
+          pdfBytes,
+          invoice.version
+        )
+      }
+
+      const fileName = `${invoice.invoiceNumber}.pdf`
+      const { downloadUrl, expiresAt } =
+        await PdfStorageService.createPresignedDownloadUrl(invoiceId, fileName)
+
+      const currentUser = c.get("user") as ContextUser
+      await AuditService.logInvoicePdfGenerated(
+        invoiceId,
+        invoice.invoiceNumber,
+        currentUser.userId,
+        currentUser.email
+      )
+
+      logger.info("Invoice PDF download URL issued", {
+        invoiceId,
+        issuedBy: currentUser.userId,
+      })
+
+      return c.json({
+        success: true,
+        data: {
+          invoiceId,
+          invoiceNumber: invoice.invoiceNumber,
+          fileName,
+          downloadUrl,
+          expiresAt,
+        },
+      })
+    } catch (error) {
+      logger.error("Failed to generate invoice PDF", error)
+
+      if (error instanceof AppError) {
+        return c.json(
+          {
+            success: false,
+            error: error.message,
+            code: error.code,
+            details: error.details,
+          },
+          error.statusCode
+        )
+      }
+
+      return c.json(
+        {
+          success: false,
+          error: "Failed to generate invoice PDF",
+          code: ErrorCode.INTERNAL_ERROR,
+        },
+        500 as const
+      )
+    }
+  }
+)
 
 export default invoices

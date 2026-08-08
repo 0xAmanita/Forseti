@@ -2,6 +2,19 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 export type UserRole = "Admin" | "Accountant" | "Encoder" | "ReadOnly"
 
+// Permissions this service checks (trimmed subset of auth-service's
+// Permission union - this service only ever guards its own routes)
+export type InvoicePermission =
+  "invoices:read" | "invoices:write" | "invoices:delete"
+
+// Mirrors the invoices:* entries of auth-service's ROLE_PERMISSIONS map
+export const ROLE_PERMISSIONS: Record<UserRole, InvoicePermission[]> = {
+  Admin: ["invoices:read", "invoices:write", "invoices:delete"],
+  Accountant: ["invoices:read", "invoices:write", "invoices:delete"],
+  Encoder: ["invoices:read", "invoices:write"],
+  ReadOnly: ["invoices:read"],
+}
+
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "VOID"
 
 // AR/payment lifecycle of an invoice, derived from its collection records.
@@ -216,6 +229,26 @@ export interface BuyerInfo {
   id_number?: string
 }
 
+// Company/seller profile fields needed to render the invoice PDF header
+// (SI-08). Superset of the fields the pre-existing validate/classify flows
+// already resolve, so CompanyProfileService.getActive() can serve both.
+export interface CompanyProfileForPdf {
+  registeredName: string
+  tin: string
+  rdoCode: string
+  registeredAddress: string
+  lineOfBusiness: string
+  taxType: "VAT" | "Non-VAT"
+}
+
+export interface InvoicePdfDownloadResponse {
+  invoiceId: string
+  invoiceNumber: string
+  fileName: string
+  downloadUrl: string
+  expiresAt: string
+}
+
 export interface ClassifyInvoiceRequest {
   invoice_id?: string
   issue_date?: string
@@ -312,6 +345,7 @@ export interface EnvironmentConfig {
   USER_POOL_ID: string
   CLIENT_ID: string
   APP_TABLE: string
+  SALES_INVOICE_PDF_BUCKET: string
   ATTACHMENTS_TABLE: string
   ATTACHMENTS_BUCKET: string
   PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES: number
@@ -333,6 +367,7 @@ export enum ErrorCode {
   INVOICE_OVERPAYMENT_EXCEEDED = "INVOICE_OVERPAYMENT_EXCEEDED",
   INVOICE_NOT_ISSUED = "INVOICE_NOT_ISSUED",
   IMMUTABLE_RECORD = "IMMUTABLE_RECORD",
+  COMPANY_PROFILE_NOT_CONFIGURED = "COMPANY_PROFILE_NOT_CONFIGURED",
   PURCHASE_INVOICE_LOCKED = "PURCHASE_INVOICE_LOCKED",
   ATTACHMENT_DELETE_NOT_ALLOWED_AFTER_POSTING = "ATTACHMENT_DELETE_NOT_ALLOWED_AFTER_POSTING",
 }
@@ -486,6 +521,7 @@ export type AuditEventType =
   | "INVOICE_VOIDED"
   | "INVOICE_VAT_COMPUTED"
   | "INVOICE_CLASSIFIED"
+  | "INVOICE_PDF_GENERATED"
   | "PAYMENT_RECORDED"
   | "SUPPLIER_PAYMENT_RECORDED"
   | "CREDIT_MEMO_CREATED"

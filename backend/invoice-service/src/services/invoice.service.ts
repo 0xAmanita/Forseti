@@ -40,6 +40,7 @@ import {
   Bir2307,
 } from "../types"
 import { VatClassificationService } from "./vat-classification.service"
+import { CompanyProfileService } from "./company-profile.service"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
 const docClient = DynamoDBDocumentClient.from(client)
@@ -70,36 +71,6 @@ function buildTaxRateSK(effectiveFrom: string): string {
 }
 
 const VAT_RATE_KEY = "VAT"
-
-interface SellerProfile {
-  registeredName: string
-  tin: string
-  registeredAddress: string
-  taxType: "VAT" | "Non-VAT"
-}
-
-async function resolveSellerProfile(): Promise<SellerProfile | null> {
-  const result = await docClient.send(
-    new ScanCommand({
-      TableName: APP_TABLE,
-      FilterExpression: "#entityType = :entityType",
-      ExpressionAttributeNames: { "#entityType": "entityType" },
-      ExpressionAttributeValues: { ":entityType": "PROFILE" },
-    })
-  )
-
-  const item = result.Items?.[0]
-  if (!item) {
-    return null
-  }
-
-  return {
-    registeredName: item.registeredName as string,
-    tin: item.tin as string,
-    registeredAddress: item.registeredAddress as string,
-    taxType: item.taxType as SellerProfile["taxType"],
-  }
-}
 
 interface ResolvedVatRate {
   rate: number
@@ -1086,7 +1057,7 @@ export class InvoiceService {
   ): Promise<ClassifyInvoiceResponse> {
     const existing = await this.getById(invoiceId)
 
-    const sellerProfile = await resolveSellerProfile()
+    const sellerProfile = await CompanyProfileService.getActive()
     const activeVatRate =
       (await resolveVatRate(
         payload.issue_date ||
@@ -1352,7 +1323,7 @@ export class InvoiceService {
     invoice: Invoice,
     errors: ValidationError[]
   ): Promise<void> {
-    const profile = await resolveSellerProfile()
+    const profile = await CompanyProfileService.getActive()
 
     if (!profile) {
       errors.push({
