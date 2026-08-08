@@ -48,7 +48,8 @@ export class SalesReportService {
 
     // Sort newest invoice date first for easy review.
     transactions.sort(
-      (a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()
+      (a, b) =>
+        new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime()
     )
 
     const summary = this.buildSummary(transactions)
