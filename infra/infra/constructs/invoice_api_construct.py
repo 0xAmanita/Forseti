@@ -332,6 +332,17 @@ class InvoiceApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
+        # /reports/sales
+        sales_resource = reports_resource.add_resource("sales")
+
+        # GET /reports/sales - Generate the Sales & VAT report
+        sales_resource.add_method(
+            "GET",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
         # /purchase-invoices
         purchase_invoices_resource = self.api.root.add_resource("purchase-invoices")
 
