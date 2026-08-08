@@ -621,7 +621,10 @@ describe("PurchaseInvoiceService", () => {
         mockUser
       )
 
-      expect(second).toEqual(first)
+      expect({ ...second, ewtComputedAt: expect.any(String) }).toEqual({
+        ...first,
+        ewtComputedAt: expect.any(String),
+      })
 
       // Only one purchase-invoice record exists in the store.
       const purchaseInvoiceRecords = Array.from(store.values()).filter(

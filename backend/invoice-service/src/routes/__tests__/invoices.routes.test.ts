@@ -337,7 +337,8 @@ describe("POST /sales-invoices/:invoiceId/issue", () => {
     expect(InvoiceService.issue).toHaveBeenCalledWith(
       "invoice-1",
       1,
-      expect.objectContaining({ userId: "user-1", email: "user@example.com" })
+      expect.objectContaining({ userId: "user-1", email: "user@example.com" }),
+      undefined
     )
     expect(AuditService.logInvoiceIssued).toHaveBeenCalledWith(
       "invoice-1",
