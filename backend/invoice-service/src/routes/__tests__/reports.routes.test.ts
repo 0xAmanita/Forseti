@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import app from "../../app"
 import { ArAgingService } from "../../services/ar-aging.service"
 import { ApAgingService } from "../../services/ap-aging.service"
+import { SalesReportService } from "../../services/sales-report.service"
 
 // Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
@@ -51,6 +52,12 @@ vi.mock("../../services/ap-aging.service", () => ({
   },
 }))
 
+vi.mock("../../services/sales-report.service", () => ({
+  SalesReportService: {
+    generate: vi.fn(),
+  },
+}))
+
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
     sub: "user-1",
@@ -92,6 +99,7 @@ describe("Reports API Routes", () => {
     mockVerify.mockReset()
     vi.mocked(ArAgingService.generateReport).mockReset()
     vi.mocked(ApAgingService.generateApAgingReport).mockReset()
+    vi.mocked(SalesReportService.generate).mockReset()
   })
 
   describe("GET /reports/ar-aging", () => {
@@ -175,6 +183,79 @@ describe("Reports API Routes", () => {
         success: true,
         data: mockApReport,
       })
+    })
+  })
+
+  describe("GET /reports/sales", () => {
+    const baseSalesReport = {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-31",
+      generatedAt: "2026-08-31T00:00:00.000Z",
+      filters: {},
+      summary: {
+        totalSales: 112,
+        taxableSales: 100,
+        vatableSales: 100,
+        zeroRatedSales: 0,
+        vatExemptSales: 0,
+        outputVat: 12,
+        transactionCount: 1,
+      },
+      transactions: [
+        {
+          invoiceId: "invoice-1",
+          invoiceNumber: "INV-260801-AAAA",
+          invoiceDate: "2026-08-01",
+          customerName: "Acme Corp",
+          status: "ISSUED",
+          totalSales: 112,
+          taxableSales: 100,
+          vatableSales: 100,
+          zeroRatedSales: 0,
+          vatExemptSales: 0,
+          outputVat: 12,
+        },
+      ],
+    }
+
+    it("returns the report envelope and forwards query filters", async () => {
+      authAs("Accountant")
+      vi.mocked(SalesReportService.generate).mockResolvedValue(baseSalesReport)
+
+      const res = await app.request(
+        "/reports/sales?dateFrom=2026-08-01&dateTo=2026-08-31&customerName=Acme&status=ISSUED",
+        { headers: { Authorization: "Bearer token" } }
+      )
+
+      expect(res.status).toBe(200)
+      const json = await res.json()
+      expect(json.success).toBe(true)
+      expect(json.data).toEqual(baseSalesReport)
+      expect(SalesReportService.generate).toHaveBeenCalledWith({
+        dateFrom: "2026-08-01",
+        dateTo: "2026-08-31",
+        customerName: "Acme",
+        status: "ISSUED",
+      })
+    })
+
+    it("returns 400 when dateFrom is after dateTo", async () => {
+      authAs("Accountant")
+      const res = await app.request(
+        "/reports/sales?dateFrom=2026-08-31&dateTo=2026-08-01",
+        { headers: { Authorization: "Bearer token" } }
+      )
+      expect(res.status).toBe(400)
+      expect(SalesReportService.generate).not.toHaveBeenCalled()
+    })
+
+    it("returns 400 for an invalid status filter", async () => {
+      authAs("Accountant")
+      const res = await app.request("/reports/sales?status=PAID", {
+        headers: { Authorization: "Bearer token" },
+      })
+      expect(res.status).toBe(400)
+      expect(SalesReportService.generate).not.toHaveBeenCalled()
     })
   })
 })

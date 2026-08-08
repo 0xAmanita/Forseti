@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import UsersPage from './pages/UsersPage';
 import AuditLogPage from './pages/AuditLogPage';
 import InvoicesPage from './pages/InvoicesPage';
+import SalesReportPage from './pages/SalesReportPage';
 import PurchaseInvoicesPage from './pages/PurchaseInvoicesPage';
 import PurchaseInvoiceCreatePage from './pages/PurchaseInvoiceCreatePage';
 import PurchaseInvoiceDetailPage from './pages/PurchaseInvoiceDetailPage';
@@ -42,6 +43,7 @@ function App() {
           <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
           <Route path="/audit-logs" element={<ProtectedRoute><AuditLogPage /></ProtectedRoute>} />
           <Route path="/invoices" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
+          <Route path="/reports/sales" element={<ProtectedRoute><SalesReportPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices" element={<ProtectedRoute><PurchaseInvoicesPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/new" element={<ProtectedRoute><PurchaseInvoiceCreatePage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/:id" element={<ProtectedRoute><PurchaseInvoiceDetailPage /></ProtectedRoute>} />
