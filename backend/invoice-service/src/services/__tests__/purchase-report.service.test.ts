@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import type {
-  GetCommandInput,
-  ScanCommandInput,
-} from "@aws-sdk/lib-dynamodb"
+import type { GetCommandInput, ScanCommandInput } from "@aws-sdk/lib-dynamodb"
 
 type FakeItem = Record<string, unknown>
 
@@ -22,24 +19,22 @@ const { store, send, GetCommand, ScanCommand } = vi.hoisted(() => {
 
   const store = new Map<string, FakeItem>()
 
-  const send = vi.fn(
-    async (command: GetCommand | ScanCommand) => {
-      if (command instanceof GetCommand) {
-        const key = `${command.input.Key?.PK}#${command.input.Key?.SK}`
-        const item = store.get(key)
-        return { Item: item ? { ...item } : undefined }
-      }
-
-      if (command instanceof ScanCommand) {
-        const items = Array.from(store.values()).filter(
-          (item) => item.entityType === "PURCHASE_INVOICE"
-        )
-        return { Items: items }
-      }
-
-      return {}
+  const send = vi.fn(async (command: GetCommand | ScanCommand) => {
+    if (command instanceof GetCommand) {
+      const key = `${command.input.Key?.PK}#${command.input.Key?.SK}`
+      const item = store.get(key)
+      return { Item: item ? { ...item } : undefined }
     }
-  )
+
+    if (command instanceof ScanCommand) {
+      const items = Array.from(store.values()).filter(
+        (item) => item.entityType === "PURCHASE_INVOICE"
+      )
+      return { Items: items }
+    }
+
+    return {}
+  })
 
   return { store, send, GetCommand, ScanCommand }
 })
@@ -58,10 +53,7 @@ vi.mock("@aws-sdk/lib-dynamodb", () => ({
 
 import { PurchaseReportService } from "../purchase-report.service"
 
-function invoice(
-  id: string,
-  overrides: Partial<FakeItem> = {}
-): FakeItem {
+function invoice(id: string, overrides: Partial<FakeItem> = {}): FakeItem {
   return {
     PK: `PURCHASE_INVOICE#${id}`,
     SK: `METADATA#${id}`,
@@ -101,7 +93,10 @@ describe("PurchaseReportService", () => {
     store.clear()
     send.mockClear()
     store.set("SUPPLIER#supp-001#METADATA#supp-001", supplier("supp-001", true))
-    store.set("SUPPLIER#supp-002#METADATA#supp-002", supplier("supp-002", false))
+    store.set(
+      "SUPPLIER#supp-002#METADATA#supp-002",
+      supplier("supp-002", false)
+    )
   })
 
   describe("date range filtering", () => {
@@ -124,10 +119,9 @@ describe("PurchaseReportService", () => {
         dateTo: "2026-08-31",
       })
 
-      expect(report.transactions.map((t) => t.purchaseInvoiceId).sort()).toEqual([
-        "a",
-        "b",
-      ])
+      expect(
+        report.transactions.map((t) => t.purchaseInvoiceId).sort()
+      ).toEqual(["a", "b"])
     })
   })
 
@@ -209,10 +203,7 @@ describe("PurchaseReportService", () => {
         invoice("a", { claimableInputVat: 12, nonClaimableInputVat: 0 })
       )
       // Active VAT-registered supplier, no persisted figure => claimable = inputVat.
-      store.set(
-        "PURCHASE_INVOICE#b#METADATA#b",
-        invoice("b")
-      )
+      store.set("PURCHASE_INVOICE#b#METADATA#b", invoice("b"))
 
       const report = await PurchaseReportService.generate({})
 

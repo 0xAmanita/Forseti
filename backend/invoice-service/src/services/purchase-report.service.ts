@@ -63,9 +63,8 @@ export class PurchaseReportService {
     // Resolve every supplier's VAT-registered status up front so the
     // claimable Input VAT fallback (pre-validate-vat records) does not require
     // per-line asynchronous work.
-    const vatRegisteredBySupplier = await this.resolveSupplierVatRegistered(
-      items
-    )
+    const vatRegisteredBySupplier =
+      await this.resolveSupplierVatRegistered(items)
 
     const inRange = items.filter((inv) => {
       const date = inv.invoiceDate ?? ""
@@ -193,9 +192,7 @@ export class PurchaseReportService {
           })
         )
         const supplier = result.Item as
-          | { isActive?: boolean }
-          | undefined
-          | null
+          { isActive?: boolean } | undefined | null
         // Mirrors the purchase-invoice VAT validation rule: an active supplier
         // is treated as VAT-registered; a supplier record that cannot be
         // resolved is treated as VAT-registered.
