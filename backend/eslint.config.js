@@ -26,6 +26,7 @@ export default [
             "invoice-service/vitest.config.ts",
             "invoice-series-service/vitest.config.ts",
             "shared/vitest.config.ts",
+            "period-service/vitest.config.ts",
             "invoice-series-service/scripts/setup-local-db.ts",
             "invoice-series-service/scripts/test-acceptance-criteria.ts",
             // invoice-service's and tax-rate-service's tsconfig.json exclude

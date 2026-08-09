@@ -11,7 +11,8 @@
     "tax-rate-service",
     "customer-service",
     "invoice-series-service",
-    "supplier-service"
+    "supplier-service",
+    "period-service"
   ],
   "scripts": {
     "format": "prettier --write .",
