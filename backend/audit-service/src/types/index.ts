@@ -33,6 +33,8 @@ export type AuditEventType =
   | "INVOICE_VOIDED"
   | "INVOICE_LOCKED"
   | "INVOICE_ADJUSTED"
+  | "PERIOD_LOCKED"
+  | "PERIOD_UNLOCKED"
 
 /**
  * Cognito JWT Token Payload structure
