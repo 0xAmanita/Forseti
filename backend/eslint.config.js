@@ -52,6 +52,8 @@ export default [
             "invoice-service/src/utils/__tests__/validators.test.ts",
             "tax-rate-service/src/routes/__tests__/tax-rate.routes.test.ts",
             "tax-rate-service/src/services/__tests__/tax-rate.service.test.ts",
+            "period-service/src/services/__tests__/period.service.test.ts",
+            "period-service/src/services/__tests__/audit.service.test.ts",
           ],
           // 10 workspaces now each contribute a vitest.config.ts (plus a
           // handful of stray scripts/test files) to this list, past
