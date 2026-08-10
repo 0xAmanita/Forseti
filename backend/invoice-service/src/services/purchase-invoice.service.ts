@@ -892,7 +892,6 @@ export class PurchaseInvoiceService {
         FilterExpression: "#entityType = :entityType",
         ExpressionAttributeNames: { "#entityType": "entityType" },
         ExpressionAttributeValues: { ":entityType": "PURCHASE_INVOICE" },
-        Limit: query.limit || 50,
       })
     )
 
@@ -900,11 +899,20 @@ export class PurchaseInvoiceService {
     if (query.status) {
       items = items.filter((item) => item.status === query.status)
     }
+    if (query.dateFrom) {
+      items = items.filter((item) => item.invoiceDate >= query.dateFrom!)
+    }
+    if (query.dateTo) {
+      items = items.filter((item) => item.invoiceDate <= query.dateTo!)
+    }
+
+    items.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
 
     const mapped = items.map(
       ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest
     )
-    return { items: mapped, count: mapped.length }
+    const sliced = query.limit ? mapped.slice(0, query.limit) : mapped
+    return { items: sliced, count: sliced.length }
   }
 
   static async validateVat(
