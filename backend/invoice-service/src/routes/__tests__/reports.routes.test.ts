@@ -4,6 +4,7 @@ import { ArAgingService } from "../../services/ar-aging.service"
 import { ApAgingService } from "../../services/ap-aging.service"
 import { SalesReportService } from "../../services/sales-report.service"
 import { PurchaseReportService } from "../../services/purchase-report.service"
+import { DashboardService } from "../../services/dashboard.service"
 
 // Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
@@ -65,12 +66,18 @@ vi.mock("../../services/purchase-report.service", () => ({
   },
 }))
 
+vi.mock("../../services/dashboard.service", () => ({
+  DashboardService: {
+    generate: vi.fn(),
+  },
+}))
+
 function authAs(role: string) {
-  mockVerify.mockResolvedValue({
+  mockVerify.mockImplementation(async () => ({
     sub: "user-1",
     email: "user@example.com",
     "cognito:groups": [role],
-  })
+  }))
 }
 
 const baseArReport = {
@@ -104,10 +111,16 @@ const baseArReport = {
 describe("Reports API Routes", () => {
   beforeEach(() => {
     mockVerify.mockReset()
+    mockVerify.mockImplementation(async () => ({
+      sub: "user-1",
+      email: "user@example.com",
+      "cognito:groups": ["Accountant"],
+    }))
     vi.mocked(ArAgingService.generateReport).mockReset()
     vi.mocked(ApAgingService.generateApAgingReport).mockReset()
     vi.mocked(SalesReportService.generate).mockReset()
     vi.mocked(PurchaseReportService.generate).mockReset()
+    vi.mocked(DashboardService.generate).mockReset()
   })
 
   describe("GET /reports/ar-aging", () => {
@@ -146,6 +159,7 @@ describe("Reports API Routes", () => {
     })
 
     it("returns 401 with no Authorization header", async () => {
+      mockVerify.mockRejectedValueOnce(new Error("Missing header"))
       const res = await app.request("/reports/ar-aging")
       expect(res.status).toBe(401)
       expect(ArAgingService.generateReport).not.toHaveBeenCalled()
@@ -154,6 +168,7 @@ describe("Reports API Routes", () => {
 
   describe("GET /reports/ap-aging", () => {
     it("returns 401 Unauthorized when missing Authorization header", async () => {
+      mockVerify.mockRejectedValueOnce(new Error("Missing header"))
       const res = await app.request("/reports/ap-aging")
       expect(res.status).toBe(401)
     })
@@ -340,6 +355,66 @@ describe("Reports API Routes", () => {
       })
       expect(res.status).toBe(400)
       expect(PurchaseReportService.generate).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("GET /reports/dashboard", () => {
+    const mockDashboardSummary = {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-31",
+      generatedAt: "2026-08-31T00:00:00.000Z",
+      totalSales: 1120,
+      totalPurchases: 560,
+      outputVat: 120,
+      inputVat: 60,
+      netVatPayable: 60,
+      totalWithholdingTax: 25,
+      accountsReceivableBalance: 1120,
+      accountsPayableBalance: 475,
+      taxBreakdown: {
+        taxableSales: 1000,
+        zeroRatedSales: 0,
+        vatExemptSales: 0,
+      },
+      arAgingSummary: [],
+      apAgingSummary: {
+        current: 475,
+        days1To30: 0,
+        days31To60: 0,
+        days61To90: 0,
+        over90: 0,
+      },
+    }
+
+    it("returns dashboard summary envelope on success", async () => {
+      authAs("Accountant")
+      vi.mocked(DashboardService.generate).mockResolvedValue(
+        mockDashboardSummary as any
+      )
+
+      const res = await app.request(
+        "/reports/dashboard?dateFrom=2026-08-01&dateTo=2026-08-31",
+        { headers: { Authorization: "Bearer token" } }
+      )
+
+      expect(res.status).toBe(200)
+      const json = await res.json()
+      expect(json.success).toBe(true)
+      expect(json.data).toEqual(mockDashboardSummary)
+      expect(DashboardService.generate).toHaveBeenCalledWith({
+        dateFrom: "2026-08-01",
+        dateTo: "2026-08-31",
+      })
+    })
+
+    it("returns 400 when dateFrom is after dateTo", async () => {
+      authAs("Accountant")
+      const res = await app.request(
+        "/reports/dashboard?dateFrom=2026-08-31&dateTo=2026-08-01",
+        { headers: { Authorization: "Bearer token" } }
+      )
+      expect(res.status).toBe(400)
+      expect(DashboardService.generate).not.toHaveBeenCalled()
     })
   })
 })
