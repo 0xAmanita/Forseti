@@ -7,6 +7,7 @@
  */
 
 import { Hono } from "hono"
+import { PeriodLockedError } from "@ph-tax/shared"
 import { requireAuth } from "../middleware/auth.middleware"
 import { SupplierPaymentService } from "../services/supplier-payment.service"
 import { logger } from "../utils/logger"
@@ -45,7 +46,7 @@ purchasePaymentsRoutes.post(
         201 as const
       )
     } catch (error: unknown) {
-      if (error instanceof AppError) {
+      if (error instanceof AppError || error instanceof PeriodLockedError) {
         throw error
       }
 

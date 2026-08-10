@@ -14,6 +14,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
+import { assertPeriodsOpen } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import {
@@ -89,6 +90,14 @@ export class MemoService {
       )
     }
 
+    const now = new Date().toISOString()
+    const issuedDate = input.issuedDate || now.split("T")[0]
+
+    await assertPeriodsOpen(
+      [issuedDate, invoice.invoiceDate],
+      "create credit memo"
+    )
+
     // Rule 2: Input & Financial Math Validation
     const financials = validateAndCalculateMemoInput(
       input.originalInvoiceId,
@@ -127,8 +136,6 @@ export class MemoService {
     }
 
     const memoId = uuidv4()
-    const now = new Date().toISOString()
-    const issuedDate = input.issuedDate || now.split("T")[0]
     const memoNumber = `CM-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`
 
     const memoItem: MemoItem = {
@@ -247,6 +254,14 @@ export class MemoService {
       )
     }
 
+    const now = new Date().toISOString()
+    const issuedDate = input.issuedDate || now.split("T")[0]
+
+    await assertPeriodsOpen(
+      [issuedDate, invoice.invoiceDate],
+      "create debit memo"
+    )
+
     // Rule 2: Input & Financial Math Validation
     const financials = validateAndCalculateMemoInput(
       input.originalInvoiceId,
@@ -258,8 +273,6 @@ export class MemoService {
     )
 
     const memoId = uuidv4()
-    const now = new Date().toISOString()
-    const issuedDate = input.issuedDate || now.split("T")[0]
     const memoNumber = `DM-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`
 
     const memoItem: MemoItem = {
