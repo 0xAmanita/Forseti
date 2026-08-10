@@ -210,3 +210,119 @@ export function exportPurchaseReportXlsx(report: PurchaseReport): void {
   XLSX.utils.book_append_sheet(wb, ws, 'Purchase Report');
   XLSX.writeFile(wb, purchaseFilename('xlsx', report.dateFrom, report.dateTo));
 }
+
+// ---- Summary List of Sales & Purchases (SLSP) ----
+
+export interface SlspReportData {
+  period: string;
+  periodStart: string;
+  periodEnd: string;
+  salesRecords: {
+    invoiceNumber: string;
+    invoiceDate: string;
+    customerTin: string;
+    customerName: string;
+    grossSales: number;
+    outputVat: number;
+    taxableSales: number;
+    zeroRatedSales: number;
+    vatExemptSales: number;
+  }[];
+  purchaseRecords: {
+    supplierInvoiceNumber: string;
+    invoiceDate: string;
+    supplierTin: string;
+    supplierName: string;
+    grossPurchases: number;
+    inputVat: number;
+  }[];
+}
+
+const SLSP_SALES_HEADERS = [
+  'Document #',
+  'Transaction Date',
+  'Customer TIN',
+  'Customer Name',
+  'Gross Sales (excl. VAT)',
+  'Taxable Sales',
+  'Zero-Rated Sales',
+  'VAT-Exempt Sales',
+  'Output VAT',
+];
+
+const SLSP_PURCHASE_HEADERS = [
+  'Document #',
+  'Transaction Date',
+  'Supplier TIN',
+  'Supplier Name',
+  'Gross Purchases (excl. VAT)',
+  'Input VAT',
+];
+
+function slspFilename(side: string, extension: string, period: string): string {
+  return `slsp-${side}_${period}.${extension}`;
+}
+
+function buildSlspSalesRows(report: SlspReportData): (string | number)[][] {
+  const rows: (string | number)[][] = [SLSP_SALES_HEADERS];
+  report.salesRecords.forEach((t) => {
+    rows.push([
+      t.invoiceNumber,
+      t.invoiceDate,
+      t.customerTin,
+      t.customerName,
+      t.grossSales,
+      t.taxableSales,
+      t.zeroRatedSales,
+      t.vatExemptSales,
+      t.outputVat,
+    ]);
+  });
+  return rows;
+}
+
+function buildSlspPurchaseRows(report: SlspReportData): (string | number)[][] {
+  const rows: (string | number)[][] = [SLSP_PURCHASE_HEADERS];
+  report.purchaseRecords.forEach((t) => {
+    rows.push([
+      t.supplierInvoiceNumber,
+      t.invoiceDate,
+      t.supplierTin,
+      t.supplierName,
+      t.grossPurchases,
+      t.inputVat,
+    ]);
+  });
+  return rows;
+}
+
+function exportSlspCsv(report: SlspReportData, side: 'sales' | 'purchases'): void {
+  const rows = side === 'sales' ? buildSlspSalesRows(report) : buildSlspPurchaseRows(report);
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, slspFilename(side, 'csv', report.period));
+}
+
+function exportSlspXlsx(report: SlspReportData, side: 'sales' | 'purchases'): void {
+  const rows = side === 'sales' ? buildSlspSalesRows(report) : buildSlspPurchaseRows(report);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `SLSP ${side === 'sales' ? 'Sales' : 'Purchases'}`);
+  XLSX.writeFile(wb, slspFilename(side, 'xlsx', report.period));
+}
+
+export function exportSlspSalesCsv(report: SlspReportData): void {
+  exportSlspCsv(report, 'sales');
+}
+
+export function exportSlspSalesXlsx(report: SlspReportData): void {
+  exportSlspXlsx(report, 'sales');
+}
+
+export function exportSlspPurchasesCsv(report: SlspReportData): void {
+  exportSlspCsv(report, 'purchases');
+}
+
+export function exportSlspPurchasesXlsx(report: SlspReportData): void {
+  exportSlspXlsx(report, 'purchases');
+}
