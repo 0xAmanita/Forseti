@@ -183,7 +183,9 @@ export type Permission =
   | "purchases:delete"
   | "returns:read"
   | "returns:prepare"
+  | "periods:read"
   | "periods:lock"
+  | "periods:unlock"
   | "reports:read"
   | "reports:export"
   | "audit:read"
@@ -208,6 +210,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "purchases:delete",
     "returns:read",
     "returns:prepare",
+    "periods:read",
     "periods:lock",
     "reports:read",
     "reports:export",
@@ -224,6 +227,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "invoices:write",
     "purchases:read",
     "purchases:write",
+    "periods:read",
     "reports:read",
     "tax-rates:read",
     "customers:read",
@@ -235,6 +239,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "invoices:read",
     "purchases:read",
     "returns:read",
+    "periods:read",
     "reports:read",
     "tax-rates:read",
     "customers:read",

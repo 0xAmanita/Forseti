@@ -25,7 +25,9 @@ describe("getPermissionsForRole", () => {
     expect(result).toContain("purchases:delete")
     expect(result).toContain("returns:read")
     expect(result).toContain("returns:prepare")
+    expect(result).toContain("periods:read")
     expect(result).toContain("periods:lock")
+    expect(result).not.toContain("periods:unlock")
     expect(result).toContain("reports:read")
     expect(result).toContain("reports:export")
     expect(result).toContain("audit:read")
@@ -44,10 +46,13 @@ describe("getPermissionsForRole", () => {
       "invoices:write",
       "purchases:read",
       "purchases:write",
+      "periods:read",
       "reports:read",
       "tax-rates:read",
       "customers:read",
       "customers:write",
+      "suppliers:read",
+      "suppliers:write",
     ])
   })
 
@@ -57,9 +62,11 @@ describe("getPermissionsForRole", () => {
       "invoices:read",
       "purchases:read",
       "returns:read",
+      "periods:read",
       "reports:read",
       "tax-rates:read",
       "customers:read",
+      "suppliers:read",
     ])
   })
 
