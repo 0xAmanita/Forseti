@@ -227,6 +227,11 @@ class DatabaseConstruct(Construct):
         #   AuditLog: PK = "AUDITLOG#<entityId>"   (invoice-service only so
         #             far, see SPECIFICATIONS.md Section 4)
         #             SK = "LOG#<timestamp>"
+        #   Period:   PK = "PERIOD#<YYYY-MM>"   e.g. "PERIOD#2026-01"
+        #             SK = "PERIOD#METADATA"
+        #             (GSI1PK = "PERIOD", GSI1SK = "<YYYY-MM>" for range listing;
+        #              TX-05 - month is the canonical granularity, a quarter lock
+        #              writes its three month rows in one transaction)
         # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ... /
         # customerName, tin, ...) are stored redundantly alongside PK/SK
         # rather than parsed back out of them - see SPECIFICATIONS.md for
@@ -234,10 +239,10 @@ class DatabaseConstruct(Construct):
         #
         # TTL is enabled on the `ttl` attribute, but only AuditLog items set
         # it (10-year retention). DynamoDB TTL only expires items that
-        # actually carry the attribute, so TaxRate/Customer/Invoice items -
-        # which never set `ttl` - are never expired: old TaxRate versions
-        # stay closed (effectiveTo set) and Customer/Invoice records are
-        # retained indefinitely.
+        # actually carry the attribute, so TaxRate/Customer/Invoice/
+        # AccountingPeriod items - which never set `ttl` - are never expired:
+        # old TaxRate versions stay closed (effectiveTo set) and Customer/
+        # Invoice/AccountingPeriod records are retained indefinitely.
         self.app_table = dynamodb.Table(
             self,
             "AppTable",
@@ -300,6 +305,9 @@ class DatabaseConstruct(Construct):
         #   2) Invoice status queries:
         #      GSI1PK = INVOICE#STATUS#<status> (e.g. "INVOICE#STATUS#DRAFT")
         #      GSI1SK = <createdAt>
+        #   3) Accounting period listing (TX-05):
+        #      GSI1PK = "PERIOD" (constant - bounded at 12 rows/year)
+        #      GSI1SK = <YYYY-MM>, lexicographic == chronological
         # Future entity types that join this table can overload this
         # same index with their own key conventions.
         self.app_table.add_global_secondary_index(
