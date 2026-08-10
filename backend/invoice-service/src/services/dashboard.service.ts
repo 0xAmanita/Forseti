@@ -37,8 +37,12 @@ export class DashboardService {
     const netVatPayable = Math.max(0, round2(outputVat - inputVat))
     const totalWithholdingTax =
       purchaseReport.summary.expandedWithholdingTax ?? 0
-    const accountsReceivableBalance = arReport.totals.totalOutstanding ?? 0
-    const accountsPayableBalance = apReport.totals.totalOutstanding ?? 0
+    const accountsReceivableBalance =
+      arReport.totalOutstanding ?? arReport.totals?.totalOutstanding ?? 0
+    const accountsPayableBalance =
+      apReport.summaryTotals?.grandTotalOutstanding ??
+      apReport.totals?.totalOutstanding ??
+      0
 
     const taxBreakdown = {
       taxableSales: salesReport.summary.taxableSales ?? 0,
@@ -69,11 +73,26 @@ export class DashboardService {
       taxBreakdown,
       arAgingSummary: arReport.buckets ?? [],
       apAgingSummary: {
-        current: apReport.totals.current ?? 0,
-        days1To30: apReport.totals.days1To30 ?? 0,
-        days31To60: apReport.totals.days31To60 ?? 0,
-        days61To90: apReport.totals.days61To90 ?? 0,
-        over90: apReport.totals.over90 ?? 0,
+        current:
+          apReport.summaryTotals?.totalCurrent ??
+          apReport.totals?.current ??
+          0,
+        days1To30:
+          apReport.summaryTotals?.totalDays1To30 ??
+          apReport.totals?.days1To30 ??
+          0,
+        days31To60:
+          apReport.summaryTotals?.totalDays31To60 ??
+          apReport.totals?.days31To60 ??
+          0,
+        days61To90:
+          apReport.summaryTotals?.totalDays61To90 ??
+          apReport.totals?.days61To90 ??
+          0,
+        over90:
+          apReport.summaryTotals?.totalDays90Plus ??
+          apReport.totals?.over90 ??
+          0,
       },
     }
   }
