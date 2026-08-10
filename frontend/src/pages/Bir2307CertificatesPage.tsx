@@ -49,9 +49,13 @@ export default function Bir2307CertificatesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Quarter & Year filter
+  // Search & Filter state
   const [selectedQuarter, setSelectedQuarter] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [searchSupplier, setSearchSupplier] = useState('');
+  const [searchCertNum, setSearchCertNum] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   // Generate Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -64,7 +68,7 @@ export default function Bir2307CertificatesPage() {
   useEffect(() => {
     fetchCertificates();
     fetchEligibleInvoices();
-  }, [selectedQuarter, selectedYear]);
+  }, [selectedQuarter, selectedYear, searchSupplier, searchCertNum, dateFrom, dateTo]);
 
   async function fetchCertificates() {
     setIsLoading(true);
@@ -73,6 +77,18 @@ export default function Bir2307CertificatesPage() {
       const params: any = { year: selectedYear };
       if (selectedQuarter !== 'all') {
         params.quarter = Number(selectedQuarter);
+      }
+      if (searchSupplier.trim()) {
+        params.supplier = searchSupplier.trim();
+      }
+      if (searchCertNum.trim()) {
+        params.certificateNumber = searchCertNum.trim();
+      }
+      if (dateFrom) {
+        params.dateFrom = dateFrom;
+      }
+      if (dateTo) {
+        params.dateTo = dateTo;
       }
       const res = await api.listBir2307Certificates(params);
       if (res.success) {
@@ -121,6 +137,7 @@ export default function Bir2307CertificatesPage() {
         setIsModalOpen(false);
         setSelectedInvoiceId('');
         fetchCertificates();
+        fetchEligibleInvoices();
         navigate(`/withholding-tax/2307/${res.data.certificateId}`);
       } else {
         setGenError(res.error || 'Failed to generate certificate');
@@ -194,14 +211,34 @@ export default function Bir2307CertificatesPage() {
         </div>
       </div>
 
-      {/* Filters Bar */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, marginBottom: 24, display: 'flex', gap: 16, alignItems: 'center' }}>
+      {/* Filters & Search Bar (WT-02-BE) */}
+      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, marginBottom: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, alignItems: 'end' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Search Supplier:</label>
+          <input
+            type="text"
+            placeholder="Supplier name or TIN..."
+            value={searchSupplier}
+            onChange={(e) => setSearchSupplier(e.target.value)}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+          />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Certificate / Inv Ref:</label>
+          <input
+            type="text"
+            placeholder="2307 or Inv Number..."
+            value={searchCertNum}
+            onChange={(e) => setSearchCertNum(e.target.value)}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+          />
+        </div>
         <div>
           <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Quarter:</label>
           <select
             value={selectedQuarter}
             onChange={(e) => setSelectedQuarter(e.target.value)}
-            style={{ background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13 }}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
           >
             <option value="all">All Quarters</option>
             <option value="1">Q1 (Jan - Mar)</option>
@@ -215,11 +252,29 @@ export default function Bir2307CertificatesPage() {
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            style={{ background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13 }}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
           >
             <option value={2026}>2026</option>
             <option value={2025}>2025</option>
           </select>
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Date From:</label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+          />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Date To:</label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+          />
         </div>
       </div>
 
