@@ -46,6 +46,18 @@ vi.mock("@aws-sdk/lib-dynamodb", async () => {
   }
 })
 
+// Mock the period-lock guard (TX-05) as a no-op - covered separately in
+// period-enforcement.test.ts. The real guard would issue a BatchGetItem
+// this file's mockSend queue is not set up to answer.
+vi.mock("@ph-tax/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ph-tax/shared")>()
+  return {
+    ...actual,
+    assertPeriodOpen: vi.fn().mockResolvedValue(undefined),
+    assertPeriodsOpen: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
 describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => {
   const mockIssuedInvoice = {
     PK: "INVOICE#inv-100",

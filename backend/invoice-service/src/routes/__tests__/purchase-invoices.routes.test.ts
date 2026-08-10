@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { PeriodLockedError } from "@ph-tax/shared"
 
 const mockVerify = vi.hoisted(() => vi.fn())
 vi.mock("aws-jwt-verify", () => ({
@@ -149,6 +150,44 @@ describe("Purchase Invoices Routes", () => {
       expect(body.success).toBe(false)
       expect(body.code).toBe("INVALID_INPUT")
     })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      vi.mocked(PurchaseInvoiceService.create).mockRejectedValue(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "create purchase invoice",
+        })
+      )
+
+      const res = await app.request("/purchase-invoices", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          supplierId: "supp-001",
+          supplierInvoiceNumber: "INV-2026-001",
+          supplierTin: "123456789000",
+          invoiceDate: "2026-08-01",
+          dueDate: "2026-08-31",
+          lineItems: [
+            {
+              description: "Office Paper",
+              quantity: 10,
+              unitPrice: 100,
+              vatType: "VATABLE",
+            },
+          ],
+        }),
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
+    })
   })
 
   describe("GET /purchase-invoices", () => {
@@ -246,6 +285,30 @@ describe("Purchase Invoices Routes", () => {
       expect(body.success).toBe(false)
       expect(body.code).toBe("IMMUTABLE_RECORD")
     })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      vi.mocked(PurchaseInvoiceService.update).mockRejectedValue(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "update purchase invoice",
+        })
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123", {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ notes: "Updated notes" }),
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
+    })
   })
 
   describe("POST /purchase-invoices/:id/compute-ewt", () => {
@@ -321,6 +384,26 @@ describe("Purchase Invoices Routes", () => {
       expect(body.success).toBe(false)
       expect(body.code).toBe("TAX_RATE_NOT_CONFIGURED")
     })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      vi.mocked(PurchaseInvoiceService.computeEwt).mockRejectedValue(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "compute EWT",
+        })
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123/compute-ewt", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
+    })
   })
 
   describe("POST /purchase-invoices/:id/validate-vat", () => {
@@ -388,6 +471,26 @@ describe("Purchase Invoices Routes", () => {
       const body = await res.json()
       expect(body.success).toBe(false)
       expect(body.code).toBe("NOT_FOUND")
+    })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      vi.mocked(PurchaseInvoiceService.validateVat).mockRejectedValue(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "validate input VAT",
+        })
+      )
+
+      const res = await app.request("/purchase-invoices/pi-123/validate-vat", {
+        method: "POST",
+        headers: { Authorization: "Bearer valid-token" },
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
     })
   })
 })

@@ -43,6 +43,7 @@ export default [
             "invoice-service/src/services/__tests__/audit.service.test.ts",
             "invoice-service/src/services/__tests__/invoice.service.test.ts",
             "invoice-service/src/services/__tests__/memo.service.test.ts",
+            "invoice-service/src/services/__tests__/period-enforcement.test.ts",
             "invoice-service/src/services/__tests__/pdf-generation.service.test.ts",
             "invoice-service/src/services/__tests__/pdf-storage.service.test.ts",
             "invoice-service/src/services/__tests__/company-profile.service.test.ts",
