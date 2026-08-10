@@ -358,7 +358,17 @@ export const api = {
     return request(`/suppliers${qs}`, {}, SUPPLIER_API_BASE);
   },
 
-  getSupplier: (id: string) => request(`/suppliers/${id}`, {}, SUPPLIER_API_BASE),
+  createSupplier: (data: any) =>
+    request('/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, SUPPLIER_API_BASE),
+
+  updateSupplier: (id: string, data: any) =>
+    request(`/suppliers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }, SUPPLIER_API_BASE),
 
   // Customer master-data API (customer-service)
   listCustomers: (params?: { search?: string; missingTin?: boolean; limit?: number; cursor?: string }) => {

@@ -13,6 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>PH Tax App</span>
         <NavLink to="/" end style={linkStyle}>Dashboard</NavLink>
         <NavLink to="/customers" style={linkStyle}>Customers</NavLink>
+        <NavLink to="/suppliers" style={linkStyle}>Suppliers</NavLink>
         <NavLink to="/invoices" style={linkStyle}>Invoices</NavLink>
         <NavLink to="/reports/sales" style={linkStyle}>Sales Report</NavLink>
         <NavLink to="/reports/purchases" style={linkStyle}>Purchase Report</NavLink>
