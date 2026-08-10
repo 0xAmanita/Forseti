@@ -122,9 +122,25 @@ export default function PurchaseInvoiceCreatePage() {
   const addLineItem = () => setLineItems((prev) => [...prev, { ...emptyLineItem }]);
   const removeLineItem = (i: number) => setLineItems((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== i) : prev));
 
+  const [activeVatRate, setActiveVatRate] = useState<number>(0.12);
+
+  // Dynamically resolve active VAT rate on invoiceDate change
+  useEffect(() => {
+    if (!form.invoiceDate) return;
+    api.getTaxRate({ rateType: 'VAT', asOfDate: form.invoiceDate })
+      .then((res) => {
+        if (res.success && res.data && typeof res.data.rate === 'number') {
+          setActiveVatRate(res.data.rate);
+        }
+      })
+      .catch(() => {
+        // Keep default fallback
+      });
+  }, [form.invoiceDate]);
+
   const calcSubtotal = () => lineItems.reduce((s, li) => s + (parseFloat(li.quantity) || 0) * (parseFloat(li.unitPrice) || 0), 0);
   const calcVatable = () => lineItems.filter((li) => li.vatType === 'VATABLE').reduce((s, li) => s + (parseFloat(li.quantity) || 0) * (parseFloat(li.unitPrice) || 0), 0);
-  const calcVat = () => Math.round(calcVatable() * 0.12 * 100) / 100;
+  const calcVat = () => Math.round(calcVatable() * activeVatRate * 100) / 100;
 
   const validateForm = (): Record<string, string> => {
     const e: Record<string, string> = {};
