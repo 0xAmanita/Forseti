@@ -342,37 +342,11 @@ class InvoiceApiConstruct(Construct):
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
-        # /reports
+        # /reports and /reports/{proxy+}
         reports_resource = self.api.root.add_resource("reports")
-
-        # /reports/ar-aging
-        ar_aging_resource = reports_resource.add_resource("ar-aging")
-
-        # GET /reports/ar-aging - Generate the AR aging report
-        ar_aging_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /reports/sales
-        sales_resource = reports_resource.add_resource("sales")
-
-        # GET /reports/sales - Generate the Sales & VAT report
-        sales_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /reports/purchases
-        purchases_resource = reports_resource.add_resource("purchases")
-
-        # GET /reports/purchases - Generate the Purchase & Input VAT report
-        purchases_resource.add_method(
-            "GET",
+        reports_proxy = reports_resource.add_resource("{proxy+}")
+        reports_proxy.add_method(
+            "ANY",
             integration,
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,

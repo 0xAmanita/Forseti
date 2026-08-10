@@ -569,13 +569,13 @@ def test_issue_and_void_resources_expose_exactly_one_post_method_each():
 def test_ar_aging_resource_exposes_exactly_one_get_method():
     template = _synth_template()
 
-    resource_id = _resolve_nested_resource(template, ["reports", "ar-aging"])
+    resource_id = _resolve_nested_resource(template, ["reports", "{proxy+}"])
     methods = _methods_for_resource_logical_id(template, resource_id)
     business_methods = [
         m for m in methods if m["Properties"]["HttpMethod"] != "OPTIONS"
     ]
     assert len(business_methods) == 1
-    assert business_methods[0]["Properties"]["HttpMethod"] == "GET"
+    assert business_methods[0]["Properties"]["HttpMethod"] == "ANY"
     assert (
         business_methods[0]["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
     )
