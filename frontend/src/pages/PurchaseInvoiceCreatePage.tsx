@@ -337,7 +337,7 @@ export default function PurchaseInvoiceCreatePage() {
           {lineItems.length > 0 && (
             <div style={{ background: '#1e293b', borderRadius: 6, padding: 12, marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>Subtotal</span><span>{formatCurrency(calcSubtotal())}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>VAT (12%)</span><span>{formatCurrency(calcVat())}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>VAT ({(activeVatRate * 100).toFixed(0)}%)</span><span>{formatCurrency(calcVat())}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: '#38bdf8' }}><span>Amount Due (before EWT)</span><span>{formatCurrency(calcSubtotal() + calcVat())}</span></div>
               <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0 0' }}>Withholding tax (EWT) is computed by the system after the invoice is created.</p>
             </div>

@@ -190,6 +190,23 @@ export default function InvoicesPage() {
     }
   }, []);
 
+  // Dynamically resolve active VAT tax rate when opening form or changing invoiceDate
+  useEffect(() => {
+    if (!showForm || editingId) return;
+    if (!form.invoiceDate) return;
+
+    api.getTaxRate({ rateType: 'VAT', asOfDate: form.invoiceDate })
+      .then((res) => {
+        if (res.success && res.data && typeof res.data.rate === 'number') {
+          const resolvedStr = String(res.data.rate);
+          setForm((prev) => ({ ...prev, vatRate: resolvedStr }));
+        }
+      })
+      .catch(() => {
+        // Fallback gracefully if offline
+      });
+  }, [showForm, editingId, form.invoiceDate]);
+
   // Fetch active invoice series registers
   const fetchActiveSeries = useCallback(async () => {
     if (!companyId) return;
@@ -943,9 +960,11 @@ export default function InvoicesPage() {
                 <div>
                   <label style={labelStyle}>Output VAT Classification *</label>
                   <select name="vatRate" value={form.vatRate} onChange={handleFormChange as any} style={inputStyle}>
+                    <option value={form.vatRate}>
+                      {(parseFloat(form.vatRate) * 100).toFixed(0)}% Active Output VAT
+                    </option>
                     <option value="0.12">12% Standard Output VAT</option>
-                    <option value="0.00">0% Zero-Rated Output VAT</option>
-                    <option value="0.00">VAT Exempt Sales</option>
+                    <option value="0.00">0% Zero-Rated / Exempt Sales</option>
                   </select>
                 </div>
               </div>
