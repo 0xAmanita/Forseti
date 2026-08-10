@@ -74,9 +74,7 @@ export class DashboardService {
       arAgingSummary: arReport.buckets ?? [],
       apAgingSummary: {
         current:
-          apReport.summaryTotals?.totalCurrent ??
-          apReport.totals?.current ??
-          0,
+          apReport.summaryTotals?.totalCurrent ?? apReport.totals?.current ?? 0,
         days1To30:
           apReport.summaryTotals?.totalDays1To30 ??
           apReport.totals?.days1To30 ??
