@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { PeriodLockedError } from "@ph-tax/shared"
 import app from "../../app"
 import { MemoService } from "../../services/memo.service"
 import { Memo } from "../../types"
@@ -99,6 +100,41 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         data: mockMemo,
       })
     })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      mockVerify.mockResolvedValueOnce({
+        sub: "user-100",
+        email: "accountant@example.com",
+        "cognito:groups": ["Accountant"],
+      })
+
+      vi.mocked(MemoService.createCreditMemo).mockRejectedValueOnce(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "create credit memo",
+        })
+      )
+
+      const res = await app.request("/credit-memos", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          originalInvoiceId: "inv-100",
+          adjustedBaseAmount: 1000,
+          reasonCode: "SALES_RETURN",
+          reasonDescription: "Damaged item returned",
+        }),
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
+    })
   })
 
   describe("POST /debit-memos", () => {
@@ -142,6 +178,41 @@ describe("Memo API Routes (Credit & Debit Memos)", () => {
         success: true,
         data: mockMemo,
       })
+    })
+
+    it("returns 423 when the invoice's period is locked", async () => {
+      mockVerify.mockResolvedValueOnce({
+        sub: "user-100",
+        email: "accountant@example.com",
+        "cognito:groups": ["Accountant"],
+      })
+
+      vi.mocked(MemoService.createDebitMemo).mockRejectedValueOnce(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-01",
+          action: "create debit memo",
+        })
+      )
+
+      const res = await app.request("/debit-memos", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          originalInvoiceId: "inv-100",
+          adjustedBaseAmount: 500,
+          reasonCode: "UNDERBILLING_CORRECTION",
+          reasonDescription: "Underbilled freight",
+        }),
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
     })
   })
 

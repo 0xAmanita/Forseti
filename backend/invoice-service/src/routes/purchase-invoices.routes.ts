@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { PeriodLockedError } from "@ph-tax/shared"
 import { PurchaseInvoiceService } from "../services/purchase-invoice.service"
 import { PurchaseInvoiceAttachmentService } from "../services/purchase-invoice-attachment.service"
 import { requireAuth } from "../middleware/auth.middleware"
@@ -54,6 +55,10 @@ purchaseInvoices.post("/", requireAuth, async (c) => {
 
     return c.json({ success: true, data: purchaseInvoice }, 201)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to create purchase invoice", error)
 
     if (error instanceof AppError) {
@@ -200,6 +205,10 @@ purchaseInvoices.patch("/:id", requireAuth, async (c) => {
 
     return c.json({ success: true, data: updatedInvoice }, 200)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to update purchase invoice", error)
 
     if (error instanceof AppError) {
@@ -251,6 +260,10 @@ purchaseInvoices.post("/:id/compute-ewt", requireAuth, async (c) => {
 
     return c.json({ success: true, data: result }, 200)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to compute purchase invoice EWT", error)
 
     if (error instanceof AppError) {
@@ -302,6 +315,10 @@ purchaseInvoices.post("/:id/validate-vat", requireAuth, async (c) => {
 
     return c.json({ success: true, data: result }, 200)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to validate purchase invoice VAT", error)
 
     if (error instanceof AppError) {

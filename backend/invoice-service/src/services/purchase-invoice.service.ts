@@ -11,7 +11,7 @@ import {
   ScanCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
-import { round2 } from "@ph-tax/shared"
+import { round2, assertPeriodOpen, assertPeriodsOpen } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 
@@ -259,6 +259,8 @@ export class PurchaseInvoiceService {
     payload: CreatePurchaseInvoiceRequest,
     currentUser: ContextUser
   ): Promise<PurchaseInvoice> {
+    await assertPeriodOpen(payload.invoiceDate, "create purchase invoice")
+
     assertValidSupplierTin(payload.supplierTin)
     assertValidPurchaseLineItems(payload.lineItems)
     assertValidDates(payload.invoiceDate, payload.dueDate)
@@ -419,13 +421,21 @@ export class PurchaseInvoiceService {
       )
     }
 
+    const invoiceDate = payload.invoiceDate || existingRecord.invoiceDate
+
+    // Period-lock guard (TX-05). Both the period the invoice currently sits
+    // in and the period it is being moved to must be open.
+    await assertPeriodsOpen(
+      [existingRecord.invoiceDate, invoiceDate],
+      "update purchase invoice"
+    )
+
     if (payload.supplierTin) {
       assertValidSupplierTin(payload.supplierTin)
     }
     if (payload.lineItems) {
       assertValidPurchaseLineItems(payload.lineItems)
     }
-    const invoiceDate = payload.invoiceDate || existingRecord.invoiceDate
     const dueDate = payload.dueDate || existingRecord.dueDate
     assertValidDates(invoiceDate, dueDate)
 
@@ -647,6 +657,8 @@ export class PurchaseInvoiceService {
     if (!existing) {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
     }
+
+    await assertPeriodOpen(existing.invoiceDate, "compute EWT")
 
     if (existing.status === "CANCELLED") {
       throw new AppError(
@@ -903,6 +915,8 @@ export class PurchaseInvoiceService {
     if (!purchaseInvoice) {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Purchase invoice not found")
     }
+
+    await assertPeriodOpen(purchaseInvoice.invoiceDate, "validate input VAT")
 
     const supplier = await fetchSupplier(purchaseInvoice.supplierId)
     const supplierVatRegistered = supplier ? supplier.isActive : true

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { PeriodLockedError } from "@ph-tax/shared"
 
 const mockVerify = vi.hoisted(() => vi.fn())
 vi.mock("aws-jwt-verify", () => ({
@@ -311,6 +312,28 @@ describe("POST /sales-invoices/:invoiceId/compute", () => {
     expect(json.code).toBe("CONFLICT")
     expect(AuditService.logInvoiceComputed).not.toHaveBeenCalled()
   })
+
+  it("returns 423 when the invoice's period is locked", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.computeVat).mockRejectedValue(
+      new PeriodLockedError({
+        period: "2026-01",
+        attemptedDate: "2026-01-15",
+        action: "compute VAT",
+      })
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/compute", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(423)
+    const json = await res.json()
+    expect(json.code).toBe("PERIOD_LOCKED")
+    expect(json.details.period).toBe("2026-01")
+  })
 })
 
 describe("POST /sales-invoices/:invoiceId/issue", () => {
@@ -471,6 +494,28 @@ describe("POST /sales-invoices/:invoiceId/issue", () => {
     const json = await res.json()
     expect(json.code).toBe("CONFLICT")
     expect(AuditService.logInvoiceIssued).not.toHaveBeenCalled()
+  })
+
+  it("returns 423 when the invoice's period is locked", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.issue).mockRejectedValue(
+      new PeriodLockedError({
+        period: "2026-01",
+        attemptedDate: "2026-01-15",
+        action: "issue sales invoice",
+      })
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/issue", {
+      method: "POST",
+      headers: { Authorization: "Bearer token", "If-Match": "1" },
+    })
+
+    expect(res.status).toBe(423)
+    const json = await res.json()
+    expect(json.code).toBe("PERIOD_LOCKED")
+    expect(json.details.period).toBe("2026-01")
   })
 })
 
@@ -709,6 +754,33 @@ describe("POST /sales-invoices/:invoiceId/void", () => {
     expect(json.code).toBe("CONFLICT")
     expect(AuditService.logInvoiceVoided).not.toHaveBeenCalled()
   })
+
+  it("returns 423 when the invoice's period is locked", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(issuedInvoice)
+    vi.mocked(InvoiceService.void).mockRejectedValue(
+      new PeriodLockedError({
+        period: "2024-07",
+        attemptedDate: "2024-07-01",
+        action: "void sales invoice",
+      })
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/void", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Duplicate billing" }),
+    })
+
+    expect(res.status).toBe(423)
+    const json = await res.json()
+    expect(json.code).toBe("PERIOD_LOCKED")
+    expect(json.details.period).toBe("2024-07")
+  })
 })
 
 describe("PATCH /sales-invoices/:invoiceId (edit-lock)", () => {
@@ -758,6 +830,33 @@ describe("PATCH /sales-invoices/:invoiceId (edit-lock)", () => {
     expect(json.code).toBe("UNPROCESSABLE_ENTITY")
     expect(json.error).toBe("Cannot edit invoice in VOID status")
     expect(InvoiceService.update).not.toHaveBeenCalled()
+  })
+
+  it("returns 423 when the invoice's period is locked", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(baseInvoice)
+    vi.mocked(InvoiceService.update).mockRejectedValue(
+      new PeriodLockedError({
+        period: "2024-07",
+        attemptedDate: "2024-07-01",
+        action: "update sales invoice",
+      })
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1", {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer token",
+        "If-Match": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ customerName: "New Name" }),
+    })
+
+    expect(res.status).toBe(423)
+    const json = await res.json()
+    expect(json.code).toBe("PERIOD_LOCKED")
+    expect(json.details.period).toBe("2024-07")
   })
 })
 

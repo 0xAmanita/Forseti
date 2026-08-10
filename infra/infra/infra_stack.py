@@ -205,6 +205,17 @@ class InfraStack(Stack):
             audit_log_table=database.audit_log_table,
         )
 
+        # Exposed for cross-stack wiring: PeriodApiStack (TX-05) is deployed
+        # as a separate CloudFormation stack (see app.py) because adding its
+        # resources here would push this stack over CloudFormation's hard
+        # 500-resources-per-stack ceiling - every microservice's own full
+        # REST API (RestApi + Deployment + Stage + Authorizer +
+        # GatewayResponses + per-method Resources/Permissions) adds ~30-40
+        # resources, and this stack was already close to the ceiling.
+        self.user_pool = cognito.user_pool
+        self.user_pool_client = cognito.user_pool_client
+        self.app_table = database.app_table
+
         # ====================================================================
         # CLOUDFORMATION OUTPUTS
         # ====================================================================

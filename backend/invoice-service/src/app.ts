@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
+import { PeriodLockedError } from "@ph-tax/shared"
 import invoicesRoutes from "./routes/invoices.routes"
 import reportsRoutes from "./routes/reports.routes"
 import memoRoutes from "./routes/memo.routes"
@@ -70,6 +71,25 @@ app.onError((err, c) => {
     path: c.req.path,
     method: c.req.method,
   })
+
+  if (err instanceof PeriodLockedError) {
+    return c.json(
+      {
+        success: false,
+        error: `Accounting period ${err.period} is locked; cannot ${err.action}`,
+        code: ErrorCode.PERIOD_LOCKED,
+        details: {
+          period: err.period,
+          attemptedDate: err.attemptedDate,
+          action: err.action,
+          lockedAt: err.lockedAt,
+          lockedBy: err.lockedBy,
+          lockReason: err.lockReason,
+        },
+      },
+      423
+    )
+  }
 
   if (err instanceof AppError) {
     return c.json(

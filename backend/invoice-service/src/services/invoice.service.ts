@@ -13,7 +13,12 @@ import {
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
-import { validateTIN, round2 } from "@ph-tax/shared"
+import {
+  validateTIN,
+  round2,
+  assertPeriodOpen,
+  assertPeriodsOpen,
+} from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import { getCurrentTimestamp, generateInvoiceNumber } from "../utils/validators"
@@ -222,6 +227,8 @@ export class InvoiceService {
     data: CreateInvoiceRequest,
     currentUser: ContextUser
   ): Promise<Invoice> {
+    await assertPeriodOpen(data.invoiceDate, "create sales invoice")
+
     const now = getCurrentTimestamp()
     const invoiceId = uuidv4()
     const result = computeInvoiceVat(data.lineItems, data.vatRate)
@@ -309,6 +316,11 @@ export class InvoiceService {
     if (!invoice) {
       throw new AppError(404, ErrorCode.NOT_FOUND, "Invoice not found")
     }
+
+    await assertPeriodsOpen(
+      [data.paymentDate, invoice.invoiceDate],
+      "record customer payment"
+    )
 
     const amount = round2(data.amount)
     const ewtAmount = round2(data.ewtAmount ?? 0)
@@ -574,6 +586,19 @@ export class InvoiceService {
     version: number,
     currentUser: ContextUser
   ): Promise<Invoice | null> {
+    const existing = await this.getById(invoiceId)
+    if (!existing) {
+      return null
+    }
+
+    // Period-lock guard (TX-05). Both the period the invoice currently sits
+    // in and the period it is being moved to must be open - moving a
+    // transaction out of a filed period is as damaging as editing it in place.
+    await assertPeriodsOpen(
+      [existing.invoiceDate, data.invoiceDate],
+      "update sales invoice"
+    )
+
     const now = getCurrentTimestamp()
 
     const updateExpressions: string[] = []
@@ -602,11 +627,8 @@ export class InvoiceService {
 
     if (data.lineItems || data.vatRate !== undefined) {
       const currentVatRate =
-        data.vatRate !== undefined
-          ? data.vatRate
-          : ((await this.getById(invoiceId))?.vatRate ?? 0.12)
-      const currentLineItems =
-        data.lineItems || (await this.getById(invoiceId))?.lineItems || []
+        data.vatRate !== undefined ? data.vatRate : (existing.vatRate ?? 0.12)
+      const currentLineItems = data.lineItems || existing.lineItems || []
 
       const lineItemsForCalc = currentLineItems.map((li) => ({
         description: li.description,
@@ -699,6 +721,8 @@ export class InvoiceService {
     if (!invoice) {
       return null
     }
+
+    await assertPeriodOpen(invoice.invoiceDate, "compute VAT")
 
     if (invoice.status !== "DRAFT") {
       throw new AppError(
@@ -807,6 +831,8 @@ export class InvoiceService {
       return null
     }
 
+    await assertPeriodOpen(invoice.invoiceDate, "issue sales invoice")
+
     if (invoice.status !== "DRAFT") {
       throw new AppError(
         422,
@@ -899,6 +925,8 @@ export class InvoiceService {
     if (!invoice) {
       return null
     }
+
+    await assertPeriodOpen(invoice.invoiceDate, "void sales invoice")
 
     if (invoice.status !== "ISSUED") {
       throw new AppError(
@@ -1058,6 +1086,10 @@ export class InvoiceService {
     currentUser: ContextUser
   ): Promise<ClassifyInvoiceResponse> {
     const existing = await this.getById(invoiceId)
+
+    if (existing) {
+      await assertPeriodOpen(existing.invoiceDate, "reclassify sales invoice")
+    }
 
     const sellerProfile = await CompanyProfileService.getActive()
     const activeVatRate =

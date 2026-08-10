@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { PeriodLockedError } from "@ph-tax/shared"
 import app from "../../app"
 import { SupplierPaymentService } from "../../services/supplier-payment.service"
 
@@ -96,6 +97,40 @@ describe("Purchase Invoice Payment API Routes", () => {
         success: true,
         data: mockPayment,
       })
+    })
+
+    it("returns 423 when the purchase invoice's period is locked", async () => {
+      mockVerify.mockResolvedValueOnce({
+        sub: "user-100",
+        email: "accountant@example.com",
+        "cognito:groups": ["Accountant"],
+      })
+
+      vi.mocked(SupplierPaymentService.recordPayment).mockRejectedValueOnce(
+        new PeriodLockedError({
+          period: "2026-08",
+          attemptedDate: "2026-08-06",
+          action: "record supplier payment",
+        })
+      )
+
+      const res = await app.request("/purchase-invoices/pi-100/payments", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          paymentDate: "2026-08-06",
+          amount: 4000,
+          paymentMethod: "BANK_TRANSFER",
+        }),
+      })
+
+      expect(res.status).toBe(423)
+      const body = await res.json()
+      expect(body.code).toBe("PERIOD_LOCKED")
+      expect(body.details.period).toBe("2026-08")
     })
   })
 

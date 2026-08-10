@@ -188,6 +188,15 @@ vi.mock("../audit.service", () => ({
   },
 }))
 
+vi.mock("@ph-tax/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ph-tax/shared")>()
+  return {
+    ...actual,
+    assertPeriodOpen: vi.fn().mockResolvedValue(undefined),
+    assertPeriodsOpen: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
 import { PurchaseInvoiceService } from "../purchase-invoice.service"
 
 const mockUser: ContextUser = {

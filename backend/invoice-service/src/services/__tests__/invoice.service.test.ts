@@ -205,6 +205,15 @@ vi.mock("@aws-sdk/lib-dynamodb", () => ({
   ScanCommand,
 }))
 
+vi.mock("@ph-tax/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ph-tax/shared")>()
+  return {
+    ...actual,
+    assertPeriodOpen: vi.fn().mockResolvedValue(undefined),
+    assertPeriodsOpen: vi.fn().mockResolvedValue(undefined),
+  }
+})
+
 import { InvoiceService } from "../invoice.service"
 
 const testUser = {

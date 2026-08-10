@@ -3,24 +3,36 @@ import os
 
 import aws_cdk as cdk
 from infra.infra_stack import InfraStack
+from infra.period_api_stack import PeriodApiStack
 
 app = cdk.App()
-InfraStack(
+
+# Account/Region-dependent features (cross-stack references, context
+# lookups) require both stacks to share the same explicit environment - a
+# stack synthesized as environment-agnostic can't be referenced by another
+# stack cross-stack the way PeriodApiStack references InfraStack here.
+env = cdk.Environment(
+    account=os.getenv("CDK_DEFAULT_ACCOUNT"), region=os.getenv("CDK_DEFAULT_REGION")
+)
+
+main_stack = InfraStack(
     app,
     "PHTaxDevStack",
     description="Philippine Tax Invoicing & Sales Management App - Davao Dev Squad",
-    # If you don't specify 'env', this stack will be environment-agnostic.
-    # Account/Region-dependent features and context lookups will not work,
-    # but a single synthesized template can be deployed anywhere.
-    # Uncomment the next line to specialize this stack for the AWS Account
-    # and Region that are implied by the current CLI configuration.
-    env=cdk.Environment(
-        account=os.getenv("CDK_DEFAULT_ACCOUNT"), region=os.getenv("CDK_DEFAULT_REGION")
-    ),
-    # Uncomment the next line if you know exactly what Account and Region you
-    # want to deploy the stack to. */
-    # env=cdk.Environment(account='123456789012', region='us-east-1'),
-    # For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
+    env=env,
 )
+
+# Accounting Period Locking (TX-05) - its own stack; see period_api_stack.py
+# for why it isn't folded into PHTaxDevStack directly.
+period_api_stack = PeriodApiStack(
+    app,
+    "PHTaxPeriodApiStack",
+    description="Accounting Period Locking API - Philippine Tax Invoicing App",
+    user_pool=main_stack.user_pool,
+    user_pool_client=main_stack.user_pool_client,
+    app_table=main_stack.app_table,
+    env=env,
+)
+period_api_stack.add_dependency(main_stack)
 
 app.synth()

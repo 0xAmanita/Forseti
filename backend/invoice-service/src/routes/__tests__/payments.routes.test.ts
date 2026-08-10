@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { PeriodLockedError } from "@ph-tax/shared"
 
 const mockVerify = vi.hoisted(() => vi.fn())
 vi.mock("aws-jwt-verify", () => ({
@@ -290,6 +291,32 @@ describe("POST /sales-invoices/:invoiceId/payments", () => {
     const json = await res.json()
     expect(json.code).toBe("CONFLICT")
     expect(AuditService.logPaymentRecorded).not.toHaveBeenCalled()
+  })
+
+  it("returns 423 when the invoice's period is locked", async () => {
+    authAs("Accountant")
+    vi.mocked(InvoiceService.recordPayment).mockRejectedValue(
+      new PeriodLockedError({
+        period: "2024-07",
+        attemptedDate: "2024-07-10",
+        action: "record customer payment",
+      })
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/payments", {
+      method: "POST",
+      headers: { Authorization: "Bearer token" },
+      body: JSON.stringify({
+        paymentDate: "2024-07-10",
+        amount: 50,
+        paymentMethod: "CASH",
+      }),
+    })
+
+    expect(res.status).toBe(423)
+    const json = await res.json()
+    expect(json.code).toBe("PERIOD_LOCKED")
+    expect(json.details.period).toBe("2024-07")
   })
 })
 

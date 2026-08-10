@@ -587,7 +587,8 @@ def test_invoice_lambda_role_grants_no_new_dynamodb_actions_for_si_07():
     the same existing invoice Lambda - it introduces no new DynamoDB access
     pattern, so the DynamoDB grant set must be exactly what it was before
     this ticket: no DeleteItem, and nothing beyond the five actions the
-    Lambda already had. Non-DynamoDB actions (e.g. X-Ray tracing, already
+    Lambda already had, plus BatchGetItem added later by TX-05 (period-lock
+    enforcement guard). Non-DynamoDB actions (e.g. X-Ray tracing, already
     enabled via `tracing=ACTIVE`) are out of scope for this check.
     """
     template = _synth_template()
@@ -610,6 +611,7 @@ def test_invoice_lambda_role_grants_no_new_dynamodb_actions_for_si_07():
     granted_dynamodb_actions = {a for a in granted_actions if a.startswith("dynamodb:")}
     expected_dynamodb_actions = {
         "dynamodb:GetItem",
+        "dynamodb:BatchGetItem",
         "dynamodb:PutItem",
         "dynamodb:UpdateItem",
         "dynamodb:Query",
@@ -620,3 +622,19 @@ def test_invoice_lambda_role_grants_no_new_dynamodb_actions_for_si_07():
         "invoice lambda role's dynamodb actions changed unexpectedly, "
         f"found: {sorted(granted_dynamodb_actions)}"
     )
+
+
+def test_period_api_is_not_part_of_this_stack():
+    """
+    PeriodApiConstruct (TX-05) is deployed in its own stack, PeriodApiStack
+    (see test_period_api_stack.py) - adding it here would push this stack
+    over CloudFormation's hard 500-resources-per-stack ceiling. This is a
+    regression guard against it being folded back in by accident.
+    """
+    template = _synth_template()
+
+    functions = template.find_resources(
+        "AWS::Lambda::Function",
+        {"Properties": Match.object_like({"FunctionName": "ph-tax-period-service"})},
+    )
+    assert functions == {}

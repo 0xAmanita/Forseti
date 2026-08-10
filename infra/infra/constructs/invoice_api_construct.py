@@ -90,10 +90,13 @@ class InvoiceApiConstruct(Construct):
         # covers writing AuditLog items (AUDITLOG#<entityId> / LOG#<timestamp>)
         # into this same table - see SPECIFICATIONS.md Section 4.
         # TransactWriteItems backs the atomic payment + invoice balance/status
-        # write used by the collections feature.
+        # write used by the collections feature. BatchGetItem backs the
+        # period-lock enforcement guard (TX-05), which batches lookups of
+        # PERIOD#<code> rows across the dates touched by a single write.
         app_table.grant(
             self.invoice_lambda,
             "dynamodb:GetItem",
+            "dynamodb:BatchGetItem",
             "dynamodb:PutItem",
             "dynamodb:UpdateItem",
             "dynamodb:Query",

@@ -14,7 +14,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb"
 import { v4 as uuidv4 } from "uuid"
-import { round2 } from "@ph-tax/shared"
+import { round2, assertPeriodsOpen } from "@ph-tax/shared"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 import {
@@ -77,6 +77,11 @@ export class SupplierPaymentService {
     creatorRole?: string
   ): Promise<SupplierPayment> {
     const invoice = await this.getPurchaseInvoice(purchaseInvoiceId)
+
+    await assertPeriodsOpen(
+      [input.paymentDate, invoice.invoiceDate],
+      "record supplier payment"
+    )
 
     // Invoice Status Guard (Cannot record payment against DRAFT or CANCELLED invoice)
     if (invoice.status === "DRAFT" || invoice.status === "CANCELLED") {

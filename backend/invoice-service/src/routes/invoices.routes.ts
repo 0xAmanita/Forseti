@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { PeriodLockedError } from "@ph-tax/shared"
 import { InvoiceService } from "../services/invoice.service"
 import { AuditService } from "../services/audit.service"
 import { CompanyProfileService } from "../services/company-profile.service"
@@ -75,6 +76,10 @@ invoices.post("/", requireAuth, async (c) => {
 
     return c.json({ success: true, data: invoice }, 201)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to create invoice", error)
 
     if (error instanceof AppError) {
@@ -278,6 +283,10 @@ invoices.patch("/:invoiceId", requireAuth, async (c) => {
 
     return c.json({ success: true, data: updated })
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to update invoice", error)
 
     if (error instanceof AppError) {
@@ -425,6 +434,10 @@ invoices.post("/:invoiceId/compute", requireAuth, async (c) => {
 
     return c.json({ success: true, data: computed })
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to compute invoice VAT", error)
 
     if (error instanceof AppError) {
@@ -518,6 +531,10 @@ invoices.post("/:invoiceId/issue", requireAuth, async (c) => {
 
     return c.json({ success: true, data: issued })
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to issue invoice", error)
 
     if (error instanceof AppError) {
@@ -609,6 +626,10 @@ invoices.post("/:invoiceId/void", requireAuth, async (c) => {
 
     return c.json({ success: true, data: voided })
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to void invoice", error)
 
     if (error instanceof AppError) {
@@ -673,6 +694,10 @@ invoices.post("/:invoiceId/classify", requireAuth, async (c) => {
 
     return c.json(response, 200)
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to classify invoice VAT line items", error)
 
     if (error instanceof AppError) {
@@ -762,6 +787,10 @@ invoices.post("/:invoiceId/payments", requireAuth, async (c) => {
       201
     )
   } catch (error) {
+    if (error instanceof PeriodLockedError) {
+      throw error
+    }
+
     logger.error("Failed to record invoice payment", error)
 
     if (error instanceof AppError) {

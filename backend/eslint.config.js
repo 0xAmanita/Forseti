@@ -26,6 +26,7 @@ export default [
             "invoice-service/vitest.config.ts",
             "invoice-series-service/vitest.config.ts",
             "shared/vitest.config.ts",
+            "period-service/vitest.config.ts",
             "invoice-series-service/scripts/setup-local-db.ts",
             "invoice-series-service/scripts/test-acceptance-criteria.ts",
             // invoice-service's and tax-rate-service's tsconfig.json exclude
@@ -42,6 +43,7 @@ export default [
             "invoice-service/src/services/__tests__/audit.service.test.ts",
             "invoice-service/src/services/__tests__/invoice.service.test.ts",
             "invoice-service/src/services/__tests__/memo.service.test.ts",
+            "invoice-service/src/services/__tests__/period-enforcement.test.ts",
             "invoice-service/src/services/__tests__/pdf-generation.service.test.ts",
             "invoice-service/src/services/__tests__/pdf-storage.service.test.ts",
             "invoice-service/src/services/__tests__/company-profile.service.test.ts",
@@ -51,6 +53,9 @@ export default [
             "invoice-service/src/utils/__tests__/validators.test.ts",
             "tax-rate-service/src/routes/__tests__/tax-rate.routes.test.ts",
             "tax-rate-service/src/services/__tests__/tax-rate.service.test.ts",
+            "period-service/src/services/__tests__/period.service.test.ts",
+            "period-service/src/services/__tests__/audit.service.test.ts",
+            "period-service/src/routes/__tests__/period.routes.test.ts",
           ],
           // 10 workspaces now each contribute a vitest.config.ts (plus a
           // handful of stray scripts/test files) to this list, past
