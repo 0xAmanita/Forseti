@@ -474,6 +474,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }, TAX_RATE_API_BASE),
+
+  // Executive Landing Dashboard API (RP-01)
+  getDashboardSummary: (params?: { dateFrom?: string; dateTo?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/dashboard${qs}`, {}, INVOICE_API_BASE);
+  },
 };
 
 if (typeof window !== 'undefined') {

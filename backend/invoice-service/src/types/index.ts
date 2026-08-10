@@ -891,6 +891,40 @@ export interface PurchaseInvoiceAttachmentListItem {
   expiresIn: number
 }
 
+// ---- Executive Landing Dashboard (RP-01) ----
+
+export interface DashboardReportQuery {
+  dateFrom?: string
+  dateTo?: string
+}
+
+export interface DashboardSummary {
+  dateFrom: string
+  dateTo: string
+  generatedAt: string
+  totalSales: number
+  totalPurchases: number
+  outputVat: number
+  inputVat: number
+  netVatPayable: number
+  totalWithholdingTax: number
+  accountsReceivableBalance: number
+  accountsPayableBalance: number
+  taxBreakdown: {
+    taxableSales: number
+    zeroRatedSales: number
+    vatExemptSales: number
+  }
+  arAgingSummary: ArAgingBucketSummary[]
+  apAgingSummary: {
+    current: number
+    days1To30: number
+    days31To60: number
+    days61To90: number
+    over90: number
+  }
+}
+
 // ---- Summary List of Sales & Purchases (SLSP) ----
 //
 // A BIR compliance/reporting layer over the existing Sales Invoice and

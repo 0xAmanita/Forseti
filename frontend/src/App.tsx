@@ -42,6 +42,7 @@ function App() {
           <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
           <Route path="/accept-invite" element={<PublicRoute><AcceptInvitationPage /></PublicRoute>} />
           <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/customers" element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
           <Route path="/invoice-series" element={<ProtectedRoute><InvoiceSeriesPage /></ProtectedRoute>} />
           <Route path="/seller-profile" element={<ProtectedRoute><SellerProfilePage /></ProtectedRoute>} />
