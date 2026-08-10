@@ -32,6 +32,8 @@ class InvoiceApiConstruct(Construct):
       POST /sales-invoices/{id}/compute, POST /sales-invoices/{id}/issue,
       POST /sales-invoices/{id}/void, GET /sales-invoices/{id}/pdf
     - GET /reports/ar-aging - Accounts Receivable aging report
+    - /tax/{proxy+} - Summary List of Sales & Purchases (SLSP):
+      POST /tax/slsp/generate, GET /tax/slsp, GET /tax/slsp/{period}
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
@@ -421,6 +423,18 @@ class InvoiceApiConstruct(Construct):
         withholding_tax_resource = self.api.root.add_resource("withholding-tax")
         withholding_tax_proxy = withholding_tax_resource.add_resource("{proxy+}")
         withholding_tax_proxy.add_method(
+            "ANY",
+            integration,
+            authorizer=authorizer,
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+        )
+
+        # /tax and /tax/{proxy+} - Summary List of Sales & Purchases (SLSP)
+        # sub-resources: POST /tax/slsp/generate, GET /tax/slsp,
+        # GET /tax/slsp/{period}
+        tax_resource = self.api.root.add_resource("tax")
+        tax_proxy = tax_resource.add_resource("{proxy+}")
+        tax_proxy.add_method(
             "ANY",
             integration,
             authorizer=authorizer,
