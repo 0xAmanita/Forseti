@@ -535,6 +535,7 @@ export type AuditEventType =
   | "PURCHASE_INVOICE_VAT_VALIDATED"
   | "ATTACHMENT_UPLOAD_INITIATED"
   | "ATTACHMENT_ARCHIVED"
+  | "SLSP_GENERATED"
 
 export interface InputVatValidationDiscrepancy {
   lineIndex?: number
@@ -888,4 +889,93 @@ export interface PurchaseInvoiceAttachmentListItem {
   createdAt: string
   url: string
   expiresIn: number
+}
+
+// ---- Summary List of Sales & Purchases (SLSP) ----
+//
+// A BIR compliance/reporting layer over the existing Sales Invoice and
+// Purchase Invoice systems. It NEVER recalculates VAT/Output VAT/Input VAT,
+// gross sales/purchases or classifications - it aggregates the figures
+// already computed and stored by the sales-invoice and purchase-invoice
+// services, and validates the transaction data required for a BIR submission.
+
+// Reporting period for an SLSP. Uses the application's existing period-code
+// convention (e.g. "2026-Q1" for a quarter or "2026-01" for a month),
+// matching the @ph-tax/shared period helpers.
+export type SlspPeriodCode = string
+
+// Side of transaction used in validation errors.
+export type SlspRecordKind = "SALES" | "PURCHASE"
+
+export interface SlspSalesRecord {
+  invoiceId: string
+  invoiceNumber: string
+  invoiceDate: string
+  customerTin: string
+  customerName: string
+  // Gross sales EXCLUSIVE of VAT = invoice.subtotal
+  // (taxable + zero-rated + VAT-exempt line amounts as computed by the
+  // sales-invoice VAT logic). NOT invoice.grandTotal, which includes Output VAT.
+  grossSales: number
+  outputVat: number
+  taxableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+}
+
+export interface SlspPurchaseRecord {
+  purchaseInvoiceId: string
+  supplierInvoiceNumber: string
+  invoiceDate: string
+  supplierTin: string
+  supplierName: string
+  // Gross purchases EXCLUSIVE of VAT = purchase-invoice.subtotal.
+  // NOT totalAmountDue, which is net of EWT, and not subtotal + Input VAT.
+  grossPurchases: number
+  inputVat: number
+  // Importation documentation is not modelled by the purchase-invoice
+  // service today, so this is always null (never fabricated).
+  importationDocuments: null
+}
+
+export interface SlspReportSummary {
+  salesCount: number
+  purchaseCount: number
+  totalGrossSales: number
+  totalOutputVat: number
+  totalGrossPurchases: number
+  totalInputVat: number
+}
+
+export interface SlspReport {
+  slspId: string
+  period: SlspPeriodCode
+  periodStart: string
+  periodEnd: string
+  generatedAt: string
+  generatedBy: string
+  generatedByEmail?: string
+  summary: SlspReportSummary
+  salesRecords: SlspSalesRecord[]
+  purchaseRecords: SlspPurchaseRecord[]
+}
+
+export interface SlspReportItem extends SlspReport {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  entityType: "SLSP_REPORT"
+}
+
+export interface GenerateSlspRequest {
+  period?: string
+}
+
+export interface SlspValidationIssue {
+  type: SlspRecordKind
+  transactionId: string
+  transactionNumber: string
+  field: string
+  message: string
 }

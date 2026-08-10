@@ -8,6 +8,7 @@ import memoRoutes from "./routes/memo.routes"
 import purchaseInvoicesRoutes from "./routes/purchase-invoices.routes"
 import purchasePaymentsRoutes from "./routes/purchase-payments.routes"
 import withholdingTaxRoutes from "./routes/withholding-tax.routes"
+import slspRoutes from "./routes/slsp.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
 
@@ -51,6 +52,7 @@ app.route("/sales-invoices", invoicesRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
 app.route("/reports", reportsRoutes)
 app.route("/withholding-tax", withholdingTaxRoutes)
+app.route("/tax/slsp", slspRoutes)
 app.route("/", memoRoutes)
 app.route("/", purchasePaymentsRoutes)
 
