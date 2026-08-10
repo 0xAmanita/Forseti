@@ -11,33 +11,38 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         display: 'flex', alignItems: 'center', height: 56, gap: 24,
       }}>
         <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>PH Tax App</span>
-        <NavLink to="/" end style={linkStyle}>Dashboard</NavLink>
-        <NavLink to="/customers" style={linkStyle}>Customers</NavLink>
-        <NavLink to="/invoices" style={linkStyle}>Invoices</NavLink>
-        <NavLink to="/reports/sales" style={linkStyle}>Sales Report</NavLink>
-        <NavLink to="/reports/purchases" style={linkStyle}>Purchase Report</NavLink>
-        <NavLink to="/purchase-invoices" style={linkStyle}>Purchase Invoices</NavLink>
-        <NavLink to="/withholding-tax/2307" style={linkStyle}>BIR 2307</NavLink>
-        <NavLink to="/invoice-series" style={linkStyle}>Invoice Series</NavLink>
-        <NavLink to="/seller-profile" style={linkStyle}>Seller Profile</NavLink>
-        {user?.role === 'Admin' && <NavLink to="/users" style={linkStyle}>Users</NavLink>}
+        <NavLink to="/" end style={getLinkStyle}>Dashboard</NavLink>
+        <NavLink to="/customers" style={getLinkStyle}>Customers</NavLink>
+        <NavLink to="/invoices" style={getLinkStyle}>Invoices</NavLink>
+        <NavLink to="/reports/sales" style={getLinkStyle}>Sales Report</NavLink>
+        <NavLink to="/reports/purchases" style={getLinkStyle}>Purchase Report</NavLink>
+        <NavLink to="/purchase-invoices" style={getLinkStyle}>Purchase Invoices</NavLink>
+        <NavLink to="/withholding-tax/2307" style={getLinkStyle}>BIR 2307</NavLink>
+        <NavLink to="/invoice-series" style={getLinkStyle}>Invoice Series</NavLink>
+        <NavLink to="/seller-profile" style={getLinkStyle}>Seller Profile</NavLink>
+        {user?.role === 'Admin' && <NavLink to="/users" style={getLinkStyle}>Users</NavLink>}
         {(user?.role === 'Admin' || user?.role === 'Accountant') && (
-          <NavLink to="/tax-rates" style={linkStyle}>Tax Rates</NavLink>
+          <NavLink to="/tax-rates" style={getLinkStyle}>Tax Rates</NavLink>
         )}
         {(user?.role === 'Admin' || user?.role === 'Accountant') && (
-          <NavLink to="/audit-logs" style={linkStyle}>Audit Logs</NavLink>
+          <NavLink to="/audit-logs" style={getLinkStyle}>Audit Logs</NavLink>
         )}
         <div style={{ marginLeft: 'auto', color: '#94a3b8', fontSize: 13 }}>
           {user?.email} ({user?.role})
         </div>
       </nav>
-      <main style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
+      <main style={{ padding: 24, maxWidth: 1200, margin: '0 auto' }}>
         {children}
       </main>
     </div>
   );
 }
 
-const linkStyle: React.CSSProperties = {
-  color: '#94a3b8', textDecoration: 'none', fontSize: 14, padding: '4px 0',
-};
+const getLinkStyle = ({ isActive }: { isActive: boolean }): React.CSSProperties => ({
+  color: isActive ? '#38bdf8' : '#94a3b8',
+  fontWeight: isActive ? 600 : 400,
+  textDecoration: 'none',
+  fontSize: 14,
+  padding: '4px 0',
+  borderBottom: isActive ? '2px solid #38bdf8' : 'none',
+});
