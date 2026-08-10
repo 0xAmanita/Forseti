@@ -963,7 +963,6 @@ export default function InvoicesPage() {
                     <option value={form.vatRate}>
                       {(parseFloat(form.vatRate) * 100).toFixed(0)}% Active Output VAT
                     </option>
-                    <option value="0.12">12% Standard Output VAT</option>
                     <option value="0.00">0% Zero-Rated / Exempt Sales</option>
                   </select>
                 </div>
