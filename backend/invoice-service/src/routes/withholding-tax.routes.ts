@@ -61,10 +61,23 @@ withholdingTaxRoutes.get("/2307", requireAuth, async (c) => {
   try {
     const year = c.req.query("year")
     const quarter = c.req.query("quarter")
+    const supplier =
+      c.req.query("supplier") ||
+      c.req.query("payeeName") ||
+      c.req.query("supplierName")
+    const certificateNumber = c.req.query("certificateNumber")
+    const dateFrom = c.req.query("dateFrom") || c.req.query("periodFrom")
+    const dateTo = c.req.query("dateTo") || c.req.query("periodTo")
+    const limit = c.req.query("limit")
 
     const certificates = await Bir2307Service.listCertificates({
       year: year ? Number(year) : undefined,
       quarter: quarter ? Number(quarter) : undefined,
+      supplier: supplier?.trim(),
+      certificateNumber: certificateNumber?.trim(),
+      dateFrom: dateFrom?.trim(),
+      dateTo: dateTo?.trim(),
+      limit: limit ? Number(limit) : undefined,
     })
 
     return c.json({ success: true, data: certificates })
