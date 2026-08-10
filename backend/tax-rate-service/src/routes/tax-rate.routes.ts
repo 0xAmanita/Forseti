@@ -119,6 +119,51 @@ taxRates.get(
 )
 
 /**
+ * GET /tax-rates/history?rateType=&atcCode=
+ *
+ * Returns all historical rate versions for a specific rateKey chronologically.
+ */
+taxRates.get(
+  "/history",
+  requireAuth,
+  requirePermission("tax-rates:read"),
+  async (c) => {
+    try {
+      const rateType = c.req.query("rateType")
+      assertValidRateType(rateType)
+
+      const rateKey = buildRateKey(rateType, c.req.query("atcCode"))
+      const versions = await TaxRateService.listAllVersions(rateKey)
+
+      return c.json({ success: true, data: versions })
+    } catch (error) {
+      logger.error("Failed to fetch tax rate history", error)
+
+      if (error instanceof AppError) {
+        return c.json(
+          {
+            success: false,
+            error: error.message,
+            code: error.code,
+            details: error.details,
+          },
+          error.statusCode
+        )
+      }
+
+      return c.json(
+        {
+          success: false,
+          error: "Failed to fetch tax rate history",
+          code: ErrorCode.INTERNAL_ERROR,
+        },
+        500 as const
+      )
+    }
+  }
+)
+
+/**
  * POST /tax-rates
  * Body: { rateType, atcCode?, effectiveFrom, effectiveTo?, rate, description? }
  *

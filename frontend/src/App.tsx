@@ -17,6 +17,7 @@ import Bir2307DetailPage from './pages/Bir2307DetailPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
 import CustomersPage from './pages/CustomersPage';
+import TaxRatesPage from './pages/TaxRatesPage';
 import Layout from './components/Layout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -45,6 +46,7 @@ function App() {
           <Route path="/seller-profile" element={<ProtectedRoute><SellerProfilePage /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
           <Route path="/audit-logs" element={<ProtectedRoute><AuditLogPage /></ProtectedRoute>} />
+          <Route path="/tax-rates" element={<ProtectedRoute><TaxRatesPage /></ProtectedRoute>} />
           <Route path="/invoices" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
           <Route path="/reports/sales" element={<ProtectedRoute><SalesReportPage /></ProtectedRoute>} />
           <Route path="/reports/purchases" element={<ProtectedRoute><PurchaseReportPage /></ProtectedRoute>} />

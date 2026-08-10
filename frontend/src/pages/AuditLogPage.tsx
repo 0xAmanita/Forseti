@@ -348,7 +348,7 @@ const today = new Date().toISOString().slice(0, 10);
                       <div>Customer: {inv.taxpayerName || 'N/A'}</div>
                       <div>TIN: {inv.tin || 'N/A'}</div>
                       <div>Subtotal: ₱{inv.amount?.toLocaleString() ?? '0'}</div>
-                      <div>VAT (12%): ₱{inv.taxAmount?.toLocaleString() ?? '0'}</div>
+                      <div>Output VAT: ₱{inv.taxAmount?.toLocaleString() ?? '0'}</div>
                       <div style={{ gridColumn: 'span 2', marginTop: 4, fontSize: 11 }}>
                         ID: <code style={{ color: '#38bdf8', background: '#1e293b', padding: '2px 4px', borderRadius: 3 }}>{inv.id}</code>
                       </div>

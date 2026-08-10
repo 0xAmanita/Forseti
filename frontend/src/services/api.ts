@@ -432,6 +432,36 @@ export const api = {
     a.remove();
     window.URL.revokeObjectURL(url);
   },
+
+  // Tax Rate management API (tax-rate-service)
+  getTaxRate: (params: { rateType: string; atcCode?: string; asOfDate?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/tax-rates${qs}`, {}, TAX_RATE_API_BASE);
+  },
+
+  getTaxRateHistory: (params: { rateType: string; atcCode?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/tax-rates/history${qs}`, {}, TAX_RATE_API_BASE);
+  },
+
+  createTaxRate: (data: {
+    rateType: string;
+    atcCode?: string;
+    effectiveFrom: string;
+    effectiveTo?: string | null;
+    rate: number;
+    description?: string;
+  }) =>
+    request('/tax-rates', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, TAX_RATE_API_BASE),
 };
 
 if (typeof window !== 'undefined') {
