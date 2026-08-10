@@ -56,12 +56,12 @@ jobs:
       - name: CDK synth
         run: |
           source .venv/bin/activate
-          cdk synth
+          cdk synth --all
 
       - name: CDK deploy
         run: |
           source .venv/bin/activate
-          cdk deploy --require-approval never --outputs-file cdk-outputs.json
+          cdk deploy --all --require-approval never --outputs-file cdk-outputs.json
 
       - name: Upload deployment outputs
         uses: actions/upload-artifact@v4
