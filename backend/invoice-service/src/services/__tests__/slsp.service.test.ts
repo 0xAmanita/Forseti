@@ -92,9 +92,10 @@ vi.mock("@aws-sdk/lib-dynamodb", () => ({
 }))
 
 vi.mock("../invoice.service", async () => {
-  const actual = await vi.importActual<typeof import("../invoice.service")>(
-    "../invoice.service"
-  )
+  const actual =
+    await vi.importActual<typeof import("../invoice.service")>(
+      "../invoice.service"
+    )
   return {
     ...actual,
     InvoiceService: {
@@ -128,7 +129,10 @@ function salesInvoice(id: string, overrides: Partial<FakeItem> = {}): FakeItem {
   }
 }
 
-function purchaseInvoice(id: string, overrides: Partial<FakeItem> = {}): FakeItem {
+function purchaseInvoice(
+  id: string,
+  overrides: Partial<FakeItem> = {}
+): FakeItem {
   return {
     PK: `PURCHASE_INVOICE#${id}`,
     SK: `METADATA#${id}`,
@@ -155,7 +159,12 @@ function purchaseInvoice(id: string, overrides: Partial<FakeItem> = {}): FakeIte
   }
 }
 
-const user = { userId: "u-1", email: "a@b.c", groups: [], role: "Accountant" } as never
+const user = {
+  userId: "u-1",
+  email: "a@b.c",
+  groups: [],
+  role: "Accountant",
+} as never
 
 async function captureError(fn: () => Promise<unknown>): Promise<AppError> {
   try {
@@ -188,7 +197,9 @@ describe("SlspService", () => {
     })
 
     it("rejects a missing period", async () => {
-      const err = await captureError(() => SlspService.generate(undefined, user))
+      const err = await captureError(() =>
+        SlspService.generate(undefined, user)
+      )
       expect(err).toBeInstanceOf(AppError)
       expect(err.statusCode).toBe(400)
     })
@@ -247,9 +258,18 @@ describe("SlspService", () => {
 
   describe("purchase records", () => {
     it("includes only posted purchases inside the period with input VAT", async () => {
-      store.set("PURCHASE_INVOICE#p#METADATA#p", purchaseInvoice("p", { invoiceDate: "2026-02-20" }))
-      store.set("PURCHASE_INVOICE#q#METADATA#q", purchaseInvoice("q", { status: "DRAFT", invoiceDate: "2026-02-01" }))
-      store.set("PURCHASE_INVOICE#r#METADATA#r", purchaseInvoice("r", { invoiceDate: "2026-04-05" }))
+      store.set(
+        "PURCHASE_INVOICE#p#METADATA#p",
+        purchaseInvoice("p", { invoiceDate: "2026-02-20" })
+      )
+      store.set(
+        "PURCHASE_INVOICE#q#METADATA#q",
+        purchaseInvoice("q", { status: "DRAFT", invoiceDate: "2026-02-01" })
+      )
+      store.set(
+        "PURCHASE_INVOICE#r#METADATA#r",
+        purchaseInvoice("r", { invoiceDate: "2026-04-05" })
+      )
 
       const report = await SlspService.generate("2026-Q1", user)
       expect(report.summary.purchaseCount).toBe(1)
@@ -280,12 +300,17 @@ describe("SlspService", () => {
   })
 
   describe("required transaction data validation", () => {
-    async function expectSalesIssue(overrides: Partial<FakeItem>, field: string) {
+    async function expectSalesIssue(
+      overrides: Partial<FakeItem>,
+      field: string
+    ) {
       const { InvoiceService } = await import("../invoice.service")
       ;(InvoiceService.list as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
         salesInvoice("a", overrides),
       ])
-      const err = await captureError(() => SlspService.generate("2026-Q1", user))
+      const err = await captureError(() =>
+        SlspService.generate("2026-Q1", user)
+      )
       expect(err).toBeInstanceOf(AppError)
       expect(err.statusCode).toBe(422)
       const errors = err.details?.errors as {
@@ -306,16 +331,21 @@ describe("SlspService", () => {
       [{ invoiceDate: "" }, "invoiceDate"],
       [{ subtotal: undefined }, "grossSales"],
       [{ outputVat: undefined }, "outputVat"],
-    ])("blocks generation on missing/invalid sales field %#", async (ov, field) => {
-      await expectSalesIssue(ov as Partial<FakeItem>, field as string)
-    })
+    ])(
+      "blocks generation on missing/invalid sales field %#",
+      async (ov, field) => {
+        await expectSalesIssue(ov as Partial<FakeItem>, field as string)
+      }
+    )
 
     it("surfaces the affected transaction number in validation errors", async () => {
       const { InvoiceService } = await import("../invoice.service")
       ;(InvoiceService.list as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
         salesInvoice("a", { customerTin: "" }),
       ])
-      const err = await captureError(() => SlspService.generate("2026-Q1", user))
+      const err = await captureError(() =>
+        SlspService.generate("2026-Q1", user)
+      )
       const errors = err.details?.errors as {
         transactionNumber: string
         message: string
@@ -329,7 +359,9 @@ describe("SlspService", () => {
         "PURCHASE_INVOICE#p#METADATA#p",
         purchaseInvoice("p", { supplierTin: "" })
       )
-      const err = await captureError(() => SlspService.generate("2026-Q1", user))
+      const err = await captureError(() =>
+        SlspService.generate("2026-Q1", user)
+      )
       expect(err.statusCode).toBe(422)
       const errors = err.details?.errors as {
         type: string
@@ -344,12 +376,25 @@ describe("SlspService", () => {
     it("orders sales records by date then invoice number ascending", async () => {
       const { InvoiceService } = await import("../invoice.service")
       ;(InvoiceService.list as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-        salesInvoice("a", { invoiceDate: "2026-03-01", invoiceNumber: "INV-Z" }),
-        salesInvoice("b", { invoiceDate: "2026-01-10", invoiceNumber: "INV-B" }),
-        salesInvoice("c", { invoiceDate: "2026-01-10", invoiceNumber: "INV-A" }),
+        salesInvoice("a", {
+          invoiceDate: "2026-03-01",
+          invoiceNumber: "INV-Z",
+        }),
+        salesInvoice("b", {
+          invoiceDate: "2026-01-10",
+          invoiceNumber: "INV-B",
+        }),
+        salesInvoice("c", {
+          invoiceDate: "2026-01-10",
+          invoiceNumber: "INV-A",
+        }),
       ])
       const report = await SlspService.generate("2026-Q1", user)
-      expect(report.salesRecords.map((r) => r.invoiceId)).toEqual(["c", "b", "a"])
+      expect(report.salesRecords.map((r) => r.invoiceId)).toEqual([
+        "c",
+        "b",
+        "a",
+      ])
     })
   })
 
@@ -360,7 +405,10 @@ describe("SlspService", () => {
         salesInvoice("a", { subtotal: 1000, outputVat: 120 }),
         salesInvoice("b", { subtotal: 2000, outputVat: 240 }),
       ])
-      store.set("PURCHASE_INVOICE#p#METADATA#p", purchaseInvoice("p", { subtotal: 500, totalVatAmount: 60 }))
+      store.set(
+        "PURCHASE_INVOICE#p#METADATA#p",
+        purchaseInvoice("p", { subtotal: 500, totalVatAmount: 60 })
+      )
 
       const report = await SlspService.generate("2026-Q1", user)
       expect(report.summary.salesCount).toBe(2)

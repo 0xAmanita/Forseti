@@ -108,7 +108,10 @@ function resolvePeriod(rawPeriod: string | undefined): {
 }
 
 function hasInvoiceNumber(invoice: Invoice): boolean {
-  return typeof invoice.invoiceNumber === "string" && invoice.invoiceNumber.trim() !== ""
+  return (
+    typeof invoice.invoiceNumber === "string" &&
+    invoice.invoiceNumber.trim() !== ""
+  )
 }
 
 function hasSupplierInvoiceNumber(invoice: PurchaseInvoiceItem): boolean {
@@ -132,7 +135,9 @@ function validateSalesRecord(
   invoice: Invoice,
   issues: SlspValidationIssue[]
 ): void {
-  const ref = hasInvoiceNumber(invoice) ? invoice.invoiceNumber : invoice.invoiceId
+  const ref = hasInvoiceNumber(invoice)
+    ? invoice.invoiceNumber
+    : invoice.invoiceId
 
   const tin = validateTIN(invoice.customerTin)
   if (!tin.valid) {
@@ -369,9 +374,7 @@ export class SlspService {
     // Regenerating a period overwrites its previous snapshot. Persisted under
     // a deterministic PK/SK per period so GET /tax/slsp/{period} is a single
     // point read and GET /tax/slsp lists reports via the SLSP_REPORTS GSI.
-    await docClient.send(
-      new PutCommand({ TableName: APP_TABLE, Item: item })
-    )
+    await docClient.send(new PutCommand({ TableName: APP_TABLE, Item: item }))
 
     AuditService.log({
       entityId: `SLSP#${period}`,

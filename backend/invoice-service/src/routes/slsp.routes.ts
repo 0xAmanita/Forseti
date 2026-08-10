@@ -67,7 +67,11 @@ slspRoutes.get("/", requireAuth, async (c) => {
     }
 
     logger.error("Failed to list SLSP reports", error)
-    throw new AppError(500, ErrorCode.INTERNAL_ERROR, "Failed to list SLSP reports")
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to list SLSP reports"
+    )
   }
 })
 
@@ -102,7 +106,11 @@ slspRoutes.get("/:period", requireAuth, async (c) => {
     }
 
     logger.error("Failed to retrieve SLSP report", error)
-    throw new AppError(500, ErrorCode.INTERNAL_ERROR, "Failed to retrieve SLSP report")
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to retrieve SLSP report"
+    )
   }
 })
 
