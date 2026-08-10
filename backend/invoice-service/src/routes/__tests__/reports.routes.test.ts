@@ -3,6 +3,7 @@ import app from "../../app"
 import { ArAgingService } from "../../services/ar-aging.service"
 import { ApAgingService } from "../../services/ap-aging.service"
 import { SalesReportService } from "../../services/sales-report.service"
+import { PurchaseReportService } from "../../services/purchase-report.service"
 
 // Mock Cognito Jwt Verifier
 const mockVerify = vi.hoisted(() => vi.fn())
@@ -58,6 +59,12 @@ vi.mock("../../services/sales-report.service", () => ({
   },
 }))
 
+vi.mock("../../services/purchase-report.service", () => ({
+  PurchaseReportService: {
+    generate: vi.fn(),
+  },
+}))
+
 function authAs(role: string) {
   mockVerify.mockResolvedValue({
     sub: "user-1",
@@ -100,6 +107,7 @@ describe("Reports API Routes", () => {
     vi.mocked(ArAgingService.generateReport).mockReset()
     vi.mocked(ApAgingService.generateApAgingReport).mockReset()
     vi.mocked(SalesReportService.generate).mockReset()
+    vi.mocked(PurchaseReportService.generate).mockReset()
   })
 
   describe("GET /reports/ar-aging", () => {
@@ -256,6 +264,82 @@ describe("Reports API Routes", () => {
       })
       expect(res.status).toBe(400)
       expect(SalesReportService.generate).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("GET /reports/purchases", () => {
+    const basePurchaseReport = {
+      dateFrom: "2026-08-01",
+      dateTo: "2026-08-31",
+      generatedAt: "2026-08-31T00:00:00.000Z",
+      filters: {},
+      summary: {
+        totalPurchases: 112,
+        taxablePurchases: 100,
+        inputVat: 12,
+        claimableInputVat: 12,
+        expandedWithholdingTax: 2,
+        netPayable: 110,
+        transactionCount: 1,
+      },
+      transactions: [
+        {
+          purchaseInvoiceId: "purchase-1",
+          invoiceNumber: "PI-260801-AAAA",
+          invoiceDate: "2026-08-01",
+          supplierId: "supp-001",
+          supplierName: "Acme Suppliers",
+          status: "POSTED",
+          totalPurchases: 112,
+          taxablePurchases: 100,
+          inputVat: 12,
+          claimableInputVat: 12,
+          expandedWithholdingTax: 2,
+          netPayable: 110,
+        },
+      ],
+    }
+
+    it("returns the report envelope and forwards query filters", async () => {
+      authAs("Accountant")
+      vi.mocked(PurchaseReportService.generate).mockResolvedValue(
+        basePurchaseReport as any
+      )
+
+      const res = await app.request(
+        "/reports/purchases?dateFrom=2026-08-01&dateTo=2026-08-31&supplierId=supp-001&status=POSTED",
+        { headers: { Authorization: "Bearer token" } }
+      )
+
+      expect(res.status).toBe(200)
+      const json = await res.json()
+      expect(json.success).toBe(true)
+      expect(json.data).toEqual(basePurchaseReport)
+      expect(PurchaseReportService.generate).toHaveBeenCalledWith({
+        dateFrom: "2026-08-01",
+        dateTo: "2026-08-31",
+        supplierId: "supp-001",
+        status: "POSTED",
+      })
+    })
+
+    it("returns 400 when dateFrom is after dateTo", async () => {
+      authAs("Accountant")
+      const res = await app.request(
+        "/reports/purchases?dateFrom=2026-08-31&dateTo=2026-08-01",
+        { headers: { Authorization: "Bearer token" } }
+      )
+      expect(res.status).toBe(400)
+      expect(PurchaseReportService.generate).not.toHaveBeenCalled()
+    })
+
+    it("returns 400 for an invalid purchase invoice status filter", async () => {
+      authAs("Accountant")
+      const res = await app.request("/reports/purchases?status=VOID", {
+        headers: { Authorization: "Bearer token" },
+      })
+      expect(res.status).toBe(400)
+      expect(PurchaseReportService.generate).not.toHaveBeenCalled()
     })
   })
 })

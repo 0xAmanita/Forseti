@@ -635,6 +635,13 @@ export interface PurchaseInvoice {
   totalEwtWithheld?: number
   outstandingBalance?: number
   paymentStatus?: PaymentStatus
+  // Input VAT validation fields, written by the VAT validation endpoint
+  // (POST /purchase-invoices/:id/validate-vat). Present only after that
+  // validation has run; when absent the claimable amount is derived from the
+  // supplier's VAT-registered status (see purchase-report.service).
+  claimableInputVat?: number
+  nonClaimableInputVat?: number
+  vatValidationStatus?: "VALIDATED" | "DISCREPANCY"
   // Invoice-level ATC override. Takes precedence over the supplier's default
   // ATC when computing EWT. Never mutates the supplier's own configuration.
   atcCode?: string
@@ -800,6 +807,57 @@ export interface SalesReport {
   }
   summary: SalesReportSummary
   transactions: SalesTransactionLine[]
+}
+
+// ---- Purchase & Input VAT Report (GET /reports/purchases) ----
+//
+// This report is a projection/aggregation layer over the existing
+// purchase-invoice model. It never recalculates taxes independently; it
+// aggregates the VAT, Input VAT, claimable Input VAT, EWT and net payable
+// figures already computed and persisted by the purchase-invoice service.
+
+export interface PurchaseReportQuery {
+  dateFrom?: string
+  dateTo?: string
+  supplierId?: string
+  status?: PurchaseInvoiceStatus
+}
+
+export interface PurchaseReportSummary {
+  totalPurchases: number
+  taxablePurchases: number
+  inputVat: number
+  claimableInputVat: number
+  expandedWithholdingTax: number
+  netPayable: number
+  transactionCount: number
+}
+
+export interface PurchaseTransactionLine {
+  purchaseInvoiceId: string
+  invoiceNumber: string
+  invoiceDate: string
+  supplierId: string
+  supplierName: string
+  status: PurchaseInvoiceStatus
+  totalPurchases: number
+  taxablePurchases: number
+  inputVat: number
+  claimableInputVat: number
+  expandedWithholdingTax: number
+  netPayable: number
+}
+
+export interface PurchaseReport {
+  dateFrom: string
+  dateTo: string
+  generatedAt: string
+  filters: {
+    supplierId?: string
+    status?: PurchaseInvoiceStatus
+  }
+  summary: PurchaseReportSummary
+  transactions: PurchaseTransactionLine[]
 }
 
 // ---- Purchase invoice attachments (PI-05, backed by shared ph-tax-attachments / DS-03) ----

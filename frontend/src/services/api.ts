@@ -221,6 +221,14 @@ export const api = {
     return request(`/reports/sales${qs}`, {}, INVOICE_API_BASE);
   },
 
+  getPurchaseReport: (params?: { dateFrom?: string; dateTo?: string; supplierId?: string; status?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/purchases${qs}`, {}, INVOICE_API_BASE);
+  },
+
   createInvoiceV2: (data: {
     customerName: string;
     customerAddress: string;
