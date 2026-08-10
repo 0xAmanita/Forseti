@@ -13,6 +13,7 @@ import { ArAgingService } from "../services/ar-aging.service"
 import { ApAgingService } from "../services/ap-aging.service"
 import { SalesReportService } from "../services/sales-report.service"
 import { PurchaseReportService } from "../services/purchase-report.service"
+import { DashboardService } from "../services/dashboard.service"
 import { logger } from "../utils/logger"
 import {
   AppError,
@@ -189,6 +190,45 @@ reportsRoutes.get("/ap-aging", requireAuth, async (c) => {
       500,
       ErrorCode.INTERNAL_ERROR,
       "Failed to generate AP Aging Report"
+    )
+  }
+})
+
+/**
+ * GET /reports/dashboard
+ * Executive Landing Dashboard Summary API
+ * Query params: dateFrom (optional YYYY-MM-DD), dateTo (optional YYYY-MM-DD)
+ */
+reportsRoutes.get("/dashboard", requireAuth, async (c) => {
+  try {
+    const dateFrom = c.req.query("dateFrom")
+    const dateTo = c.req.query("dateTo")
+
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Start date cannot be later than the end date",
+        { field: "dateFrom" }
+      )
+    }
+
+    const summary = await DashboardService.generate({
+      ...(dateFrom ? { dateFrom } : {}),
+      ...(dateTo ? { dateTo } : {}),
+    })
+
+    return c.json({ success: true, data: summary })
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Failed to generate dashboard summary", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate dashboard summary"
     )
   }
 })
