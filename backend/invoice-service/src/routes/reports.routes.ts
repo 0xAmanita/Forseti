@@ -12,8 +12,15 @@ import { requireAuth } from "../middleware/auth.middleware"
 import { ArAgingService } from "../services/ar-aging.service"
 import { ApAgingService } from "../services/ap-aging.service"
 import { SalesReportService } from "../services/sales-report.service"
+import { PurchaseReportService } from "../services/purchase-report.service"
 import { logger } from "../utils/logger"
-import { AppError, ErrorCode, HonoVariables, InvoiceStatus } from "../types"
+import {
+  AppError,
+  ErrorCode,
+  HonoVariables,
+  InvoiceStatus,
+  PurchaseInvoiceStatus,
+} from "../types"
 
 const reportsRoutes = new Hono<{ Variables: HonoVariables }>()
 
@@ -94,6 +101,62 @@ reportsRoutes.get("/sales", requireAuth, async (c) => {
       500,
       ErrorCode.INTERNAL_ERROR,
       "Failed to generate sales report"
+    )
+  }
+})
+
+/**
+ * GET /reports/purchases
+ * Generate the Purchase & Input VAT report for a reporting period.
+ * Filters: dateFrom, dateTo, supplierId, status (DRAFT | POSTED | CANCELLED).
+ */
+reportsRoutes.get("/purchases", requireAuth, async (c) => {
+  try {
+    const dateFrom = c.req.query("dateFrom") ?? ""
+    const dateTo = c.req.query("dateTo") ?? ""
+    const supplierId = c.req.query("supplierId")?.trim()
+    const rawStatus = c.req.query("status")
+
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Start date cannot be later than the end date",
+        { field: "dateFrom" }
+      )
+    }
+
+    let status: PurchaseInvoiceStatus | undefined
+    if (rawStatus) {
+      if (!["DRAFT", "POSTED", "CANCELLED"].includes(rawStatus)) {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "Invalid purchase invoice status filter",
+          { field: "status" }
+        )
+      }
+      status = rawStatus as PurchaseInvoiceStatus
+    }
+
+    const report = await PurchaseReportService.generate({
+      ...(dateFrom ? { dateFrom } : {}),
+      ...(dateTo ? { dateTo } : {}),
+      ...(supplierId ? { supplierId } : {}),
+      ...(status ? { status } : {}),
+    })
+
+    return c.json({ success: true, data: report })
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Failed to generate purchase report", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate purchase report"
     )
   }
 })

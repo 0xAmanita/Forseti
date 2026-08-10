@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import CustomerAutocomplete from '../components/CustomerAutocomplete';
 import type { CustomerItem } from '../components/CustomerAutocomplete';
@@ -111,18 +111,21 @@ export default function SalesReportPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleApply = async () => {
-    if (!validate()) return;
+  const buildParams = (): Record<string, string> => {
+    const params: Record<string, string> = {};
+    if (dateFrom) params.dateFrom = dateFrom;
+    if (dateTo) params.dateTo = dateTo;
+    if (customerName.trim()) params.customerName = customerName.trim();
+    if (status !== 'ALL') params.status = status;
+    return params;
+  };
+
+  const runReport = useCallback(async (params: Record<string, string>) => {
     setLoading(true);
     setLoadError(null);
     setReport(null);
     setExportNotice(null);
     try {
-      const params: Record<string, string> = {};
-      if (dateFrom) params.dateFrom = dateFrom;
-      if (dateTo) params.dateTo = dateTo;
-      if (customerName.trim()) params.customerName = customerName.trim();
-      if (status !== 'ALL') params.status = status;
       const res = await api.getSalesReport(params);
       if (res.success && res.data) {
         setReport(res.data);
@@ -134,17 +137,34 @@ export default function SalesReportPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  // Load the report immediately with the default reporting period (current
+  // month-to-date) without requiring the user to click Apply Filters first.
+  useEffect(() => {
+    runReport({ dateFrom, dateTo });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleApply = async () => {
+    if (!validate()) return;
+    await runReport(buildParams());
   };
 
-  const handleReset = () => {
-    setDateFrom(new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10));
-    setDateTo(today.toISOString().slice(0, 10));
+  const handleReset = async () => {
+    const defaults = {
+      dateFrom: new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10),
+      dateTo: today.toISOString().slice(0, 10),
+    };
+    setDateFrom(defaults.dateFrom);
+    setDateTo(defaults.dateTo);
     setCustomerName('');
     setStatus('ALL');
     setFieldErrors({});
     setLoadError(null);
     setReport(null);
     setExportNotice(null);
+    await runReport(defaults);
   };
 
   const handleClearCustomer = () => {
