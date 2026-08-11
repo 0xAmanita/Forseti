@@ -1,3 +1,5 @@
+import type { ApiResponse, CreateMemoInput, Memo } from '../types';
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
@@ -270,6 +272,22 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }, INVOICE_API_BASE),
+
+  // Credit & Debit Memos API (BIR RR 7-2024 / EOPT Act)
+  createCreditMemo: (data: CreateMemoInput): Promise<ApiResponse<Memo>> =>
+    request('/credit-memos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE) as Promise<ApiResponse<Memo>>,
+
+  createDebitMemo: (data: CreateMemoInput): Promise<ApiResponse<Memo>> =>
+    request('/debit-memos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE) as Promise<ApiResponse<Memo>>,
+
+  getInvoiceMemos: (invoiceId: string): Promise<ApiResponse<Memo[]>> =>
+    request(`/sales-invoices/${invoiceId}/memos`, {}, INVOICE_API_BASE) as Promise<ApiResponse<Memo[]>>,
 
   // Seller profile API endpoints
   createProfile: (data: Record<string, unknown>) =>
