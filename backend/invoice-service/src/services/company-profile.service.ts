@@ -26,10 +26,24 @@ export class CompanyProfileService {
       })
     )
 
-    const item = result.Items?.[0]
-    if (!item) {
+    const items = result.Items
+    if (!items || items.length === 0) {
       return null
     }
+
+    // The app targets a single Profile record, but when several exist the
+    // Scan order is undefined. Pick the most recently touched record so the
+    // "active" seller is deterministic and matches the profile the user last
+    // edited (updatedAt is only written on update; created-before-edit records
+    // fall back to createdAt).
+    const item = [...items].sort((a, b) => {
+      const aTime = (a.updatedAt ?? a.createdAt ?? "") as string
+      const bTime = (b.updatedAt ?? b.createdAt ?? "") as string
+      return (
+        bTime.localeCompare(aTime) ||
+        (a.profileId ?? "").localeCompare(b.profileId ?? "")
+      )
+    })[0]
 
     return {
       registeredName: item.registeredName as string,
@@ -39,6 +53,7 @@ export class CompanyProfileService {
       lineOfBusiness: item.lineOfBusiness as string,
       taxType: item.taxType as CompanyProfileForPdf["taxType"],
       zipCode: item.zipCode as string,
+      version: Number(item.version ?? 0),
     }
   }
 }

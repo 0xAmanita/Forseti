@@ -9,6 +9,7 @@ const company: CompanyProfileForPdf = {
   registeredAddress: "123 Test St, Makati City",
   lineOfBusiness: "Consulting Services",
   taxType: "VAT",
+  version: 1,
 }
 
 function buildInvoice(overrides: Partial<Invoice> = {}): Invoice {
@@ -97,6 +98,20 @@ describe("PdfGenerationService", () => {
   it("falls back to base VAT fields when summaryTotals is absent", async () => {
     const bytes = await PdfGenerationService.generate({
       invoice: buildInvoice({ summaryTotals: undefined }),
+      company,
+    })
+    expectValidPdf(bytes)
+  })
+
+  it("renders a legacy invoice that lacks classification fields without crashing", async () => {
+    const bytes = await PdfGenerationService.generate({
+      invoice: buildInvoice({
+        summaryTotals: undefined,
+        taxableSales: undefined,
+        zeroRatedSales: undefined,
+        vatExemptSales: undefined,
+        outputVat: undefined,
+      }),
       company,
     })
     expectValidPdf(bytes)

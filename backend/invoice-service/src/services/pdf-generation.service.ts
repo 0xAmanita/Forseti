@@ -48,6 +48,10 @@ const TABLE_WIDTH = TABLE_COLUMNS.reduce((sum, col) => sum + col.width, 0)
 
 const MANILA_TIME_ZONE = "Asia/Manila"
 
+function roundNumberOr(n: number | undefined): number {
+  return typeof n === "number" && !isNaN(n) ? n : 0
+}
+
 export class PdfGenerationService {
   static async generate(input: InvoicePdfInput): Promise<Uint8Array> {
     try {
@@ -420,15 +424,21 @@ function drawVatSummary(
   let y = startY
   const summary = invoice.summaryTotals
 
-  const vatableSales = summary ? summary.vatable_sales : invoice.taxableSales
+  const vatableSales = summary
+    ? roundNumberOr(summary.vatable_sales)
+    : roundNumberOr(invoice.taxableSales ?? invoice.subtotal)
   const zeroRatedSales = summary
-    ? summary.zero_rated_sales
-    : invoice.zeroRatedSales
+    ? roundNumberOr(summary.zero_rated_sales)
+    : roundNumberOr(invoice.zeroRatedSales)
   const vatExemptSales = summary
-    ? summary.vat_exempt_sales
-    : invoice.vatExemptSales
-  const vatAmount = summary ? summary.vat_amount : invoice.outputVat
-  const totalAmountDue = summary ? summary.total_amount_due : invoice.grandTotal
+    ? roundNumberOr(summary.vat_exempt_sales)
+    : roundNumberOr(invoice.vatExemptSales)
+  const vatAmount = summary
+    ? roundNumberOr(summary.vat_amount)
+    : roundNumberOr(invoice.outputVat ?? invoice.vatAmount)
+  const totalAmountDue = summary
+    ? roundNumberOr(summary.total_amount_due)
+    : roundNumberOr(invoice.grandTotal)
 
   const rows: { label: string; value: number; bold?: boolean }[] = [
     { label: "VATable Sales", value: vatableSales },

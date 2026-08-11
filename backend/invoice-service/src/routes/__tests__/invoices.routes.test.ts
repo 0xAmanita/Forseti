@@ -65,7 +65,7 @@ vi.mock("../../services/pdf-generation.service", () => ({
 
 vi.mock("../../services/pdf-storage.service", () => ({
   PdfStorageService: {
-    getCachedVersion: vi.fn(),
+    getCachedVersions: vi.fn(),
     putGeneratedPdf: vi.fn(),
     createPresignedDownloadUrl: vi.fn(),
   },
@@ -133,7 +133,7 @@ beforeEach(() => {
   vi.mocked(AuditService.logInvoicePdfGenerated).mockReset()
   vi.mocked(CompanyProfileService.getActive).mockReset()
   vi.mocked(PdfGenerationService.generate).mockReset()
-  vi.mocked(PdfStorageService.getCachedVersion).mockReset()
+  vi.mocked(PdfStorageService.getCachedVersions).mockReset()
   vi.mocked(PdfStorageService.putGeneratedPdf).mockReset()
   vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockReset()
 })
@@ -876,6 +876,7 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     registeredAddress: "123 Rizal St, Makati City",
     lineOfBusiness: "Retail",
     taxType: "VAT" as const,
+    version: 1,
   }
 
   const presignedDownload = {
@@ -887,7 +888,10 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     authAs("Encoder")
     vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
     vi.mocked(CompanyProfileService.getActive).mockResolvedValue(companyProfile)
-    vi.mocked(PdfStorageService.getCachedVersion).mockResolvedValue(null)
+    vi.mocked(PdfStorageService.getCachedVersions).mockResolvedValue({
+      invoiceVersion: null,
+      profileVersion: null,
+    })
     vi.mocked(PdfGenerationService.generate).mockResolvedValue(
       new Uint8Array([1, 2, 3])
     )
@@ -919,7 +923,8 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     expect(PdfStorageService.putGeneratedPdf).toHaveBeenCalledWith(
       "invoice-1",
       expect.any(Uint8Array),
-      pdfIssuedInvoice.version
+      pdfIssuedInvoice.version,
+      companyProfile.version
     )
     expect(AuditService.logInvoicePdfGenerated).toHaveBeenCalledWith(
       "invoice-1",
@@ -933,9 +938,10 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     authAs("Encoder")
     vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
     vi.mocked(CompanyProfileService.getActive).mockResolvedValue(companyProfile)
-    vi.mocked(PdfStorageService.getCachedVersion).mockResolvedValue(
-      pdfIssuedInvoice.version
-    )
+    vi.mocked(PdfStorageService.getCachedVersions).mockResolvedValue({
+      invoiceVersion: pdfIssuedInvoice.version,
+      profileVersion: companyProfile.version,
+    })
     vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockResolvedValue(
       presignedDownload
     )
@@ -953,6 +959,39 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     expect(PdfStorageService.createPresignedDownloadUrl).toHaveBeenCalledWith(
       "invoice-1",
       `${pdfIssuedInvoice.invoiceNumber}.pdf`
+    )
+  })
+
+  it("regenerates the PDF when the company profile version changed even if the invoice version matches", async () => {
+    authAs("Encoder")
+    vi.mocked(InvoiceService.getById).mockResolvedValue(pdfIssuedInvoice)
+    vi.mocked(CompanyProfileService.getActive).mockResolvedValue({
+      ...companyProfile,
+      version: 2,
+    })
+    vi.mocked(PdfStorageService.getCachedVersions).mockResolvedValue({
+      invoiceVersion: pdfIssuedInvoice.version,
+      profileVersion: 1,
+    })
+    vi.mocked(PdfGenerationService.generate).mockResolvedValue(
+      new Uint8Array([1, 2, 3])
+    )
+    vi.mocked(PdfStorageService.createPresignedDownloadUrl).mockResolvedValue(
+      presignedDownload
+    )
+
+    const res = await app.request("/sales-invoices/invoice-1/pdf", {
+      method: "GET",
+      headers: { Authorization: "Bearer token" },
+    })
+
+    expect(res.status).toBe(200)
+    expect(PdfGenerationService.generate).toHaveBeenCalledTimes(1)
+    expect(PdfStorageService.putGeneratedPdf).toHaveBeenCalledWith(
+      "invoice-1",
+      expect.any(Uint8Array),
+      pdfIssuedInvoice.version,
+      2
     )
   })
 
@@ -999,7 +1038,7 @@ describe("GET /sales-invoices/:invoiceId/pdf", () => {
     expect(res.status).toBe(422)
     const json = await res.json()
     expect(json.code).toBe("COMPANY_PROFILE_NOT_CONFIGURED")
-    expect(PdfStorageService.getCachedVersion).not.toHaveBeenCalled()
+    expect(PdfStorageService.getCachedVersions).not.toHaveBeenCalled()
   })
 
   it("returns 401 without an Authorization header", async () => {

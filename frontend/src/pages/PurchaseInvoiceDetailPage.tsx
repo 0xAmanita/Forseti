@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import SparkMD5 from 'spark-md5';
 import { api } from '../services/api';
 import FileDropzone from '../components/FileDropzone';
+import { useRBAC } from '../hooks/useRBAC';
 import type { PurchaseInvoiceAttachmentListItem } from '../types';
 
 type VatType = 'VATABLE' | 'ZERO_RATED' | 'EXEMPT';
@@ -154,6 +155,7 @@ function uploadToS3(url: string, file: File, contentMD5: string, onProgress: (p:
 }
 
 export default function PurchaseInvoiceDetailPage() {
+  const { canPostPurchaseInvoice, canComputeEwt } = useRBAC();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [invoice, setInvoice] = useState<PurchaseInvoice | null>(null);
@@ -350,7 +352,7 @@ export default function PurchaseInvoiceDetailPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <button onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>&larr; Back to Purchase Invoices</button>
         
-        {invoice.status === 'DRAFT' && (
+        {invoice.status === 'DRAFT' && canPostPurchaseInvoice && (
           <button
             onClick={handlePostInvoice}
             disabled={posting}
@@ -451,7 +453,7 @@ export default function PurchaseInvoiceDetailPage() {
       <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h4 style={{ margin: 0, fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>EWT (Withholding Tax)</h4>
-          {invoice.status === 'DRAFT' && (
+          {invoice.status === 'DRAFT' && canComputeEwt && (
             <button
               onClick={handleComputeEwt}
               disabled={computingEwt}

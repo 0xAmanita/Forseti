@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import type { ArAgingReport, ApAgingReport } from '../types';
 
 export type ReportInvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
 
@@ -210,3 +211,287 @@ export function exportPurchaseReportXlsx(report: PurchaseReport): void {
   XLSX.utils.book_append_sheet(wb, ws, 'Purchase Report');
   XLSX.writeFile(wb, purchaseFilename('xlsx', report.dateFrom, report.dateTo));
 }
+
+// ---- Summary List of Sales & Purchases (SLSP) ----
+
+export interface SlspReportData {
+  period: string;
+  periodStart: string;
+  periodEnd: string;
+  salesRecords: {
+    invoiceNumber: string;
+    invoiceDate: string;
+    customerTin: string;
+    customerName: string;
+    grossSales: number;
+    outputVat: number;
+    taxableSales: number;
+    zeroRatedSales: number;
+    vatExemptSales: number;
+  }[];
+  purchaseRecords: {
+    supplierInvoiceNumber: string;
+    invoiceDate: string;
+    supplierTin: string;
+    supplierName: string;
+    grossPurchases: number;
+    inputVat: number;
+  }[];
+}
+
+const SLSP_SALES_HEADERS = [
+  'Document #',
+  'Transaction Date',
+  'Customer TIN',
+  'Customer Name',
+  'Gross Sales (excl. VAT)',
+  'Taxable Sales',
+  'Zero-Rated Sales',
+  'VAT-Exempt Sales',
+  'Output VAT',
+];
+
+const SLSP_PURCHASE_HEADERS = [
+  'Document #',
+  'Transaction Date',
+  'Supplier TIN',
+  'Supplier Name',
+  'Gross Purchases (excl. VAT)',
+  'Input VAT',
+];
+
+function slspFilename(side: string, extension: string, period: string): string {
+  return `slsp-${side}_${period}.${extension}`;
+}
+
+function buildSlspSalesRows(report: SlspReportData): (string | number)[][] {
+  const rows: (string | number)[][] = [SLSP_SALES_HEADERS];
+  report.salesRecords.forEach((t) => {
+    rows.push([
+      t.invoiceNumber,
+      t.invoiceDate,
+      t.customerTin,
+      t.customerName,
+      t.grossSales,
+      t.taxableSales,
+      t.zeroRatedSales,
+      t.vatExemptSales,
+      t.outputVat,
+    ]);
+  });
+  return rows;
+}
+
+function buildSlspPurchaseRows(report: SlspReportData): (string | number)[][] {
+  const rows: (string | number)[][] = [SLSP_PURCHASE_HEADERS];
+  report.purchaseRecords.forEach((t) => {
+    rows.push([
+      t.supplierInvoiceNumber,
+      t.invoiceDate,
+      t.supplierTin,
+      t.supplierName,
+      t.grossPurchases,
+      t.inputVat,
+    ]);
+  });
+  return rows;
+}
+
+function exportSlspCsv(report: SlspReportData, side: 'sales' | 'purchases'): void {
+  const rows = side === 'sales' ? buildSlspSalesRows(report) : buildSlspPurchaseRows(report);
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, slspFilename(side, 'csv', report.period));
+}
+
+function exportSlspXlsx(report: SlspReportData, side: 'sales' | 'purchases'): void {
+  const rows = side === 'sales' ? buildSlspSalesRows(report) : buildSlspPurchaseRows(report);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `SLSP ${side === 'sales' ? 'Sales' : 'Purchases'}`);
+  XLSX.writeFile(wb, slspFilename(side, 'xlsx', report.period));
+}
+
+export function exportSlspSalesCsv(report: SlspReportData): void {
+  exportSlspCsv(report, 'sales');
+}
+
+export function exportSlspSalesXlsx(report: SlspReportData): void {
+  exportSlspXlsx(report, 'sales');
+}
+
+export function exportSlspPurchasesCsv(report: SlspReportData): void {
+  exportSlspCsv(report, 'purchases');
+}
+
+export function exportSlspPurchasesXlsx(report: SlspReportData): void {
+  exportSlspXlsx(report, 'purchases');
+}
+
+// ---- AR Aging Report Exports ----
+
+const AR_AGING_HEADERS = [
+  'Invoice Number',
+  'Customer Name',
+  'Customer TIN',
+  'Invoice Date',
+  'Due Date',
+  'Grand Total',
+  'Outstanding Balance',
+  'Days Past Due',
+  'Aging Bucket',
+];
+
+export function exportArAgingReportCsv(report: ArAgingReport): void {
+  const rows: (string | number)[][] = [AR_AGING_HEADERS];
+  report.invoices.forEach((inv) => {
+    rows.push([
+      inv.invoiceNumber,
+      inv.customerName,
+      inv.customerTin,
+      inv.invoiceDate,
+      inv.dueDate,
+      inv.grandTotal,
+      inv.outstandingBalance,
+      inv.daysPastDue,
+      inv.bucket,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, `ar-aging-report_${report.asOfDate}.csv`);
+}
+
+export function exportArAgingReportXlsx(report: ArAgingReport): void {
+  const rows: (string | number)[][] = [AR_AGING_HEADERS];
+  report.invoices.forEach((inv) => {
+    rows.push([
+      inv.invoiceNumber,
+      inv.customerName,
+      inv.customerTin,
+      inv.invoiceDate,
+      inv.dueDate,
+      inv.grandTotal,
+      inv.outstandingBalance,
+      inv.daysPastDue,
+      inv.bucket,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'AR Aging Report');
+  XLSX.writeFile(wb, `ar-aging-report_${report.asOfDate}.xlsx`);
+}
+
+// ---- AP Aging Report Exports ----
+
+const AP_AGING_HEADERS = [
+  'Supplier Name',
+  'Supplier TIN',
+  'Invoice Count',
+  'Current (0-30 Days)',
+  '1-30 Days Past Due',
+  '31-60 Days Past Due',
+  '61-90 Days Past Due',
+  'Over 90 Days Past Due',
+  'Total Outstanding',
+];
+
+export function exportApAgingReportCsv(report: ApAgingReport): void {
+  const rows: (string | number)[][] = [AP_AGING_HEADERS];
+  report.bySupplier.forEach((sup) => {
+    rows.push([
+      sup.supplierName,
+      sup.supplierTin || '',
+      sup.invoiceCount,
+      sup.current,
+      sup.days1To30,
+      sup.days31To60,
+      sup.days61To90,
+      sup.days90Plus,
+      sup.totalOutstanding,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, `ap-aging-report_${report.asOfDate}.csv`);
+}
+
+export function exportApAgingReportXlsx(report: ApAgingReport): void {
+  const rows: (string | number)[][] = [AP_AGING_HEADERS];
+  report.bySupplier.forEach((sup) => {
+    rows.push([
+      sup.supplierName,
+      sup.supplierTin || '',
+      sup.invoiceCount,
+      sup.current,
+      sup.days1To30,
+      sup.days31To60,
+      sup.days61To90,
+      sup.days90Plus,
+      sup.totalOutstanding,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'AP Aging Report');
+  XLSX.writeFile(wb, `ap-aging-report_${report.asOfDate}.xlsx`);
+}
+
+// Consolidated Tax Register Export Utilities (RP-04)
+const TAX_REGISTER_HEADERS = [
+  'Transaction Date',
+  'Document Number',
+  'Tax Type',
+  'Counterparty Name',
+  'Counterparty TIN',
+  'Net Base Amount',
+  'VAT Amount',
+  'EWT Amount',
+  'Gross Amount',
+  'Status',
+];
+
+export function exportTaxRegisterCsv(items: any[], filename = 'tax-register-report.csv'): void {
+  const rows: (string | number)[][] = [TAX_REGISTER_HEADERS];
+  items.forEach((item) => {
+    rows.push([
+      item.transactionDate,
+      item.documentNumber,
+      item.taxType,
+      item.counterpartyName,
+      item.counterpartyTin || '',
+      item.netAmount,
+      item.vatAmount,
+      item.ewtAmount,
+      item.totalAmount,
+      item.status,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, filename);
+}
+
+export function exportTaxRegisterXlsx(items: any[], filename = 'tax-register-report.xlsx'): void {
+  const rows: (string | number)[][] = [TAX_REGISTER_HEADERS];
+  items.forEach((item) => {
+    rows.push([
+      item.transactionDate,
+      item.documentNumber,
+      item.taxType,
+      item.counterpartyName,
+      item.counterpartyTin || '',
+      item.netAmount,
+      item.vatAmount,
+      item.ewtAmount,
+      item.totalAmount,
+      item.status,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tax Register');
+  XLSX.writeFile(wb, filename);
+}
+

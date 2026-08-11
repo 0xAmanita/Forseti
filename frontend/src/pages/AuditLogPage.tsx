@@ -1,17 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
-import { validateTIN } from '../utils/validation/tin';
-
-interface Invoice {
-  id: string;
-  invoiceNumber: string;
-  taxpayerName: string;
-  tin: string;
-  amount: number;
-  taxAmount: number;
-  status: 'DRAFT' | 'ISSUED' | 'VOIDED' | 'LOCKED';
-  createdAt: string;
-}
 
 interface AuditLog {
   eventId: string;
@@ -30,40 +19,13 @@ interface AuditLog {
   metadata?: Record<string, any>;
 }
 
-const toPlaygroundInvoice = (inv: {
-  invoiceId: string;
-  invoiceNumber: string;
-  customerName: string;
-  customerTin: string;
-  subtotal: number;
-  vatAmount: number;
-  status: 'DRAFT' | 'ISSUED';
-  createdAt?: string;
-}): Invoice => ({
-  id: inv.invoiceId,
-  invoiceNumber: inv.invoiceNumber,
-  taxpayerName: inv.customerName,
-  tin: inv.customerTin,
-  amount: inv.subtotal,
-  taxAmount: inv.vatAmount,
-  status: inv.status,
-  createdAt: inv.createdAt || '',
-});
-
 export default function AuditLogPage() {
-  const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
+  const { canViewAuditLogs } = useRBAC();
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [nextToken, setNextToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
-
-  // Form states
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [taxpayerName, setTaxpayerName] = useState('');
-  const [tin, setTin] = useState('');
-  const [amount, setAmount] = useState('');
-  const [creating, setCreating] = useState(false);
 
   // Filters state
   const [filters, setFilters] = useState({
@@ -110,20 +72,8 @@ export default function AuditLogPage() {
     }
   };
 
-  const fetchInvoices = async () => {
-    try {
-      const res = await api.listInvoicesV2();
-      if (res.success && res.data?.invoices) {
-        setInvoicesList(res.data.invoices.map(toPlaygroundInvoice));
-      }
-    } catch (err) {
-      console.error('Failed to fetch invoices', err);
-    }
-  };
-
   useEffect(() => {
     fetchAuditLogs();
-    fetchInvoices();
   }, [filters]);
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -131,421 +81,359 @@ export default function AuditLogPage() {
     setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCreateInvoice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!invoiceNumber || !taxpayerName || !tin || !amount) {
-      alert('Please fill out all fields');
-      return;
-    }
-
-    const tinResult = validateTIN(tin);
-    if (!tinResult.valid) {
-      alert(tinResult.message);
-      return;
-    }
-
-    setCreating(true);
-    try {
-const today = new Date().toISOString().slice(0, 10);
-      const due = new Date();
-      due.setDate(due.getDate() + 30);
-      const res = await api.createInvoiceV2({
-        customerName: taxpayerName,
-        customerAddress: taxpayerName,
-        customerTin: tinResult.normalized || tin,
-        lineItems: [{ description: invoiceNumber || 'Invoice', quantity: 1, unitPrice: parseFloat(amount) }],
-        vatRate: 0.12,
-        invoiceDate: today,
-        dueDate: due.toISOString().slice(0, 10),
-      });
-
-      if (res.success && res.data) {
-        const inv = toPlaygroundInvoice(res.data);
-        setInvoicesList((prev) => [inv, ...prev]);
-        setInvoiceNumber('');
-        setTaxpayerName('');
-        setTin('');
-        setAmount('');
-        // Refresh logs immediately
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to create invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Failed to create invoice');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const handleUpdateAmount = async (id: string) => {
-    const newAmount = prompt('Enter new invoice amount:');
-    if (!newAmount || isNaN(parseFloat(newAmount))) return;
-
-    try {
-      const res = await api.updateInvoice(id, { amount: parseFloat(newAmount) });
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to update invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error updating invoice');
-    }
-  };
-
-  const handleVoidInvoice = async (id: string) => {
-    if (!confirm('Are you sure you want to VOID this invoice?')) return;
-    try {
-      const res = await api.voidInvoice(id);
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to void invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error voiding invoice');
-    }
-  };
-
-  const handleLockInvoice = async (id: string) => {
-    if (!confirm('Are you sure you want to LOCK this invoice? updates/voiding will be disabled.')) return;
-    try {
-      const res = await api.lockInvoice(id);
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to lock invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error locking invoice');
-    }
-  };
-
-  const handleAdjustInvoice = async (id: string) => {
-    const adj = prompt('Enter adjustment amount (e.g., -100 to decrease, 150 to increase):');
-    if (!adj || isNaN(parseFloat(adj))) return;
-
-    try {
-      const res = await api.adjustInvoice(id, parseFloat(adj));
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to adjust invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error adjusting invoice');
-    }
-  };
+  if (!canViewAuditLogs) {
+    return (
+      <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>
+        <h2 style={{ color: '#fff', marginBottom: 8 }}>Access Denied</h2>
+        <p>Only Admin and Accountant users can access the Audit Logs.</p>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div style={{ color: '#f1f5f9', maxWidth: 1200, margin: '0 auto' }}>
       <header style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 8px 0', color: '#f8fafc' }}>
-          Audit Trail Developer Playground
+        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+          BIR Audit Trail Ledger
         </h1>
         <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
-          Trigger transaction mutations on the left and watch the immutable audit logs generate live on the right.
+          Search, filter, and inspect immutable system audit events across all microservices for BIR compliance.
         </p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'start' }}>
-        {/* Left Side: Invoice Playground */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          {/* Create Invoice Form */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: '#38bdf8' }}>
-              Trigger Event: Create Invoice
-            </h2>
-            <form onSubmit={handleCreateInvoice} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <input
-                  type="text"
-                  placeholder="Invoice Number"
-                  value={invoiceNumber}
-                  onChange={(e) => setInvoiceNumber(e.target.value)}
-                  style={inputStyle}
-                />
-                <input
-                  type="number"
-                  placeholder="Amount"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Taxpayer / Customer Name"
-                value={taxpayerName}
-                onChange={(e) => setTaxpayerName(e.target.value)}
-                style={inputStyle}
-              />
-              <input
-                type="text"
-                placeholder="TIN (Taxpayer ID)"
-                value={tin}
-                onChange={(e) => setTin(e.target.value)}
-                style={inputStyle}
-              />
-              <button
-                type="submit"
-                disabled={creating}
-                style={{
-                  ...btnStyle,
-                  background: '#0284c7',
-                  color: '#fff',
-                  cursor: creating ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {creating ? 'Creating...' : 'Create & Emit INVOICE_CREATED Event'}
-              </button>
-            </form>
+      {/* Query Filters Bar */}
+      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+          <div>
+            <label style={labelStyle}>Event Type</label>
+            <select name="eventType" value={filters.eventType} onChange={handleFilterChange} style={inputStyle}>
+              <option value="">All Event Types</option>
+              <option value="INVOICE_ISSUED">INVOICE_ISSUED</option>
+              <option value="INVOICE_VOIDED">INVOICE_VOIDED</option>
+              <option value="PURCHASE_INVOICE_POSTED">PURCHASE_INVOICE_POSTED</option>
+              <option value="PERIOD_LOCKED">PERIOD_LOCKED</option>
+              <option value="PERIOD_UNLOCKED">PERIOD_UNLOCKED</option>
+              <option value="USER_CREATED">USER_CREATED</option>
+              <option value="CREDIT_MEMO_CREATED">CREDIT_MEMO_CREATED</option>
+              <option value="DEBIT_MEMO_CREATED">DEBIT_MEMO_CREATED</option>
+              <option value="TAX_RATE_CREATED">TAX_RATE_CREATED</option>
+              <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
+            </select>
           </div>
 
-          {/* Active Invoices List */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0' }}>
-              Mock Invoices
-            </h2>
-            {invoicesList.length === 0 ? (
-              <p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>
-                No invoices created yet. Fill out the form above to add an invoice.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {invoicesList.map((inv) => (
-                  <div
-                    key={inv.id}
-                    style={{
-                      padding: 12,
-                      background: '#0f172a',
-                      borderRadius: 6,
-                      borderLeft: `4px solid ${
-                        inv.status === 'VOIDED' ? '#ef4444' : inv.status === 'LOCKED' ? '#eab308' : '#10b981'
-                      }`,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{inv.invoiceNumber}</span>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          background: inv.status === 'VOIDED' ? '#991b1b' : inv.status === 'LOCKED' ? '#854d0e' : '#065f46',
-                          color: '#fff',
-                        }}
-                      >
-                        {inv.status}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12, color: '#94a3b8', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-                      <div>Customer: {inv.taxpayerName || 'N/A'}</div>
-                      <div>TIN: {inv.tin || 'N/A'}</div>
-                      <div>Subtotal: ₱{inv.amount?.toLocaleString() ?? '0'}</div>
-                      <div>Output VAT: ₱{inv.taxAmount?.toLocaleString() ?? '0'}</div>
-                      <div style={{ gridColumn: 'span 2', marginTop: 4, fontSize: 11 }}>
-                        ID: <code style={{ color: '#38bdf8', background: '#1e293b', padding: '2px 4px', borderRadius: 3 }}>{inv.id}</code>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                      <button
-                        onClick={() => handleUpdateAmount(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={actionBtnStyle}
-                      >
-                        Edit Amount
-                      </button>
-                      <button
-                        onClick={() => handleAdjustInvoice(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={actionBtnStyle}
-                      >
-                        Adjust
-                      </button>
-                      <button
-                        onClick={() => handleVoidInvoice(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={{ ...actionBtnStyle, color: '#fca5a5' }}
-                      >
-                        Void
-                      </button>
-                      <button
-                        onClick={() => handleLockInvoice(inv.id)}
-                        disabled={inv.status === 'LOCKED'}
-                        style={{ ...actionBtnStyle, color: '#fde047' }}
-                      >
-                        Lock
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Side: Audit Logs Viewer */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Query Filters */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0', color: '#10b981' }}>
-              Query Audit Logs
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-              <div>
-                <label style={labelStyle}>Event Type</label>
-                <select name="eventType" value={filters.eventType} onChange={handleFilterChange} style={inputStyle}>
-                  <option value="">All Events</option>
-                  <option value="INVOICE_CREATED">INVOICE_CREATED</option>
-                  <option value="INVOICE_UPDATED">INVOICE_UPDATED</option>
-                  <option value="INVOICE_VOIDED">INVOICE_VOIDED</option>
-                  <option value="INVOICE_LOCKED">INVOICE_LOCKED</option>
-                  <option value="INVOICE_ADJUSTED">INVOICE_ADJUSTED</option>
-                  <option value="USER_SIGN_IN">USER_SIGN_IN</option>
-                  <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Resource</label>
-                <select name="resource" value={filters.resource} onChange={handleFilterChange} style={inputStyle}>
-                  <option value="">All Resources</option>
-                  <option value="Invoice">Invoice</option>
-                  <option value="User">User</option>
-                  <option value="Authentication">Authentication</option>
-                </select>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label style={labelStyle}>Entity / Invoice ID</label>
-                <input
-                  type="text"
-                  name="entityId"
-                  placeholder="entityId"
-                  value={filters.entityId}
-                  onChange={handleFilterChange}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Actor ID</label>
-                <input
-                  type="text"
-                  name="actorId"
-                  placeholder="actorId"
-                  value={filters.actorId}
-                  onChange={handleFilterChange}
-                  style={inputStyle}
-                />
-              </div>
-            </div>
+          <div>
+            <label style={labelStyle}>Resource</label>
+            <select name="resource" value={filters.resource} onChange={handleFilterChange} style={inputStyle}>
+              <option value="">All Resources</option>
+              <option value="sales-invoices">Sales Invoices</option>
+              <option value="purchase-invoices">Purchase Invoices</option>
+              <option value="periods">Accounting Periods</option>
+              <option value="users">Users</option>
+              <option value="profiles">Seller Profiles</option>
+              <option value="tax-rates">Tax Rates</option>
+              <option value="invoice-series">Invoice Series</option>
+            </select>
           </div>
 
-          {/* Logs List */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, minHeight: 300 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-                Audit trail ({auditLogs.length} loaded)
-              </h2>
-              <button onClick={() => fetchAuditLogs()} style={{ background: '#334155', border: 'none', color: '#fff', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}>
-                Refresh
-              </button>
-            </div>
+          <div>
+            <label style={labelStyle}>Actor Email / ID</label>
+            <input
+              type="text"
+              name="actorId"
+              placeholder="Search by actor..."
+              value={filters.actorId}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
 
-            {loading && auditLogs.length === 0 ? (
-              <p style={{ color: '#94a3b8' }}>Loading logs...</p>
-            ) : error ? (
-              <div style={{ color: '#ef4444', fontSize: 13, background: '#450a0a', padding: 8, borderRadius: 4 }}>
-                {error}
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: 13 }}>No audit logs match current filters.</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 400, overflowY: 'auto', paddingRight: 4 }}>
-                {auditLogs.map((log) => (
-                  <div
-                    key={log.eventId}
-                    onClick={() => setSelectedLog(selectedLog?.eventId === log.eventId ? null : log)}
-                    style={{
-                      padding: 10,
-                      background: selectedLog?.eventId === log.eventId ? '#334155' : '#0f172a',
-                      borderRadius: 4,
-                      cursor: 'pointer',
-                      border: '1px solid #1e293b',
-                      transition: 'background 0.2s',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 600 }}>{log.eventType}</span>
-                      <span style={{ color: '#64748b' }}>{formatLogTime(log.timestamp)}</span>
-                    </div>
-                    <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 2 }}>{log.action}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                      Actor: {log.actorEmail} ({log.actorRole})
-                    </div>
+          <div>
+            <label style={labelStyle}>Start Date</label>
+            <input
+              type="date"
+              name="startDate"
+              value={filters.startDate}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
 
-                    {/* Detailed expanded state comparisons */}
-                    {selectedLog?.eventId === log.eventId && (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          marginTop: 10,
-                          padding: 10,
-                          background: '#1e293b',
-                          borderRadius: 4,
-                          fontSize: 11,
-                          overflowX: 'auto',
-                          borderTop: '1px solid #475569',
-                        }}
-                      >
-                        <div style={{ marginBottom: 6 }}><strong>Event ID:</strong> {log.eventId}</div>
-                        <div style={{ marginBottom: 6 }}><strong>Entity ID:</strong> {log.entityId}</div>
-                        <div style={{ marginBottom: 6 }}><strong>Actor ID (Cognito UUID):</strong> <code style={{ background: '#0f172a', padding: '2px 4px', borderRadius: 4, fontFamily: 'monospace', color: '#38bdf8' }}>{log.actorId}</code></div>
-                        <div style={{ marginBottom: 6 }}><strong>Timestamp:</strong> {log.timestamp}</div>
-                        {log.errorMessage && (
-                          <div style={{ color: '#ef4444', marginBottom: 6 }}><strong>Error:</strong> {log.errorMessage}</div>
-                        )}
+          <div>
+            <label style={labelStyle}>End Date</label>
+            <input
+              type="date"
+              name="endDate"
+              value={filters.endDate}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
 
-                        {/* Side-by-side or vertical state comparison */}
-                        <div style={{ display: 'grid', gridTemplateColumns: log.beforeState ? '1fr 1fr' : '1fr', gap: 8, marginTop: 8 }}>
-                          {log.beforeState && (
-                            <div>
-                              <div style={{ color: '#fca5a5', fontWeight: 600, marginBottom: 4 }}>Before State</div>
-                              <pre style={codeBlockStyle}>{JSON.stringify(log.beforeState, null, 2)}</pre>
-                            </div>
-                          )}
-                          {log.afterState && (
-                            <div>
-                              <div style={{ color: '#a7f3d0', fontWeight: 600, marginBottom: 4 }}>After State</div>
-                              <pre style={codeBlockStyle}>{JSON.stringify(log.afterState, null, 2)}</pre>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {nextToken && (
-              <button
-                onClick={() => fetchAuditLogs(true, nextToken)}
-                disabled={loading}
-                style={{ ...btnStyle, background: '#334155', color: '#fff', marginTop: 12, width: '100%' }}
-              >
-                {loading ? 'Loading...' : 'Load More Historical Logs'}
-              </button>
-            )}
+          <div>
+            <label style={labelStyle}>Page Limit</label>
+            <select name="limit" value={filters.limit} onChange={handleFilterChange} style={inputStyle}>
+              <option value="15">15 per page</option>
+              <option value="25">25 per page</option>
+              <option value="50">50 per page</option>
+              <option value="100">100 per page</option>
+            </select>
           </div>
         </div>
       </div>
+
+      {/* Audit Logs Table Ledger */}
+      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: '#f8fafc' }}>
+              System Audit Events ({auditLogs.length} entries)
+            </h2>
+            <p style={{ color: '#94a3b8', fontSize: 12, margin: '2px 0 0 0' }}>
+              Click any log entry to view full detail &amp; state comparisons.
+            </p>
+          </div>
+          <button onClick={() => fetchAuditLogs()} style={buttonSecondary}>
+            Refresh Ledger
+          </button>
+        </div>
+
+        {loading && auditLogs.length === 0 ? (
+          <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
+            Loading audit events...
+          </div>
+        ) : error ? (
+          <div style={{ padding: 20, background: '#451a1a', color: '#fca5a5', fontSize: 13 }}>
+            {error}
+          </div>
+        ) : auditLogs.length === 0 ? (
+          <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
+            No audit events found for the selected query filters.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: '#cbd5e1' }}>
+            <thead>
+              <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', textTransform: 'uppercase', fontSize: 11, color: '#94a3b8' }}>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Timestamp</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Event Type</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Actor / Role</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Resource &amp; Entity ID</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Result</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditLogs.map((log) => {
+                const isSelected = selectedLog?.eventId === log.eventId;
+                const isSuccess = log.success !== false;
+                return (
+                  <React.Fragment key={log.eventId}>
+                    <tr
+                      onClick={() => setSelectedLog(isSelected ? null : log)}
+                      style={{
+                        borderBottom: '1px solid #334155',
+                        background: isSelected ? '#1e293b' : 'transparent',
+                        cursor: 'pointer',
+                        transition: 'background 0.15s ease',
+                      }}
+                    >
+                      <td style={{ padding: '12px 16px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                        {formatLogTime(log.timestamp)}
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span style={{ background: '#0c4a6e', color: '#38bdf8', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
+                          {log.eventType}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ color: '#f8fafc', fontWeight: 500 }}>{log.actorEmail || log.actorId}</div>
+                        {log.actorRole && (
+                          <span style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase' }}>
+                            Role: {log.actorRole}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ color: '#cbd5e1' }}>{log.resource}</div>
+                        <code style={{ fontSize: 11, color: '#38bdf8', background: '#0f172a', padding: '2px 6px', borderRadius: 4 }}>
+                          {log.entityId}
+                        </code>
+                      </td>
+                      <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                        <span
+                          style={{
+                            background: isSuccess ? '#065f46' : '#7f1d1d',
+                            color: isSuccess ? '#34d399' : '#fca5a5',
+                            fontSize: 11,
+                            padding: '3px 8px',
+                            borderRadius: 4,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {isSuccess ? 'SUCCESS' : 'FAILURE'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setSelectedLog(isSelected ? null : log); }}
+                          style={buttonSecondary}
+                        >
+                          {isSelected ? 'Close Details' : 'Inspect Log'}
+                        </button>
+                      </td>
+                    </tr>
+
+                    {/* Inline Log Details */}
+                    {isSelected && (
+                      <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155' }}>
+                        <td colSpan={6} style={{ padding: 16 }}>
+                          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12, fontSize: 12 }}>
+                              <div><strong style={{ color: '#94a3b8' }}>Event ID:</strong> {log.eventId}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Actor ID:</strong> {log.actorId}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Exact Timestamp:</strong> {log.timestamp}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Action:</strong> {log.action}</div>
+                            </div>
+
+                            {log.errorMessage && (
+                              <div style={{ color: '#fca5a5', background: '#451a1a', padding: '8px 12px', borderRadius: 4, fontSize: 12, marginBottom: 12 }}>
+                                <strong>Error Message:</strong> {log.errorMessage}
+                              </div>
+                            )}
+
+                            <div style={{ display: 'grid', gridTemplateColumns: log.beforeState ? '1fr 1fr' : '1fr', gap: 12 }}>
+                              {log.beforeState && (
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: '#fca5a5', textTransform: 'uppercase', marginBottom: 4 }}>
+                                    Before State
+                                  </div>
+                                  <pre style={codeBlockStyle}>{JSON.stringify(log.beforeState, null, 2)}</pre>
+                                </div>
+                              )}
+                              {log.afterState && (
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: '#34d399', textTransform: 'uppercase', marginBottom: 4 }}>
+                                    After State
+                                  </div>
+                                  <pre style={codeBlockStyle}>{JSON.stringify(log.afterState, null, 2)}</pre>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {nextToken && (
+          <div style={{ padding: 16, borderTop: '1px solid #334155', textAlign: 'center' }}>
+            <button
+              onClick={() => fetchAuditLogs(true, nextToken)}
+              disabled={loading}
+              style={{ ...buttonPrimary, width: '100%', maxWidth: 300 }}
+            >
+              {loading ? 'Loading...' : 'Load More Historical Logs'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* State Diff Inspector Modal */}
+      {selectedLog && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(15, 23, 42, 0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: 20,
+          }}
+          onClick={() => setSelectedLog(null)}
+        >
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1px solid #334155',
+              borderRadius: 12,
+              width: '100%',
+              maxWidth: 800,
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: 24,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, borderBottom: '1px solid #334155', paddingBottom: 16 }}>
+              <div>
+                <span style={{ background: '#0c4a6e', color: '#38bdf8', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
+                  {selectedLog.eventType}
+                </span>
+                <h2 style={{ fontSize: 18, fontWeight: 700, margin: '8px 0 0 0', color: '#f8fafc' }}>
+                  {selectedLog.action}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedLog(null)}
+                style={{ ...buttonSecondary, fontSize: 16, padding: '4px 10px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20, fontSize: 13, background: '#0f172a', padding: 16, borderRadius: 8, border: '1px solid #334155' }}>
+              <div><strong style={{ color: '#94a3b8' }}>Event ID:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.eventId}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Resource:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.resource}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Target Entity ID:</strong> <code style={{ color: '#38bdf8' }}>{selectedLog.entityId}</code></div>
+              <div><strong style={{ color: '#94a3b8' }}>Timestamp:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.timestamp}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Actor Email:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.actorEmail || 'N/A'}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Actor Role:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.actorRole || 'N/A'}</span></div>
+            </div>
+
+            {selectedLog.errorMessage && (
+              <div style={{ color: '#fca5a5', background: '#451a1a', border: '1px solid #f87171', borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 20 }}>
+                <strong>Execution Failure:</strong> {selectedLog.errorMessage}
+              </div>
+            )}
+
+            {/* State Comparison Section */}
+            <div style={{ display: 'grid', gridTemplateColumns: selectedLog.beforeState ? '1fr 1fr' : '1fr', gap: 16 }}>
+              {selectedLog.beforeState && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fca5a5', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Before State
+                  </div>
+                  <pre style={{ ...codeBlockStyle, maxHeight: 300, padding: 12 }}>{JSON.stringify(selectedLog.beforeState, null, 2)}</pre>
+                </div>
+              )}
+              {selectedLog.afterState && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#34d399', textTransform: 'uppercase', marginBottom: 6 }}>
+                    After State
+                  </div>
+                  <pre style={{ ...codeBlockStyle, maxHeight: 300, padding: 12 }}>{JSON.stringify(selectedLog.afterState, null, 2)}</pre>
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginTop: 24, textAlign: 'right', borderTop: '1px solid #334155', paddingTop: 16 }}>
+              <button onClick={() => setSelectedLog(null)} style={buttonPrimary}>
+                Close Inspector
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -569,22 +457,25 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
-const btnStyle: React.CSSProperties = {
+const buttonPrimary: React.CSSProperties = {
+  background: '#3b82f6',
+  color: '#fff',
   border: 'none',
-  borderRadius: 4,
-  padding: '10px 16px',
+  borderRadius: 6,
+  padding: '8px 16px',
   fontSize: 13,
   fontWeight: 600,
-  transition: 'opacity 0.2s',
+  cursor: 'pointer',
 };
 
-const actionBtnStyle: React.CSSProperties = {
+const buttonSecondary: React.CSSProperties = {
   background: '#1e293b',
   border: '1px solid #475569',
-  borderRadius: 4,
-  color: '#94a3b8',
-  padding: '4px 8px',
-  fontSize: 11,
+  borderRadius: 6,
+  color: '#cbd5e1',
+  padding: '6px 12px',
+  fontSize: 12,
+  fontWeight: 600,
   cursor: 'pointer',
 };
 

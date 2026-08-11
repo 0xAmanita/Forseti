@@ -30,17 +30,12 @@ class DatabaseConstruct(Construct):
       this table must never lose rows.
     - AppTable: Single-table design (CP-03). Generic PK/SK with an
       entity-type prefix per item, so multiple entity types can share this
-      table without a schema change. Houses TaxRates (versioned,
-      effective-dated VAT / Percentage Tax / EWT ATC rates) and, as of MD-01,
-      Customers (master data for invoicing) - Users/AuditLog/Attachments
-      stay in their own tables for now, but a future ticket may fold them
-      into this table too. Old TaxRate versions are closed (effectiveTo
-      set), never deleted, so historical transactions keep resolving to the
-      rate that was active on their date.
-      table without a schema change. Currently houses TaxRates
-      (versioned, effective-dated VAT / Percentage Tax / EWT ATC rates),
-      Invoices (sales invoices with status-based GSI1 queries), and
-      invoice-service's AuditLog entries (GSI2/GSI3/GSI4) - Users/
+      table without a schema change. Currently houses TaxRates (versioned,
+      effective-dated VAT / Percentage Tax / EWT ATC rates), Customers
+      (MD-01 master data for invoicing), Invoices (sales invoices with
+      status-based GSI1 queries), invoice-service's AuditLog entries
+      (GSI2/GSI3/GSI4), Periods (TX-05 accounting period lock/unlock), and
+      Withholding Worksheets (TX-03 BIR 0619-E / 1601-EQ) - Users/
       Attachments, and the other five services' AuditLog writes, stay in
       their own tables for now, but future tickets may fold them into this
       table too. Old TaxRate versions are closed (effectiveTo set), never
@@ -232,6 +227,15 @@ class DatabaseConstruct(Construct):
         #             (GSI1PK = "PERIOD", GSI1SK = "<YYYY-MM>" for range listing;
         #              TX-05 - month is the canonical granularity, a quarter lock
         #              writes its three month rows in one transaction)
+        #   Withholding worksheet (TX-03):
+        #             PK = "WHTAX#<formType>#<periodCode>"
+        #                  e.g. "WHTAX#0619E#2026-01", "WHTAX#1601EQ#2026-Q1"
+        #             SK = "WORKSHEET#METADATA"          (current revision)
+        #                  "REVISION#<nnnnnn>"           (superseded snapshots)
+        #             (GSI1PK = "WHTAX_WORKSHEET", GSI1SK = "<periodStart>#<formType>";
+        #              periodStart rather than periodCode because "2026-Q1" sorts after
+        #              "2026-12" lexicographically. Revision rows carry no GSI1 keys, so
+        #              the index holds exactly one row per worksheet.)
         # Domain fields (rateKey, effectiveFrom, effectiveTo, rate, ... /
         # customerName, tin, ...) are stored redundantly alongside PK/SK
         # rather than parsed back out of them - see SPECIFICATIONS.md for
@@ -308,6 +312,9 @@ class DatabaseConstruct(Construct):
         #   3) Accounting period listing (TX-05):
         #      GSI1PK = "PERIOD" (constant - bounded at 12 rows/year)
         #      GSI1SK = <YYYY-MM>, lexicographic == chronological
+        #   4) Withholding worksheet listing (TX-03):
+        #      GSI1PK = "WHTAX_WORKSHEET" (constant - bounded at 12 rows/year)
+        #      GSI1SK = <periodStart>#<formType>
         # Future entity types that join this table can overload this
         # same index with their own key conventions.
         self.app_table.add_global_secondary_index(

@@ -1,3 +1,5 @@
+import type { ApiResponse, CreateMemoInput, InvoicePdfResponse, Memo } from '../types';
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
 const PROFILE_API_BASE = import.meta.env.VITE_PROFILE_API_URL || API_BASE;
@@ -6,18 +8,20 @@ const SUPPLIER_API_BASE = import.meta.env.VITE_SUPPLIER_API_URL || API_BASE;
 const CUSTOMER_API_BASE = import.meta.env.VITE_CUSTOMER_API_URL || API_BASE;
 const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
 const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
+const PERIOD_API_BASE = import.meta.env.VITE_PERIOD_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
+  if (path.startsWith('/tax/periods') || path.startsWith('/periods')) return PERIOD_API_BASE;
   if (
     path.startsWith('/invoices') ||
     path.startsWith('/sales-invoices') ||
     path.startsWith('/purchase-invoices') ||
     path.startsWith('/memo') ||
     path.startsWith('/reports') ||
-    path.startsWith('/tax/vat/2550q') ||
+    path.startsWith('/tax') ||
     path.startsWith('/withholding-tax')
   ) {
     return INVOICE_API_BASE;
@@ -225,6 +229,12 @@ export const api = {
 
   getInvoiceV2: (invoiceId: string) => request(`/sales-invoices/${invoiceId}`, {}, INVOICE_API_BASE),
 
+  // Sales-invoice official PDF (SI-08). The backend generates/retrieves the
+  // PDF and returns a short-lived presigned download URL; this method only
+  // requests it and does not build any PDF on the client.
+  getInvoicePdf: (invoiceId: string): Promise<ApiResponse<InvoicePdfResponse>> =>
+    request(`/sales-invoices/${invoiceId}/pdf`, {}, INVOICE_API_BASE) as Promise<ApiResponse<InvoicePdfResponse>>,
+
   getSalesReport: (params?: { dateFrom?: string; dateTo?: string; customerName?: string; status?: string }) => {
     const clean = Object.fromEntries(
       Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
@@ -240,6 +250,18 @@ export const api = {
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
     return request(`/reports/purchases${qs}`, {}, INVOICE_API_BASE);
   },
+
+  // Summary List of Sales & Purchases (SLSP) API (invoice-service /tax)
+  generateSlsp: (period: string) =>
+    request('/tax/slsp/generate', {
+      method: 'POST',
+      body: JSON.stringify({ period }),
+    }, INVOICE_API_BASE),
+
+  listSlsp: () => request('/tax/slsp', {}, INVOICE_API_BASE),
+
+  getSlsp: (period: string) =>
+    request(`/tax/slsp/${encodeURIComponent(period)}`, {}, INVOICE_API_BASE),
 
   createInvoiceV2: (data: {
     customerName: string;
@@ -282,6 +304,22 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }, INVOICE_API_BASE),
+
+  // Credit & Debit Memos API (BIR RR 7-2024 / EOPT Act)
+  createCreditMemo: (data: CreateMemoInput): Promise<ApiResponse<Memo>> =>
+    request('/credit-memos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE) as Promise<ApiResponse<Memo>>,
+
+  createDebitMemo: (data: CreateMemoInput): Promise<ApiResponse<Memo>> =>
+    request('/debit-memos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE) as Promise<ApiResponse<Memo>>,
+
+  getInvoiceMemos: (invoiceId: string): Promise<ApiResponse<Memo[]>> =>
+    request(`/sales-invoices/${invoiceId}/memos`, {}, INVOICE_API_BASE) as Promise<ApiResponse<Memo[]>>,
 
   // Seller profile API endpoints
   createProfile: (data: Record<string, unknown>) =>
@@ -576,6 +614,53 @@ export const api = {
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
     return request(`/reports/dashboard${qs}`, {}, INVOICE_API_BASE);
   },
+
+  // Statutory Aging Reports API (RP-02)
+  getArAgingReport: (params?: { asOf?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/ar-aging${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  getApAgingReport: (params?: { asOfDate?: string; supplierId?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/ap-aging${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  // Consolidated Tax Register API (RP-04)
+  getTaxRegisterReport: (params?: { dateFrom?: string; dateTo?: string; taxType?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/tax-register${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  // Accounting Period Lock Management API (TX-05)
+  listPeriods: (params?: { year?: number; status?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/tax/periods${qs}`, {}, PERIOD_API_BASE);
+  },
+
+  lockPeriod: (period: string, reason?: string) =>
+    request(`/tax/periods/${encodeURIComponent(period)}/lock`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }, PERIOD_API_BASE),
+
+  unlockPeriod: (period: string, reason: string) =>
+    request(`/tax/periods/${encodeURIComponent(period)}/unlock`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }, PERIOD_API_BASE),
 };
 
 if (typeof window !== 'undefined') {
