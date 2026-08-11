@@ -66,8 +66,14 @@ export function format2550QPeriod(year: number, quarter: number): string {
   return `${year}-Q${quarter}`
 }
 
-export function parsePeriodString(period: string): { year: number; quarter: number } {
-  const match = period.trim().toUpperCase().match(/^(\d{4})[-_]?Q?([1-4])$/)
+export function parsePeriodString(period: string): {
+  year: number
+  quarter: number
+} {
+  const match = period
+    .trim()
+    .toUpperCase()
+    .match(/^(\d{4})[-_]?Q?([1-4])$/)
   if (!match) {
     throw new AppError(
       400,
@@ -194,8 +200,7 @@ export class Vat2550QService {
       })
     )
 
-    const { PK, SK, GSI1PK, GSI1SK, entityType, ...worksheet } =
-      worksheetRecord
+    const { PK, SK, GSI1PK, GSI1SK, entityType, ...worksheet } = worksheetRecord
 
     AuditService.log({
       entityId: period,

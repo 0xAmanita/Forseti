@@ -67,7 +67,9 @@ export class Vat2550QPdfGenerator {
           const str = val != null ? String(val) : ""
           const maxLen = field.getMaxLength()
           field.setText(
-            maxLen && maxLen > 0 && str.length > maxLen ? str.slice(0, maxLen) : str
+            maxLen && maxLen > 0 && str.length > maxLen
+              ? str.slice(0, maxLen)
+              : str
           )
         }
       } catch {
@@ -114,11 +116,17 @@ export class Vat2550QPdfGenerator {
 
     setField("09", nameStr)
     setField("009", nameStr)
-    setField("Taxpayers Last Name if Individual Registered Name if NonIndividual", nameStr)
+    setField(
+      "Taxpayers Last Name if Individual Registered Name if NonIndividual",
+      nameStr
+    )
 
     setField("10", addrStr)
     setField("010", addrStr)
-    setField("10 Registered Address Indicate complete address If branch indicate the branch address If the registered address is different from the current address go to the RDO to update registered address by using BIR Form No 1905", addrStr)
+    setField(
+      "10 Registered Address Indicate complete address If branch indicate the branch address If the registered address is different from the current address go to the RDO to update registered address by using BIR Form No 1905",
+      addrStr
+    )
 
     setField("11", zipStr)
     setField("011", zipStr)
@@ -159,9 +167,13 @@ export class Vat2550QPdfGenerator {
     setField("r5", outputVatStr)
 
     // Part II: Purchases & Allowable Input VAT
-    const vatablePurchasesStr = formatNum(worksheet.purchaseSummary.vatablePurchases)
+    const vatablePurchasesStr = formatNum(
+      worksheet.purchaseSummary.vatablePurchases
+    )
     const inputVatStr = formatNum(worksheet.purchaseSummary.inputVat)
-    const claimableInputVatStr = formatNum(worksheet.purchaseSummary.claimableInputVat)
+    const claimableInputVatStr = formatNum(
+      worksheet.purchaseSummary.claimableInputVat
+    )
 
     setField("22A", vatablePurchasesStr)
     setField("022A", vatablePurchasesStr)
@@ -184,7 +196,10 @@ export class Vat2550QPdfGenerator {
     setField("28", netVatPayableStr)
     setField("028", netVatPayableStr)
     setField("r13", netVatPayableStr)
-    setField("21 Tax Still PayableExcess Credits Item 15 Less Item 20", netVatPayableStr)
+    setField(
+      "21 Tax Still PayableExcess Credits Item 15 Less Item 20",
+      netVatPayableStr
+    )
 
     const pdfBytes = await pdfDoc.save()
     return Buffer.from(pdfBytes)

@@ -100,7 +100,9 @@ describe("BIR Form 2550Q Quarterly VAT Worksheet Routes", () => {
     })
 
     it("generates a new Quarterly VAT Worksheet", async () => {
-      vi.mocked(Vat2550QService.generateWorksheet).mockResolvedValue(sampleWorksheet)
+      vi.mocked(Vat2550QService.generateWorksheet).mockResolvedValue(
+        sampleWorksheet
+      )
 
       const res = await app.request("/tax/vat/2550q/generate", {
         method: "POST",
@@ -121,7 +123,9 @@ describe("BIR Form 2550Q Quarterly VAT Worksheet Routes", () => {
 
   describe("GET /tax/vat/2550q", () => {
     it("lists all generated Quarterly VAT Worksheets", async () => {
-      vi.mocked(Vat2550QService.listWorksheets).mockResolvedValue([sampleWorksheet])
+      vi.mocked(Vat2550QService.listWorksheets).mockResolvedValue([
+        sampleWorksheet,
+      ])
 
       const res = await app.request("/tax/vat/2550q", {
         method: "GET",
@@ -140,7 +144,9 @@ describe("BIR Form 2550Q Quarterly VAT Worksheet Routes", () => {
 
   describe("GET /tax/vat/2550q/:period", () => {
     it("retrieves single worksheet by period", async () => {
-      vi.mocked(Vat2550QService.getWorksheetByPeriod).mockResolvedValue(sampleWorksheet)
+      vi.mocked(Vat2550QService.getWorksheetByPeriod).mockResolvedValue(
+        sampleWorksheet
+      )
 
       const res = await app.request("/tax/vat/2550q/2026-Q3", {
         method: "GET",
