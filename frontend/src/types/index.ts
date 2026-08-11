@@ -199,8 +199,6 @@ export interface ApAgingReport {
   bySupplier: ApAgingSupplierGroup[];
 }
 
-}
-
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
 
 export interface PurchaseInvoiceAttachmentUploadRequest {

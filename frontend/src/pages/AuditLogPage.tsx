@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
 import { validateTIN } from '../utils/validation/tin';
 
@@ -51,6 +52,7 @@ const toPlaygroundInvoice = (inv: {
 });
 
 export default function AuditLogPage() {
+  const { canViewAuditLogs } = useRBAC();
   const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [nextToken, setNextToken] = useState<string | null>(null);
@@ -241,6 +243,15 @@ const today = new Date().toISOString().slice(0, 10);
       alert(err.message || 'Error adjusting invoice');
     }
   };
+
+  if (!canViewAuditLogs) {
+    return (
+      <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>
+        <h2 style={{ color: '#fff', marginBottom: 8 }}>Access Denied</h2>
+        <p>Only Admin and Accountant users can access the Audit Logs.</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ color: '#f1f5f9' }}>

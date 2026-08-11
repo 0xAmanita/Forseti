@@ -39,6 +39,9 @@ export function useRBAC() {
   const canEditCustomers = isAdmin || isAccountant || isEncoder;
   const canEditSuppliers = isAdmin || isAccountant || isEncoder;
 
+  // Audit Logs
+  const canViewAuditLogs = isAdmin || isAccountant;
+
   return {
     role,
     isAdmin,
@@ -64,5 +67,6 @@ export function useRBAC() {
     canComputeEwt,
     canEditCustomers,
     canEditSuppliers,
+    canViewAuditLogs,
   };
 }
