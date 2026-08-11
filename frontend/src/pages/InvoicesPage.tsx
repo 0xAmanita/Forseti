@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { validateTIN } from '../utils/validation/tin';
+import { useAuth } from '../contexts/AuthHook';
+import { useRBAC } from '../hooks/useRBAC';
 import CustomerAutocomplete, { type CustomerItem } from '../components/CustomerAutocomplete';
 import CreditDebitMemoModal from '../components/CreditDebitMemoModal';
-import { useAuth } from '../contexts/AuthHook';
 import type { Memo, MemoType } from '../types';
 
 type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
@@ -110,6 +111,12 @@ const tdStyle: React.CSSProperties = {
 
 export default function InvoicesPage() {
   const { user } = useAuth();
+  const {
+    canEditSalesInvoice,
+    canIssueSalesInvoice,
+    canRecordPayments,
+    canIssueMemos,
+  } = useRBAC();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -865,16 +872,20 @@ export default function InvoicesPage() {
                       <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>{formatCurrency(inv.grandTotal)}</td>
                       <td style={{ ...tdStyle, textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                          {canEdit && inv.status === 'DRAFT' && (
+                          {inv.status === 'DRAFT' && (
                             <>
-                              <button
-                                onClick={() => handleIssueInvoice(inv)}
-                                disabled={issuingId === inv.invoiceId}
-                                style={issueBtnStyle}
-                              >
-                                {issuingId === inv.invoiceId ? 'Issuing...' : 'Issue Invoice'}
-                              </button>
-                              <button onClick={() => openEdit(inv)} style={secondaryBtnStyle}>Edit</button>
+                              {canIssueSalesInvoice && (
+                                <button
+                                  onClick={() => handleIssueInvoice(inv)}
+                                  disabled={issuingId === inv.invoiceId}
+                                  style={issueBtnStyle}
+                                >
+                                  {issuingId === inv.invoiceId ? 'Issuing...' : 'Issue Invoice'}
+                                </button>
+                              )}
+                              {canEditSalesInvoice && (
+                                <button onClick={() => openEdit(inv)} style={secondaryBtnStyle}>Edit</button>
+                              )}
                               <button onClick={() => handleValidate(inv)} disabled={validatingId === inv.invoiceId} style={secondaryBtnStyle}>
                                 {validatingId === inv.invoiceId ? '...' : 'Validate'}
                               </button>
@@ -882,7 +893,7 @@ export default function InvoicesPage() {
                           )}
                           {inv.status === 'ISSUED' && (
                             <>
-                              {canEdit && (
+                              {canIssueMemos && (
                                 <>
                                   <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>
                                     Issue Credit Memo
@@ -892,9 +903,11 @@ export default function InvoicesPage() {
                                   </button>
                                 </>
                               )}
-                              <button onClick={() => openPaymentForm(inv)} style={secondaryBtnStyle}>
-                                Collection
-                              </button>
+                              {canRecordPayments && (
+                                <button onClick={() => openPaymentForm(inv)} style={secondaryBtnStyle}>
+                                  Collection
+                                </button>
+                              )}
                             </>
                           )}
                         </div>
@@ -984,13 +997,15 @@ export default function InvoicesPage() {
                             <div style={{ marginTop: 20 }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                                 <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Collections / Payments</h4>
-                                <button
-                                  onClick={() => openPaymentForm(inv)}
-                                  disabled={(inv.outstandingAmount || 0) <= 0}
-                                  style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: (inv.outstandingAmount || 0) > 0 ? 'pointer' : 'not-allowed', opacity: (inv.outstandingAmount || 0) > 0 ? 1 : 0.5 }}
-                                >
-                                  + Record Payment
-                                </button>
+                                {canRecordPayments && (
+                                  <button
+                                    onClick={() => openPaymentForm(inv)}
+                                    disabled={(inv.outstandingAmount || 0) <= 0}
+                                    style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: (inv.outstandingAmount || 0) > 0 ? 'pointer' : 'not-allowed', opacity: (inv.outstandingAmount || 0) > 0 ? 1 : 0.5 }}
+                                  >
+                                    + Record Payment
+                                  </button>
+                                )}
                               </div>
 
                               {paymentsLoading === inv.invoiceId ? (
@@ -1038,7 +1053,7 @@ export default function InvoicesPage() {
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                                 <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Credit / Debit Memos</h4>
                                 <div style={{ display: 'flex', gap: 6 }}>
-                                  {canEdit && (
+                                  {canIssueMemos && (
                                     <>
                                       <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>Issue Credit Memo</button>
                                       <button onClick={() => openMemoModal(inv, 'DEBIT')} style={debitMemoBtnStyle}>Issue Debit Memo</button>
