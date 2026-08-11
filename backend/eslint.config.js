@@ -73,7 +73,7 @@ export default [
           // handful of stray scripts/test files) to this list, past
           // typescript-eslint's default cap of 8. Bumped with headroom for
           // new workspaces rather than raised one-by-one every time.
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 40,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 50,
         },
         tsconfigRootDir: import.meta.dirname,
       },
