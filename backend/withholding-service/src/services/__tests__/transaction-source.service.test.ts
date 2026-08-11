@@ -73,7 +73,8 @@ describe("TransactionSourceService", () => {
       const invoiceSupplierName = "Fallback Supplier Name"
 
       const payeeName = supplier
-        ? (supplier as any).registeredName || (supplier as any).name
+        ? (supplier as Record<string, unknown>).registeredName ||
+          (supplier as Record<string, unknown>).name
         : invoiceSupplierName
 
       expect(payeeName).toBe("Fallback Supplier Name")
@@ -84,8 +85,12 @@ describe("TransactionSourceService", () => {
       const invoice2 = { atcCode: "WI157" }
       const invoice3 = {}
 
-      const resolveATC = (inv: any) => {
-        return inv.ewtAtcCode || inv.atcCode || "UNCLASSIFIED"
+      const resolveATC = (inv: Record<string, unknown>) => {
+        return (
+          (inv.ewtAtcCode as string) ||
+          (inv.atcCode as string) ||
+          "UNCLASSIFIED"
+        )
       }
 
       expect(resolveATC(invoice1)).toBe("WC160")

@@ -159,7 +159,10 @@ export class TransactionSourceService {
       }
 
       // Resolve ATC
-      const { atcCode, atcSource } = resolveAtcForInvoice(inv, supplier)
+      const { atcCode, atcSource } = resolveAtcForInvoice(
+        inv as unknown as Record<string, unknown>,
+        supplier as unknown as Record<string, unknown> | undefined
+      )
 
       if (atcCode === UNCLASSIFIED_ATC) {
         warnings.push({
@@ -291,7 +294,7 @@ export class TransactionSourceService {
     let pageCount = 0
     const maxPages = 50
 
-    let lastEvaluatedKey: Record<string, any> | undefined
+    let lastEvaluatedKey: Record<string, unknown> | undefined
 
     do {
       pageCount++
@@ -397,17 +400,20 @@ export class TransactionSourceService {
         return null
       }
 
-      const row = response.Items[0] as any
-      if (row.effectiveTo !== null && row.effectiveTo <= asOfDate) {
+      const row = response.Items[0] as Record<string, unknown>
+      if (
+        (row.effectiveTo as string | null) !== null &&
+        (row.effectiveTo as string) <= asOfDate
+      ) {
         return null
       }
 
       return {
         atcCode,
-        description: row.description,
-        rate: row.rate,
-        effectiveFrom: row.effectiveFrom,
-        effectiveTo: row.effectiveTo,
+        description: row.description as string | undefined,
+        rate: row.rate as number | undefined,
+        effectiveFrom: row.effectiveFrom as string | undefined,
+        effectiveTo: row.effectiveTo as string | null | undefined,
       }
     } catch (error) {
       logger.error(`Failed to resolve EWT rate for ATC ${atcCode}`, {

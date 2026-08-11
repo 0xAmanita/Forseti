@@ -8,13 +8,15 @@ export function normalizeAtcCode(raw?: string): string | undefined {
 }
 
 export function resolveAtcForInvoice(
-  inv: any,
-  supplier?: any
+  inv: Record<string, unknown>,
+  supplier?: Record<string, unknown>
 ): { atcCode: string; atcSource: WithholdingTransaction["atcSource"] } {
   const normalized = {
-    ewtAtcCode: normalizeAtcCode(inv.ewtAtcCode),
-    atcCode: normalizeAtcCode(inv.atcCode),
-    supplierDefaultAtcCode: normalizeAtcCode(supplier?.defaultAtcCode),
+    ewtAtcCode: normalizeAtcCode(inv.ewtAtcCode as string | undefined),
+    atcCode: normalizeAtcCode(inv.atcCode as string | undefined),
+    supplierDefaultAtcCode: normalizeAtcCode(
+      supplier?.defaultAtcCode as string | undefined
+    ),
   }
 
   if (normalized.ewtAtcCode) {
