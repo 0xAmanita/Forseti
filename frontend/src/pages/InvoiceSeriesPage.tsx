@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
-import { useAuth } from '../contexts/AuthHook';
+import { useRBAC } from '../hooks/useRBAC';
 
 export interface InvoiceSeriesItem {
   id: string;
@@ -42,7 +42,9 @@ const initialFormState: SeriesFormState = {
 };
 
 export default function InvoiceSeriesPage() {
-  const { user } = useAuth();
+  const { canManageInvoiceSeries } = useRBAC();
+  const canEdit = canManageInvoiceSeries;
+
   const [seriesList, setSeriesList] = useState<InvoiceSeriesItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +62,6 @@ export default function InvoiceSeriesPage() {
   const [editForm, setEditForm] = useState<SeriesFormState>(initialFormState);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
-
-  // User permissions
-  const canEdit = user?.role === 'Admin' || user?.role === 'Accountant' || !user?.role;
 
   // Initialize Company Context from Seller Profile or localStorage
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { useAuth } from '../contexts/AuthHook';
+import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
 
 export interface TaxRateVersion {
@@ -15,7 +15,8 @@ export interface TaxRateVersion {
 const COMMON_ATC_CODES = ['WC160', 'WI100', 'WC100', 'WI160', 'WC158', 'WI158'];
 
 export default function TaxRatesPage() {
-  const { user } = useAuth();
+  const { canManageTaxRates } = useRBAC();
+  const canWrite = canManageTaxRates;
 
   // All rate versions state
   const [vatHistory, setVatHistory] = useState<TaxRateVersion[]>([]);
@@ -45,8 +46,6 @@ export default function TaxRatesPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
-
-  const canWrite = user?.role === 'Admin' || user?.role === 'Accountant';
 
   const loadAllTaxRates = async () => {
     setLoading(true);
