@@ -1,4 +1,4 @@
-import type { ApiResponse, CreateMemoInput, Memo } from '../types';
+import type { ApiResponse, CreateMemoInput, InvoicePdfResponse, Memo } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
@@ -214,6 +214,12 @@ export const api = {
   },
 
   getInvoiceV2: (invoiceId: string) => request(`/sales-invoices/${invoiceId}`, {}, INVOICE_API_BASE),
+
+  // Sales-invoice official PDF (SI-08). The backend generates/retrieves the
+  // PDF and returns a short-lived presigned download URL; this method only
+  // requests it and does not build any PDF on the client.
+  getInvoicePdf: (invoiceId: string): Promise<ApiResponse<InvoicePdfResponse>> =>
+    request(`/sales-invoices/${invoiceId}/pdf`, {}, INVOICE_API_BASE) as Promise<ApiResponse<InvoicePdfResponse>>,
 
   getSalesReport: (params?: { dateFrom?: string; dateTo?: string; customerName?: string; status?: string }) => {
     const clean = Object.fromEntries(
