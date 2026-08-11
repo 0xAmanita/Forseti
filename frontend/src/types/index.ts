@@ -136,8 +136,6 @@ export interface SlspValidationIssue {
   message: string;
 }
 
-}
-
 // ---- Accounts Receivable (AR) & Accounts Payable (AP) Aging Models ----
 
 export type ArAgingBucketKey = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
@@ -199,6 +197,8 @@ export interface ApAgingReport {
   generatedAt: string;
   summaryTotals: ApAgingSummaryTotals;
   bySupplier: ApAgingSupplierGroup[];
+}
+
 }
 
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
