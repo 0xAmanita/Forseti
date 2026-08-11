@@ -56,6 +56,17 @@ export interface ApiError {
   details?: Record<string, unknown>;
 }
 
+// Generic shape returned by the centralized request wrapper for every backend
+// endpoint. `data` mirrors the `{ success, data }` envelope used by the
+// invoice-service / Hono services; on failure `error`/`code`/`details` are set.
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  code?: string;
+  details?: Record<string, unknown>;
+}
+
 export type SlspRecordKind = 'SALES' | 'PURCHASE';
 
 export interface SlspSalesRecord {
@@ -160,3 +171,51 @@ export const RBAC_MATRIX: Record<string, Record<string, string>> = {
   'POST /invoices': { Admin: '✅', Accountant: '✅', Encoder: '✅', ReadOnly: '❌' },
   'GET /invoices': { Admin: '✅', Accountant: '✅', Encoder: '✅', ReadOnly: '✅' },
 };
+
+// ---- Credit & Debit Memos (BIR RR 7-2024 / EOPT Act) ----
+//
+// Mirrors backend/invoice-service/src/types Memo/MemoItem contracts exactly.
+
+export type MemoType = 'CREDIT' | 'DEBIT';
+
+export type MemoReasonCode =
+  | 'SALES_RETURN'
+  | 'SALES_ALLOWANCE'
+  | 'PRICE_CORRECTION'
+  | 'UNDERBILLING_CORRECTION'
+  | 'OTHER';
+
+// Request body for POST /credit-memos and POST /debit-memos.
+// `adjustedBaseAmount` is net of VAT. When `adjustedVatAmount` is omitted the
+// backend computes it using the invoice's VAT rate (source of truth).
+export interface CreateMemoInput {
+  originalInvoiceId: string;
+  adjustedBaseAmount: number;
+  adjustedVatAmount?: number;
+  reasonCode: MemoReasonCode;
+  reasonDescription: string;
+  notes?: string;
+  issuedDate?: string;
+}
+
+// Response entity returned by the memo endpoints. All financial values are
+// backend-calculated and authoritative.
+export interface Memo {
+  memoId: string;
+  memoNumber: string;
+  type: MemoType;
+  originalInvoiceId: string;
+  originalInvoiceNumber: string;
+  customerTin: string;
+  customerName: string;
+  reasonCode: MemoReasonCode;
+  reasonDescription: string;
+  adjustedBaseAmount: number;
+  adjustedVatAmount: number;
+  totalAdjustmentAmount: number;
+  vatRate: number;
+  issuedDate: string;
+  createdBy: string;
+  createdAt: string;
+  notes?: string;
+}

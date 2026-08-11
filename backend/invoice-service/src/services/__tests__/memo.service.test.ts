@@ -61,7 +61,7 @@ vi.mock("@ph-tax/shared", async (importOriginal) => {
 describe("MemoService (Credit & Debit Memos - EOPT Act / BIR RR 7-2024)", () => {
   const mockIssuedInvoice = {
     PK: "INVOICE#inv-100",
-    SK: "METADATA#inv-100",
+    SK: "INVOICE#inv-100",
     invoiceId: "inv-100",
     invoiceNumber: "INV-2026-0001",
     status: "ISSUED",

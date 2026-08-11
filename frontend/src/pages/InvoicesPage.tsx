@@ -2,9 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { validateTIN } from '../utils/validation/tin';
 import CustomerAutocomplete, { type CustomerItem } from '../components/CustomerAutocomplete';
+import CreditDebitMemoModal from '../components/CreditDebitMemoModal';
 import { useAuth } from '../contexts/AuthHook';
+import type { Memo, MemoType } from '../types';
 
-type InvoiceStatus = 'DRAFT' | 'ISSUED';
+type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
 type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHECK' | 'ONLINE_TRANSFER';
 type Bir2307Status = 'EXPECTED' | 'RECEIVED';
@@ -41,6 +43,9 @@ interface Invoice {
   appliedAmount?: number;
   outstandingAmount?: number;
   paymentStatus?: PaymentStatus;
+  totalCreditMemos?: number;
+  totalDebitMemos?: number;
+  netPayableBalance?: number;
 }
 
 interface Payment {
@@ -78,6 +83,7 @@ const emptyLineItem: LineItemInput = { type: 'item', description: '', quantity: 
 const statusColors: Record<InvoiceStatus, string> = {
   DRAFT: '#854d0e',
   ISSUED: '#065f46',
+  VOID: '#6b7280',
 };
 
 const paymentStatusColors: Record<PaymentStatus, string> = {
@@ -132,6 +138,14 @@ export default function InvoicesPage() {
   const [paymentInvoiceId, setPaymentInvoiceId] = useState<string | null>(null);
   const [recordingPayment, setRecordingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
+
+  // Credit / Debit Memo States
+  const [memoInvoice, setMemoInvoice] = useState<Invoice | null>(null);
+  const [memoType, setMemoType] = useState<MemoType>('CREDIT');
+  const [memosByInvoice, setMemosByInvoice] = useState<Record<string, Memo[]>>({});
+  const [memosLoading, setMemosLoading] = useState<string | null>(null);
+  const [memosError, setMemosError] = useState<string | null>(null);
+  const [memoSuccess, setMemoSuccess] = useState<string | null>(null);
 
   const [paymentForm, setPaymentForm] = useState({
     paymentDate: new Date().toISOString().slice(0, 10),
@@ -452,6 +466,76 @@ export default function InvoicesPage() {
     }
   }, [selectedId, paymentsByInvoice, paymentsLoading, loadPayments]);
 
+  const loadMemos = useCallback(async (invoiceId: string) => {
+    setMemosLoading(invoiceId);
+    setMemosError(null);
+    try {
+      const res = await api.getInvoiceMemos(invoiceId);
+      const memos: Memo[] =
+        res.success && Array.isArray(res.data) ? res.data : [];
+      setMemosByInvoice((prev) => ({ ...prev, [invoiceId]: memos }));
+      if (!res.success || !Array.isArray(res.data)) {
+        setMemosError(res.error || 'Failed to load memo history');
+      }
+    } catch (err: any) {
+      setMemosByInvoice((prev) => ({ ...prev, [invoiceId]: [] }));
+      setMemosError(err.message || 'Failed to load memo history');
+    } finally {
+      setMemosLoading(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedId && memosByInvoice[selectedId] === undefined && !memosLoading) {
+      loadMemos(selectedId);
+    }
+  }, [selectedId, memosByInvoice, memosLoading, loadMemos]);
+
+  const openMemoModal = (inv: Invoice, type: MemoType) => {
+    setError(null);
+    setMemoType(type);
+    setMemoInvoice(inv);
+  };
+
+  const closeMemoModal = () => {
+    setMemoInvoice(null);
+  };
+
+  const handleMemoIssued = async (memo: Memo) => {
+    const invoiceId = memo.originalInvoiceId;
+
+    // Ensure the newly-created memo appears immediately (GSI propagation is
+    // eventually consistent) and refresh memo history in the background.
+    setMemosByInvoice((prev) => ({
+      ...prev,
+      [invoiceId]: [
+        memo,
+        ...(prev[invoiceId] || []).filter((m) => m.memoId !== memo.memoId),
+      ],
+    }));
+    void loadMemos(invoiceId);
+
+    // The backend updates the invoice's memo balances (totalCreditMemos,
+    // totalDebitMemos, netPayableBalance) — re-fetch the authoritative invoice.
+    try {
+      const freshRes = await api.getInvoiceV2(invoiceId);
+      if (freshRes.success && freshRes.data) {
+        setInvoices((prev) =>
+          prev.map((inv) => (inv.invoiceId === invoiceId ? freshRes.data : inv))
+        );
+      }
+    } catch {
+      // Keep the existing row data if the refresh fails.
+    }
+
+    setMemoSuccess(
+      `${memo.type === 'CREDIT' ? 'Credit Memo' : 'Debit Memo'} ${memo.memoNumber} issued successfully. ` +
+        `Adjustment: ${formatCurrency(memo.totalAdjustmentAmount)}`
+    );
+    setTimeout(() => setMemoSuccess(null), 6000);
+    closeMemoModal();
+  };
+
   const resetForm = () => {
     setForm({
       customerName: '',
@@ -639,6 +723,28 @@ export default function InvoicesPage() {
     return isNaN(parsed.getTime()) ? d : parsed.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
+  // Memo history helpers. Net adjusted invoice totals are derived from the
+  // backend's memo records using the same formula the memo service persists on
+  // the invoice (grandTotal - credit memos + debit memos); the backend does not
+  // expose these on the invoice read model.
+  const invoiceMemoTotals = (inv: Invoice) => {
+    const memos = memosByInvoice[inv.invoiceId] || [];
+    const credits = memos.filter((m) => m.type === 'CREDIT').reduce((s, m) => s + m.totalAdjustmentAmount, 0);
+    const debits = memos.filter((m) => m.type === 'DEBIT').reduce((s, m) => s + m.totalAdjustmentAmount, 0);
+    const netAdjusted = Math.round((inv.grandTotal - credits + debits) * 100) / 100;
+    return { credits, debits, netAdjusted };
+  };
+
+  const memoHistoryCards = (inv: Invoice): Array<{ memo: Memo; netTotal: number }> => {
+    const memos = [...(memosByInvoice[inv.invoiceId] || [])]
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    let runningTotal = inv.grandTotal || 0;
+    return memos.map((m) => {
+      runningTotal = Math.round((runningTotal + (m.type === 'CREDIT' ? -m.totalAdjustmentAmount : m.totalAdjustmentAmount)) * 100) / 100;
+      return { memo: m, netTotal: runningTotal };
+    });
+  };
+
   const filtered = statusFilter === 'ALL' ? invoices : invoices.filter((inv) => inv.status === statusFilter);
 
   const canEdit = user?.role === 'Admin' || user?.role === 'Accountant' || user?.role === 'Encoder' || !user?.role;
@@ -681,6 +787,12 @@ export default function InvoicesPage() {
         </div>
       )}
 
+      {memoSuccess && (
+        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+          <strong>Success:</strong> {memoSuccess}
+        </div>
+      )}
+
       {validatedSuccess === false && validationErrors.length > 0 && (
         <div style={{ background: '#450a0a', border: '1px solid #991b1b', borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
           <h4 style={{ margin: '0 0 8px 0', fontSize: 12, color: '#fca5a5' }}>Validation Failed</h4>
@@ -692,7 +804,7 @@ export default function InvoicesPage() {
 
       {/* Filter Tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-        {(['ALL', 'DRAFT', 'ISSUED'] as const).map((tab) => (
+        {(['ALL', 'DRAFT', 'ISSUED', 'VOID'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setStatusFilter(tab)}
@@ -769,9 +881,21 @@ export default function InvoicesPage() {
                             </>
                           )}
                           {inv.status === 'ISSUED' && (
-                            <button onClick={() => openPaymentForm(inv)} style={secondaryBtnStyle}>
-                              Collection
-                            </button>
+                            <>
+                              {canEdit && (
+                                <>
+                                  <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>
+                                    Issue Credit Memo
+                                  </button>
+                                  <button onClick={() => openMemoModal(inv, 'DEBIT')} style={debitMemoBtnStyle}>
+                                    Issue Debit Memo
+                                  </button>
+                                </>
+                              )}
+                              <button onClick={() => openPaymentForm(inv)} style={secondaryBtnStyle}>
+                                Collection
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -847,6 +971,12 @@ export default function InvoicesPage() {
                                   <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Outstanding Balance</div>
                                   <div style={{ fontSize: 14, fontWeight: 700, color: (inv.outstandingAmount || 0) > 0 ? '#fbbf24' : '#4ade80', marginTop: 4 }}>{formatCurrency(inv.outstandingAmount || 0)}</div>
                                 </div>
+                                <div>
+                                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Credit Balance / Excess Payment</div>
+                                  <div style={{ fontSize: 14, fontWeight: 700, color: Math.max(0, (inv.appliedAmount || 0) - invoiceMemoTotals(inv).netAdjusted) > 0 ? '#38bdf8' : '#64748b', marginTop: 4 }}>
+                                    {formatCurrency(Math.max(0, (inv.appliedAmount || 0) - invoiceMemoTotals(inv).netAdjusted))}
+                                  </div>
+                                </div>
                               </div>
                             )}
 
@@ -900,6 +1030,72 @@ export default function InvoicesPage() {
                                     ))}
                                   </tbody>
                                 </table>
+                              )}
+                            </div>
+
+                            {/* Credit / Debit Memos */}
+                            <div style={{ marginTop: 20 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                                <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Credit / Debit Memos</h4>
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                  {canEdit && (
+                                    <>
+                                      <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>Issue Credit Memo</button>
+                                      <button onClick={() => openMemoModal(inv, 'DEBIT')} style={debitMemoBtnStyle}>Issue Debit Memo</button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+
+                              {memosError && (
+                                <p style={{ color: '#fca5a5', fontSize: 12, margin: '0 0 8px 0' }}>{memosError}</p>
+                              )}
+
+                              {memosLoading === inv.invoiceId ? (
+                                <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>Loading memo history...</p>
+                              ) : (memosByInvoice[inv.invoiceId] || []).length === 0 ? (
+                                <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
+                                  No credit or debit memos issued for this invoice.
+                                </p>
+                              ) : (
+                                <>
+                                  <div style={{ display: 'flex', gap: 24, alignItems: 'center', padding: '12px 16px', background: '#1e293b', borderRadius: 8, border: '1px solid #334155', marginBottom: 12 }}>
+                                    <div>
+                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Credit Memos</div>
+                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#f87171', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).credits)}</div>
+                                    </div>
+                                    <div>
+                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Debit Memos</div>
+                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).debits)}</div>
+                                    </div>
+                                    <div>
+                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Net Adjusted Invoice Total</div>
+                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#38bdf8', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).netAdjusted)}</div>
+                                    </div>
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    {memoHistoryCards(inv).map(({ memo: m, netTotal }) => (
+                                      <div key={m.memoId} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 12 }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                                          <strong style={{ color: '#f8fafc', fontSize: 13, fontFamily: 'monospace' }}>{m.memoNumber}</strong>
+                                          <span style={m.type === 'CREDIT' ? creditMemoBadgeStyle : debitMemoBadgeStyle}>
+                                            {m.type === 'CREDIT' ? 'Credit Memo' : 'Debit Memo'}
+                                          </span>
+                                        </div>
+                                        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>
+                                          {formatDate(m.issuedDate)} · Reason: {m.reasonDescription}
+                                        </div>
+                                        <div style={{ display: 'flex', gap: 20, fontSize: 12, flexWrap: 'wrap' }}>
+                                          <span>Base: <strong style={{ color: '#e2e8f0' }}>{formatCurrency(m.adjustedBaseAmount)}</strong></span>
+                                          <span>VAT: <strong style={{ color: '#e2e8f0' }}>{formatCurrency(m.adjustedVatAmount)}</strong></span>
+                                          <span>Adjustment: <strong style={{ color: m.type === 'CREDIT' ? '#f87171' : '#4ade80' }}>{formatCurrency(m.totalAdjustmentAmount)}</strong></span>
+                                          <span>Net Invoice Total: <strong style={{ color: '#38bdf8' }}>{formatCurrency(netTotal)}</strong></span>
+                                        </div>
+                                        {m.notes && <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>Notes: {m.notes}</div>}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </>
                               )}
                             </div>
                           </div>
@@ -1189,6 +1385,16 @@ export default function InvoicesPage() {
           </div>
         </div>
       )}
+
+      {/* Issue Credit / Debit Memo Modal */}
+      {memoInvoice && (
+        <CreditDebitMemoModal
+          invoice={memoInvoice}
+          initialType={memoType}
+          onClose={closeMemoModal}
+          onIssued={handleMemoIssued}
+        />
+      )}
     </div>
   );
 }
@@ -1316,4 +1522,48 @@ const tinBadgeStyle: React.CSSProperties = {
   fontWeight: 600,
   display: 'inline-block',
   fontFamily: 'monospace',
+};
+
+const creditMemoBtnStyle: React.CSSProperties = {
+  background: '#7f1d1d',
+  color: '#ffffff',
+  border: 'none',
+  padding: '6px 12px',
+  borderRadius: 4,
+  fontWeight: 600,
+  fontSize: 12,
+  cursor: 'pointer',
+};
+
+const debitMemoBtnStyle: React.CSSProperties = {
+  background: '#166534',
+  color: '#ffffff',
+  border: 'none',
+  padding: '6px 12px',
+  borderRadius: 4,
+  fontWeight: 600,
+  fontSize: 12,
+  cursor: 'pointer',
+};
+
+const creditMemoBadgeStyle: React.CSSProperties = {
+  background: '#7f1d1d',
+  color: '#fecaca',
+  border: '1px solid #f87171',
+  padding: '2px 8px',
+  borderRadius: 4,
+  fontSize: 11,
+  fontWeight: 700,
+  display: 'inline-block',
+};
+
+const debitMemoBadgeStyle: React.CSSProperties = {
+  background: '#166534',
+  color: '#bbf7d0',
+  border: '1px solid #4ade80',
+  padding: '2px 8px',
+  borderRadius: 4,
+  fontSize: 11,
+  fontWeight: 700,
+  display: 'inline-block',
 };
