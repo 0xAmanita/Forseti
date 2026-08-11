@@ -27,6 +27,7 @@ export default [
             "invoice-series-service/vitest.config.ts",
             "shared/vitest.config.ts",
             "period-service/vitest.config.ts",
+            "withholding-service/vitest.config.ts",
             "invoice-series-service/scripts/setup-local-db.ts",
             "invoice-series-service/scripts/test-acceptance-criteria.ts",
             // invoice-service's and tax-rate-service's tsconfig.json exclude
@@ -56,12 +57,23 @@ export default [
             "period-service/src/services/__tests__/period.service.test.ts",
             "period-service/src/services/__tests__/audit.service.test.ts",
             "period-service/src/routes/__tests__/period.routes.test.ts",
+            "withholding-service/src/utils/__tests__/validators.test.ts",
+            "withholding-service/src/utils/__tests__/atc.test.ts",
+            "withholding-service/src/services/__tests__/transaction-source.service.test.ts",
+            "withholding-service/src/services/__tests__/atc-grouping.service.test.ts",
+            "withholding-service/src/services/__tests__/withholding-agent.service.test.ts",
+            "withholding-service/src/services/__tests__/worksheet-0619e.service.test.ts",
+            "withholding-service/src/services/__tests__/worksheet-1601eq.service.test.ts",
+            "withholding-service/src/services/__tests__/withholding-worksheet.repository.test.ts",
+            "withholding-service/src/services/__tests__/withholding.service.test.ts",
+            "withholding-service/src/services/__tests__/audit.service.test.ts",
+            "withholding-service/src/routes/__tests__/withholding.routes.test.ts",
           ],
-          // 10 workspaces now each contribute a vitest.config.ts (plus a
+          // 11 workspaces now each contribute a vitest.config.ts (plus a
           // handful of stray scripts/test files) to this list, past
           // typescript-eslint's default cap of 8. Bumped with headroom for
           // new workspaces rather than raised one-by-one every time.
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 25,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 50,
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -5,6 +5,7 @@ import aws_cdk as cdk
 from infra.infra_stack import InfraStack
 from infra.period_api_stack import PeriodApiStack
 from infra.invoice_api_stack import InvoiceApiStack
+from infra.withholding_api_stack import WithholdingApiStack
 
 app = cdk.App()
 
@@ -52,5 +53,18 @@ invoice_api_stack = InvoiceApiStack(
     env=env,
 )
 invoice_api_stack.add_dependency(main_stack)
+
+# Withholding Tax Worksheets (TX-03) - its own stack; see
+# withholding_api_stack.py for why it isn't folded into PHTaxDevStack.
+withholding_api_stack = WithholdingApiStack(
+    app,
+    "PHTaxWithholdingApiStack",
+    description="Withholding Tax Worksheet API (BIR 0619-E / 1601-EQ) - Philippine Tax Invoicing App",
+    user_pool=main_stack.user_pool,
+    user_pool_client=main_stack.user_pool_client,
+    app_table=main_stack.app_table,
+    env=env,
+)
+withholding_api_stack.add_dependency(main_stack)
 
 app.synth()

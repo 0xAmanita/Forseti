@@ -12,7 +12,8 @@
     "customer-service",
     "invoice-series-service",
     "supplier-service",
-    "period-service"
+    "period-service",
+    "withholding-service"
   ],
   "scripts": {
     "format": "prettier --write .",

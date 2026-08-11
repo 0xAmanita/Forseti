@@ -136,6 +136,71 @@ export interface SlspValidationIssue {
   message: string;
 }
 
+}
+
+// ---- Accounts Receivable (AR) & Accounts Payable (AP) Aging Models ----
+
+export type ArAgingBucketKey = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
+
+export interface ArAgingBucketSummary {
+  key: ArAgingBucketKey;
+  label: string;
+  count: number;
+  totalOutstanding: number;
+}
+
+export interface ArAgingInvoiceLine {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerTin: string;
+  invoiceDate: string;
+  dueDate: string;
+  grandTotal: number;
+  outstandingBalance: number;
+  daysPastDue: number;
+  bucket: ArAgingBucketKey;
+}
+
+export interface ArAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  totalOutstanding: number;
+  totalInvoiceCount: number;
+  buckets: ArAgingBucketSummary[];
+  invoices: ArAgingInvoiceLine[];
+}
+
+export interface ApAgingSupplierGroup {
+  supplierId: string;
+  supplierName: string;
+  supplierTin?: string;
+  current: number;
+  days1To30: number;
+  days31To60: number;
+  days61To90: number;
+  days90Plus: number;
+  totalOutstanding: number;
+  invoiceCount: number;
+}
+
+export interface ApAgingSummaryTotals {
+  totalCurrent: number;
+  totalDays1To30: number;
+  totalDays31To60: number;
+  totalDays61To90: number;
+  totalDays90Plus: number;
+  grandTotalOutstanding: number;
+  totalUnpaidInvoices: number;
+}
+
+export interface ApAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  summaryTotals: ApAgingSummaryTotals;
+  bySupplier: ApAgingSupplierGroup[];
+}
+
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
 
 export interface PurchaseInvoiceAttachmentUploadRequest {
@@ -233,4 +298,42 @@ export interface Memo {
   createdBy: string;
   createdAt: string;
   notes?: string;
+}
+
+// ---- Accounting Period Locking (TX-05 / EOPT Act) ----
+
+export type PeriodStatus = 'OPEN' | 'LOCKED';
+export type LockScope = 'MONTH' | 'QUARTER';
+
+export interface AccountingPeriodView {
+  period: string;
+  year: number;
+  month: number;
+  quarter: number;
+  periodStart: string;
+  periodEnd: string;
+  status: PeriodStatus;
+  version: number;
+  lockedAt?: string;
+  lockedBy?: string;
+  lockedByEmail?: string;
+  lockReason?: string;
+  lockScope?: LockScope;
+  lockRequestCode?: string;
+  unlockedAt?: string;
+  unlockedBy?: string;
+  unlockedByEmail?: string;
+  unlockReason?: string;
+  lockCount: number;
+  unlockCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LockPeriodInput {
+  reason?: string;
+}
+
+export interface UnlockPeriodInput {
+  reason: string;
 }

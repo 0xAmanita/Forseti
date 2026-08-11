@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { api } from '../services/api';
-import { useAuth } from '../contexts/AuthHook';
+import { useRBAC } from '../hooks/useRBAC';
 
 export interface SellerProfile {
   profileId: string;
@@ -55,7 +55,7 @@ const initialFormState: ProfileFormState = {
 };
 
 export default function SellerProfilePage() {
-  const { user } = useAuth();
+  const { canEditSellerProfile } = useRBAC();
   const [profile, setProfile] = useState<SellerProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -474,7 +474,7 @@ export default function SellerProfilePage() {
           </p>
         </div>
 
-        {profile && !isEditing && (user?.role === 'Admin' || !user) && (
+        {profile && !isEditing && canEditSellerProfile && (
           <button
             onClick={() => {
               setIsEditing(true);
@@ -541,7 +541,7 @@ export default function SellerProfilePage() {
           <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>Loading company profile...</p>
         </div>
       ) : !profile ? (
-        user?.role === 'Admin' || !user ? (
+        canEditSellerProfile ? (
           renderForm(false)
         ) : (
           <div style={cardContainerStyle}>

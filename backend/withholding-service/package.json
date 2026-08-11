@@ -1,0 +1,43 @@
+{
+  "name": "ph-tax-withholding-service",
+  "version": "1.0.0",
+  "description": "Withholding tax worksheet service (BIR 0619-E / 1601-EQ) for Philippine Tax Invoicing App",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --external:@aws-sdk/* --sourcemap",
+    "build:watch": "npm run build -- --watch",
+    "dev": "tsx watch src/dev.ts",
+    "deploy": "npm run build && cd ../../infra && cdk deploy",
+    "test": "vitest",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "aws",
+    "lambda",
+    "hono",
+    "withholding",
+    "bir",
+    "dynamodb"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.637.0",
+    "@aws-sdk/lib-dynamodb": "^3.637.0",
+    "@ph-tax/shared": "*",
+    "aws-jwt-verify": "^4.0.1",
+    "hono": "^4.5.11",
+    "uuid": "^10.0.0"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^1.13.1",
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^20.14.15",
+    "@types/uuid": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.19.1",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.10"
+  }
+}
