@@ -110,6 +110,71 @@ export interface SlspValidationIssue {
   transactionNumber: string;
   field: string;
   message: string;
+}
+
+// ---- Accounts Receivable (AR) & Accounts Payable (AP) Aging Models ----
+
+export type ArAgingBucketKey = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
+
+export interface ArAgingBucketSummary {
+  key: ArAgingBucketKey;
+  label: string;
+  count: number;
+  totalOutstanding: number;
+}
+
+export interface ArAgingInvoiceLine {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerTin: string;
+  invoiceDate: string;
+  dueDate: string;
+  grandTotal: number;
+  outstandingBalance: number;
+  daysPastDue: number;
+  bucket: ArAgingBucketKey;
+}
+
+export interface ArAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  totalOutstanding: number;
+  totalInvoiceCount: number;
+  buckets: ArAgingBucketSummary[];
+  invoices: ArAgingInvoiceLine[];
+}
+
+export interface ApAgingSupplierGroup {
+  supplierId: string;
+  supplierName: string;
+  supplierTin?: string;
+  current: number;
+  days1To30: number;
+  days31To60: number;
+  days61To90: number;
+  days90Plus: number;
+  totalOutstanding: number;
+  invoiceCount: number;
+}
+
+export interface ApAgingSummaryTotals {
+  totalCurrent: number;
+  totalDays1To30: number;
+  totalDays31To60: number;
+  totalDays61To90: number;
+  totalDays90Plus: number;
+  grandTotalOutstanding: number;
+  totalUnpaidInvoices: number;
+}
+
+export interface ApAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  summaryTotals: ApAgingSummaryTotals;
+  bySupplier: ApAgingSupplierGroup[];
+}
+
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
 
 export interface PurchaseInvoiceAttachmentUploadRequest {
