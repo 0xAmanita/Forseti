@@ -8,6 +8,7 @@ import memoRoutes from "./routes/memo.routes"
 import purchaseInvoicesRoutes from "./routes/purchase-invoices.routes"
 import purchasePaymentsRoutes from "./routes/purchase-payments.routes"
 import withholdingTaxRoutes from "./routes/withholding-tax.routes"
+import vat2550qRoutes from "./routes/vat-2550q.routes"
 import slspRoutes from "./routes/slsp.routes"
 import { logger } from "./utils/logger"
 import { ErrorCode, AppError, HonoVariables } from "./types"
@@ -52,6 +53,7 @@ app.route("/sales-invoices", invoicesRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
 app.route("/reports", reportsRoutes)
 app.route("/withholding-tax", withholdingTaxRoutes)
+app.route("/tax/vat", vat2550qRoutes)
 app.route("/tax/slsp", slspRoutes)
 app.route("/", memoRoutes)
 app.route("/", purchasePaymentsRoutes)
@@ -108,13 +110,10 @@ app.onError((err, c) => {
   return c.json(
     {
       success: false,
-      error:
-        process.env.NODE_ENV === "development"
-          ? err.message
-          : "Internal server error",
+      error: "Internal server error",
       code: ErrorCode.INTERNAL_ERROR,
     },
-    500 as const
+    500
   )
 })
 

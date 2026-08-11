@@ -227,7 +227,7 @@ class InvoiceApiConstruct(Construct):
 
         # Resources served entirely by a greedy ANY proxy. Every real route
         # under these has at least one child segment (/reports/{report},
-        # /withholding-tax/2307/...), so no bare collection method is needed.
+        # /withholding-tax/2307/..., /tax/vat/2550q/..., /tax/slsp/...), so no bare collection method is needed.
         proxy_only = ["reports", "withholding-tax", "tax"]
 
         method_options = apigateway.MethodOptions(

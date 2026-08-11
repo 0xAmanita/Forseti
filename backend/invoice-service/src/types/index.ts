@@ -1004,6 +1004,69 @@ export interface DashboardSummary {
   }
 }
 
+// ---- BIR Form No. 2550Q Quarterly VAT Return / Worksheet Types ----
+
+export interface Generate2550QRequest {
+  year: number
+  quarter: number
+  periodFrom?: string
+  periodTo?: string
+  notes?: string
+}
+
+export interface List2550QQuery {
+  year?: number
+  quarter?: number
+  limit?: number
+}
+
+export interface Vat2550QSalesSummary {
+  vatableSales: number
+  zeroRatedSales: number
+  vatExemptSales: number
+  totalSales: number
+  outputVat: number
+  transactionCount: number
+}
+
+export interface Vat2550QPurchaseSummary {
+  vatablePurchases: number
+  zeroRatedPurchases: number
+  vatExemptPurchases: number
+  totalPurchases: number
+  inputVat: number
+  claimableInputVat: number
+  nonClaimableInputVat: number
+  transactionCount: number
+}
+
+export interface Vat2550QWorksheet {
+  worksheetId: string
+  period: string
+  year: number
+  quarter: number
+  periodFrom: string
+  periodTo: string
+  salesSummary: Vat2550QSalesSummary
+  purchaseSummary: Vat2550QPurchaseSummary
+  netVatPayable: number
+  excessInputVat: number
+  status: "DRAFT" | "GENERATED" | "FINALIZED"
+  notes?: string
+  generatedAt: string
+  generatedBy: string
+  updatedAt: string
+  updatedBy: string
+}
+
+export interface Vat2550QWorksheetItem extends Vat2550QWorksheet {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  entityType: "VAT_2550Q_WORKSHEET"
+}
+
 // ---- Summary List of Sales & Purchases (SLSP) ----
 //
 // A BIR compliance/reporting layer over the existing Sales Invoice and

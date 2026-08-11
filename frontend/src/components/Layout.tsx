@@ -132,6 +132,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/withholding-tax/2307" style={getLinkStyle}>
                 BIR Form 2307
               </NavLink>
+              <NavLink to="/tax/vat/2550q" style={getLinkStyle}>
+                BIR Form 2550Q
+              </NavLink>
               <NavLink to="/invoice-series" style={getLinkStyle}>
                 Invoice Series
               </NavLink>

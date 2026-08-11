@@ -15,7 +15,17 @@ function getBaseUrl(path: string, base: string = API_BASE): string {
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
   if (path.startsWith('/tax/periods') || path.startsWith('/periods')) return PERIOD_API_BASE;
-  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports') || path.startsWith('/tax')) return INVOICE_API_BASE;
+  if (
+    path.startsWith('/invoices') ||
+    path.startsWith('/sales-invoices') ||
+    path.startsWith('/purchase-invoices') ||
+    path.startsWith('/memo') ||
+    path.startsWith('/reports') ||
+    path.startsWith('/tax') ||
+    path.startsWith('/withholding-tax')
+  ) {
+    return INVOICE_API_BASE;
+  }
   if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
   if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
   if (path.startsWith('/tax-rates')) return TAX_RATE_API_BASE;
@@ -43,8 +53,10 @@ async function request(path: string, options: RequestInit = {}, base: string = A
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const baseUrl = getBaseUrl(path, base).replace(/\/+$/, '');
-  const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
+  const cleanBase = getBaseUrl(path, base).replace(/\/+$/, '');
+  const cleanPath = path.startsWith('/') ? path : '/' + path;
+  const url = `${cleanBase}${cleanPath}`;
+  const res = await fetch(url, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
   if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
@@ -56,7 +68,7 @@ async function request(path: string, options: RequestInit = {}, base: string = A
     const refreshPromise = new Promise((resolve, reject) => {
       subscribeTokenRefresh((newToken) => {
         headers['Authorization'] = `Bearer ${newToken}`;
-        fetch(`${baseUrl}${path}`, { ...options, headers })
+        fetch(url, { ...options, headers })
           .then((r) => r.json())
           .then(resolve)
           .catch(reject);
@@ -507,6 +519,82 @@ export const api = {
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  // BIR Form 2550Q Quarterly VAT Worksheet API
+  list2550QWorksheets: (params?: { year?: number; quarter?: number }) => {
+    const queryObj: Record<string, string> = {};
+    if (params?.year) queryObj.year = String(params.year);
+    if (params?.quarter) queryObj.quarter = String(params.quarter);
+    const qs = Object.keys(queryObj).length ? '?' + new URLSearchParams(queryObj).toString() : '';
+    return request(`/tax/vat/2550q${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  get2550QWorksheet: (period: string) =>
+    request(`/tax/vat/2550q/${period}`, {}, INVOICE_API_BASE),
+
+  generate2550QWorksheet: (data: { year: number; quarter: number; notes?: string }) =>
+    request('/tax/vat/2550q/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  get2550QPdfBlobUrl: async (period: string): Promise<{ success: boolean; data?: { blobUrl: string; filename?: string }; error?: string }> => {
+    let token = localStorage.getItem('authToken');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const cleanBase = INVOICE_API_BASE.replace(/\/+$/, '');
+    const url = `${cleanBase}/tax/vat/2550q/${period}/pdf`;
+    const res = await fetch(url, { headers });
+
+    if (!res.ok) {
+      try {
+        const errJson = await res.json();
+        return { success: false, error: errJson.error || 'Failed to generate PDF' };
+      } catch {
+        return { success: false, error: `Failed to fetch PDF (Status ${res.status})` };
+      }
+    }
+
+    const textData = await res.text();
+    let pdfBytes: Uint8Array;
+
+    if (textData.startsWith('%PDF-')) {
+      const encoder = new TextEncoder();
+      pdfBytes = encoder.encode(textData);
+    } else {
+      // API Gateway returns base64-encoded PDF string ("JVBERi0x...")
+      const cleanBase64 = textData.trim().replace(/[^A-Za-z0-9+/=]/g, '');
+      const binaryString = window.atob(cleanBase64);
+      pdfBytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        pdfBytes[i] = binaryString.charCodeAt(i);
+      }
+    }
+
+    const pdfBlob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+    const blobUrl = window.URL.createObjectURL(pdfBlob);
+    return {
+      success: true,
+      data: {
+        blobUrl,
+        filename: `BIR_Form_2550Q_${period}.pdf`,
+      },
+    };
+  },
+
+  download2550QPdf: async (period: string) => {
+    const res = await api.get2550QPdfBlobUrl(period);
+    if (!res.success || !res.data?.blobUrl) {
+      throw new Error(res.error || 'Failed to download BIR Form 2550Q PDF');
+    }
+    const a = document.createElement('a');
+    a.href = res.data.blobUrl;
+    a.download = res.data.filename || `BIR_Form_2550Q_${period}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   },
 
   // Tax Rate management API (tax-rate-service)
