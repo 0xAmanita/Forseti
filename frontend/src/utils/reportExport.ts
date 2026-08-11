@@ -437,3 +437,61 @@ export function exportApAgingReportXlsx(report: ApAgingReport): void {
   XLSX.utils.book_append_sheet(wb, ws, 'AP Aging Report');
   XLSX.writeFile(wb, `ap-aging-report_${report.asOfDate}.xlsx`);
 }
+
+// Consolidated Tax Register Export Utilities (RP-04)
+const TAX_REGISTER_HEADERS = [
+  'Transaction Date',
+  'Document Number',
+  'Tax Type',
+  'Counterparty Name',
+  'Counterparty TIN',
+  'Net Base Amount',
+  'VAT Amount',
+  'EWT Amount',
+  'Gross Amount',
+  'Status',
+];
+
+export function exportTaxRegisterCsv(items: any[], filename = 'tax-register-report.csv'): void {
+  const rows: (string | number)[][] = [TAX_REGISTER_HEADERS];
+  items.forEach((item) => {
+    rows.push([
+      item.transactionDate,
+      item.documentNumber,
+      item.taxType,
+      item.counterpartyName,
+      item.counterpartyTin || '',
+      item.netAmount,
+      item.vatAmount,
+      item.ewtAmount,
+      item.totalAmount,
+      item.status,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, filename);
+}
+
+export function exportTaxRegisterXlsx(items: any[], filename = 'tax-register-report.xlsx'): void {
+  const rows: (string | number)[][] = [TAX_REGISTER_HEADERS];
+  items.forEach((item) => {
+    rows.push([
+      item.transactionDate,
+      item.documentNumber,
+      item.taxType,
+      item.counterpartyName,
+      item.counterpartyTin || '',
+      item.netAmount,
+      item.vatAmount,
+      item.ewtAmount,
+      item.totalAmount,
+      item.status,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tax Register');
+  XLSX.writeFile(wb, filename);
+}
+

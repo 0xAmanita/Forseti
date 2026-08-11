@@ -170,7 +170,7 @@ function seedInvoice(overrides: Partial<FakeItem> = {}): FakeItem {
 function seedInvoiceForMemo(overrides: Partial<FakeItem> = {}): FakeItem {
   return seed({
     PK: "INVOICE#inv-1",
-    SK: "METADATA#inv-1",
+    SK: "INVOICE#inv-1",
     invoiceId: "inv-1",
     invoiceNumber: "INV-260101-AAAA",
     status: "ISSUED",
