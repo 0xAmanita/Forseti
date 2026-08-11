@@ -8,11 +8,13 @@ const SUPPLIER_API_BASE = import.meta.env.VITE_SUPPLIER_API_URL || API_BASE;
 const CUSTOMER_API_BASE = import.meta.env.VITE_CUSTOMER_API_URL || API_BASE;
 const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
 const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
+const PERIOD_API_BASE = import.meta.env.VITE_PERIOD_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
+  if (path.startsWith('/tax/periods') || path.startsWith('/periods')) return PERIOD_API_BASE;
   if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports') || path.startsWith('/tax')) return INVOICE_API_BASE;
   if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
   if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
@@ -542,20 +544,20 @@ export const api = {
       Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
     );
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
-    return request(`/tax/periods${qs}`, {}, INVOICE_API_BASE);
+    return request(`/tax/periods${qs}`, {}, PERIOD_API_BASE);
   },
 
   lockPeriod: (period: string, reason?: string) =>
     request(`/tax/periods/${encodeURIComponent(period)}/lock`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
-    }, INVOICE_API_BASE),
+    }, PERIOD_API_BASE),
 
   unlockPeriod: (period: string, reason: string) =>
     request(`/tax/periods/${encodeURIComponent(period)}/unlock`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
-    }, INVOICE_API_BASE),
+    }, PERIOD_API_BASE),
 };
 
 if (typeof window !== 'undefined') {

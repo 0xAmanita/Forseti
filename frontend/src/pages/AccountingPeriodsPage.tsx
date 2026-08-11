@@ -33,8 +33,9 @@ export default function AccountingPeriodsPage() {
     setError(null);
     try {
       const res = await api.listPeriods({ year: selectedYear });
-      if (res.success && Array.isArray(res.data)) {
-        setPeriods(res.data);
+      if (res.success && res.data) {
+        const periodList = Array.isArray(res.data.periods) ? res.data.periods : Array.isArray(res.data) ? res.data : [];
+        setPeriods(periodList);
       } else {
         setError(res.error || 'Failed to fetch accounting period lock status');
       }
