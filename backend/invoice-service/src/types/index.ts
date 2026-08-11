@@ -870,6 +870,7 @@ export interface PurchaseInvoiceAttachmentUploadRequest {
   fileName: string
   contentType: string
   fileSizeBytes: number
+  contentMD5: string
 }
 
 export interface InitiatePurchaseInvoiceAttachmentResult {

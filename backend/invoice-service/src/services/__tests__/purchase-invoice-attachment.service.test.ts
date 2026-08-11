@@ -111,6 +111,7 @@ describe("PurchaseInvoiceAttachmentService", () => {
           fileName: "invoice.pdf",
           contentType: "application/pdf",
           fileSizeBytes: 1024,
+          contentMD5: "AAAAAAAAAAAAAAAAAAAAAA==",
         },
         mockUser
       )
@@ -145,6 +146,7 @@ describe("PurchaseInvoiceAttachmentService", () => {
             fileName: "a.pdf",
             contentType: "application/pdf",
             fileSizeBytes: 1,
+            contentMD5: "AAAAAAAAAAAAAAAAAAAAAA==",
           },
           mockUser
         )
@@ -166,6 +168,7 @@ describe("PurchaseInvoiceAttachmentService", () => {
             fileName: "a.pdf",
             contentType: "application/pdf",
             fileSizeBytes: 1,
+            contentMD5: "AAAAAAAAAAAAAAAAAAAAAA==",
           },
           mockUser
         )
@@ -204,6 +207,29 @@ describe("PurchaseInvoiceAttachmentService", () => {
             fileName: "huge.pdf",
             contentType: "application/pdf",
             fileSizeBytes: 11 * 1024 * 1024,
+            contentMD5: "AAAAAAAAAAAAAAAAAAAAAA==",
+          },
+          mockUser
+        )
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        code: ErrorCode.INVALID_INPUT,
+      })
+    })
+
+    it("rejects a missing or malformed contentMD5", async () => {
+      vi.mocked(PurchaseInvoiceService.getById).mockResolvedValue(
+        activeInvoice()
+      )
+
+      await expect(
+        PurchaseInvoiceAttachmentService.initiateUpload(
+          "pi-123",
+          {
+            fileName: "a.pdf",
+            contentType: "application/pdf",
+            fileSizeBytes: 1,
+            contentMD5: "not-base64",
           },
           mockUser
         )
