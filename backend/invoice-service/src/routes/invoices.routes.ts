@@ -895,7 +895,8 @@ invoices.get(
         )
       }
 
-      const cachedVersions = await PdfStorageService.getCachedVersions(invoiceId)
+      const cachedVersions =
+        await PdfStorageService.getCachedVersions(invoiceId)
       if (
         cachedVersions.invoiceVersion !== invoice.version ||
         cachedVersions.profileVersion !== company.version

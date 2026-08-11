@@ -39,7 +39,10 @@ export class CompanyProfileService {
     const item = [...items].sort((a, b) => {
       const aTime = (a.updatedAt ?? a.createdAt ?? "") as string
       const bTime = (b.updatedAt ?? b.createdAt ?? "") as string
-      return bTime.localeCompare(aTime) || (a.profileId ?? "").localeCompare(b.profileId ?? "")
+      return (
+        bTime.localeCompare(aTime) ||
+        (a.profileId ?? "").localeCompare(b.profileId ?? "")
+      )
     })[0]
 
     return {
