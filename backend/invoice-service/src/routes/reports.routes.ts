@@ -14,6 +14,7 @@ import { ApAgingService } from "../services/ap-aging.service"
 import { SalesReportService } from "../services/sales-report.service"
 import { PurchaseReportService } from "../services/purchase-report.service"
 import { DashboardService } from "../services/dashboard.service"
+import { TaxRegisterService } from "../services/tax-register.service"
 import { logger } from "../utils/logger"
 import {
   AppError,
@@ -21,6 +22,7 @@ import {
   HonoVariables,
   InvoiceStatus,
   PurchaseInvoiceStatus,
+  TaxType,
 } from "../types"
 
 const reportsRoutes = new Hono<{ Variables: HonoVariables }>()
@@ -229,6 +231,60 @@ reportsRoutes.get("/dashboard", requireAuth, async (c) => {
       500,
       ErrorCode.INTERNAL_ERROR,
       "Failed to generate dashboard summary"
+    )
+  }
+})
+
+/**
+ * GET /reports/tax-register
+ * Consolidated Tax Register API
+ * Query params: dateFrom (optional YYYY-MM-DD), dateTo (optional YYYY-MM-DD), taxType (optional OUTPUT_VAT|INPUT_VAT|EWT)
+ */
+reportsRoutes.get("/tax-register", requireAuth, async (c) => {
+  try {
+    const dateFrom = c.req.query("dateFrom")
+    const dateTo = c.req.query("dateTo")
+    const taxTypeParam = c.req.query("taxType")
+
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      throw new AppError(
+        400,
+        ErrorCode.INVALID_INPUT,
+        "Start date cannot be later than the end date",
+        { field: "dateFrom" }
+      )
+    }
+
+    let taxType: TaxType | undefined
+    if (taxTypeParam) {
+      if (taxTypeParam !== "OUTPUT_VAT" && taxTypeParam !== "INPUT_VAT" && taxTypeParam !== "EWT") {
+        throw new AppError(
+          400,
+          ErrorCode.INVALID_INPUT,
+          "taxType must be OUTPUT_VAT, INPUT_VAT, or EWT",
+          { field: "taxType", value: taxTypeParam }
+        )
+      }
+      taxType = taxTypeParam as TaxType
+    }
+
+    const report = await TaxRegisterService.generate({
+      ...(dateFrom ? { dateFrom } : {}),
+      ...(dateTo ? { dateTo } : {}),
+      ...(taxType ? { taxType } : {}),
+    })
+
+    return c.json({ success: true, data: report })
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Failed to generate tax register report", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate tax register report"
     )
   }
 })
