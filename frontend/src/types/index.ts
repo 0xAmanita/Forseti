@@ -56,6 +56,60 @@ export interface ApiError {
   details?: Record<string, unknown>;
 }
 
+export type SlspRecordKind = 'SALES' | 'PURCHASE';
+
+export interface SlspSalesRecord {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  customerTin: string;
+  customerName: string;
+  grossSales: number;
+  outputVat: number;
+  taxableSales: number;
+  zeroRatedSales: number;
+  vatExemptSales: number;
+}
+
+export interface SlspPurchaseRecord {
+  purchaseInvoiceId: string;
+  supplierInvoiceNumber: string;
+  invoiceDate: string;
+  supplierTin: string;
+  supplierName: string;
+  grossPurchases: number;
+  inputVat: number;
+  importationDocuments: null;
+}
+
+export interface SlspReportSummary {
+  salesCount: number;
+  purchaseCount: number;
+  totalGrossSales: number;
+  totalOutputVat: number;
+  totalGrossPurchases: number;
+  totalInputVat: number;
+}
+
+export interface SlspReport {
+  slspId: string;
+  period: string;
+  periodStart: string;
+  periodEnd: string;
+  generatedAt: string;
+  generatedBy: string;
+  generatedByEmail?: string;
+  summary: SlspReportSummary;
+  salesRecords: SlspSalesRecord[];
+  purchaseRecords: SlspPurchaseRecord[];
+}
+
+export interface SlspValidationIssue {
+  type: SlspRecordKind;
+  transactionId: string;
+  transactionNumber: string;
+  field: string;
+  message: string;
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
 
 export interface PurchaseInvoiceAttachmentUploadRequest {
