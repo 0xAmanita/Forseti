@@ -450,6 +450,48 @@ export const api = {
     window.URL.revokeObjectURL(url);
   },
 
+  // BIR Form 2550Q Quarterly VAT Worksheet API
+  list2550QWorksheets: (params?: { year?: number; quarter?: number }) => {
+    const queryObj: Record<string, string> = {};
+    if (params?.year) queryObj.year = String(params.year);
+    if (params?.quarter) queryObj.quarter = String(params.quarter);
+    const qs = Object.keys(queryObj).length ? '?' + new URLSearchParams(queryObj).toString() : '';
+    return request(`/tax/vat/2550q${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  get2550QWorksheet: (period: string) =>
+    request(`/tax/vat/2550q/${period}`, {}, INVOICE_API_BASE),
+
+  generate2550QWorksheet: (data: { year: number; quarter: number; notes?: string }) =>
+    request('/tax/vat/2550q/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  get2550QPdfBase64: (period: string) =>
+    request(`/tax/vat/2550q/${period}/pdf`, {}, INVOICE_API_BASE),
+
+  download2550QPdf: async (period: string) => {
+    const res = await api.get2550QPdfBase64(period);
+    if (!res.success || !res.data?.pdfBase64) {
+      throw new Error(res.error || 'Failed to download BIR Form 2550Q PDF');
+    }
+    const binaryString = window.atob(res.data.pdfBase64);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.data.filename || `BIR_Form_2550Q_${period}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   // Tax Rate management API (tax-rate-service)
   getTaxRate: (params: { rateType: string; atcCode?: string; asOfDate?: string }) => {
     const clean = Object.fromEntries(
