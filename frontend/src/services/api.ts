@@ -480,7 +480,7 @@ export const api = {
       body: JSON.stringify(data),
     }, INVOICE_API_BASE),
 
-  get2550QPdfBase64: async (period: string): Promise<{ success: boolean; data?: { pdfBase64: string; filename?: string }; error?: string }> => {
+  get2550QPdfBlobUrl: async (period: string): Promise<{ success: boolean; data?: { blobUrl: string; filename?: string }; error?: string }> => {
     let token = localStorage.getItem('authToken');
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -498,42 +498,44 @@ export const api = {
       }
     }
 
-    const arrayBuffer = await res.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
-    let binary = '';
-    const chunkSize = 8192;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+    const textData = await res.text();
+    let pdfBytes: Uint8Array;
+
+    if (textData.startsWith('%PDF-')) {
+      const encoder = new TextEncoder();
+      pdfBytes = encoder.encode(textData);
+    } else {
+      // API Gateway returns base64-encoded PDF string ("JVBERi0x...")
+      const cleanBase64 = textData.trim().replace(/[^A-Za-z0-9+/=]/g, '');
+      const binaryString = window.atob(cleanBase64);
+      pdfBytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        pdfBytes[i] = binaryString.charCodeAt(i);
+      }
     }
-    const pdfBase64 = window.btoa(binary);
+
+    const pdfBlob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+    const blobUrl = window.URL.createObjectURL(pdfBlob);
     return {
       success: true,
       data: {
-        pdfBase64,
+        blobUrl,
         filename: `BIR_Form_2550Q_${period}.pdf`,
       },
     };
   },
 
   download2550QPdf: async (period: string) => {
-    const res = await api.get2550QPdfBase64(period);
-    if (!res.success || !res.data?.pdfBase64) {
+    const res = await api.get2550QPdfBlobUrl(period);
+    if (!res.success || !res.data?.blobUrl) {
       throw new Error(res.error || 'Failed to download BIR Form 2550Q PDF');
     }
-    const binaryString = window.atob(res.data.pdfBase64);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
+    a.href = res.data.blobUrl;
     a.download = res.data.filename || `BIR_Form_2550Q_${period}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.URL.revokeObjectURL(url);
   },
 
   // Tax Rate management API (tax-rate-service)

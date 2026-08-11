@@ -100,19 +100,12 @@ export default function Vat2550QPage() {
     setIsLoadingPdf(true);
     setError(null);
     try {
-      const res = await api.get2550QPdfBase64(worksheet.period);
-      if (res.success && res.data?.pdfBase64) {
-        const binaryString = window.atob(res.data.pdfBase64);
-        const bytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], { type: 'application/pdf' });
+      const res = await api.get2550QPdfBlobUrl(worksheet.period);
+      if (res.success && res.data?.blobUrl) {
         if (pdfBlobUrl) {
           window.URL.revokeObjectURL(pdfBlobUrl);
         }
-        const newUrl = window.URL.createObjectURL(blob);
-        setPdfBlobUrl(newUrl);
+        setPdfBlobUrl(res.data.blobUrl);
         setShowPdfModal(true);
       } else {
         setError(res.error || 'Failed to generate PDF preview');

@@ -186,13 +186,6 @@ export class Vat2550QPdfGenerator {
     setField("r13", netVatPayableStr)
     setField("21 Tax Still PayableExcess Credits Item 15 Less Item 20", netVatPayableStr)
 
-    // Flatten form so fields become permanent rendered PDF content
-    try {
-      form.flatten()
-    } catch {
-      // In case form flattening is unavailable, continue with filled fields
-    }
-
     const pdfBytes = await pdfDoc.save()
     return Buffer.from(pdfBytes)
   }
