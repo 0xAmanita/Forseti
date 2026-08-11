@@ -40,64 +40,69 @@ export class TaxRegisterService {
     })
 
     // 3. Map Sales Invoices to TaxRegisterLineItems (Output VAT)
-    const salesLineItems: TaxRegisterLineItem[] = salesReport.transactions.map((s) => ({
-      transactionId: s.invoiceId,
-      documentNumber: s.invoiceNumber,
-      transactionDate: s.invoiceDate,
-      counterpartyName: s.customerName,
-      counterpartyTin: "", // Will be present or default
-      taxType: "OUTPUT_VAT",
-      netAmount: s.taxableSales,
-      vatAmount: s.outputVat,
-      ewtAmount: 0,
-      totalAmount: s.totalSales,
-      status: s.status,
-    }))
+    const salesLineItems: TaxRegisterLineItem[] = salesReport.transactions.map(
+      (s) => ({
+        transactionId: s.invoiceId,
+        documentNumber: s.invoiceNumber,
+        transactionDate: s.invoiceDate,
+        counterpartyName: s.customerName,
+        counterpartyTin: "", // Will be present or default
+        taxType: "OUTPUT_VAT",
+        netAmount: s.taxableSales,
+        vatAmount: s.outputVat,
+        ewtAmount: 0,
+        totalAmount: s.totalSales,
+        status: s.status,
+      })
+    )
 
     // 4. Map Purchase Invoices to TaxRegisterLineItems (Input VAT & EWT)
-    const purchaseLineItems: TaxRegisterLineItem[] = purchaseReport.transactions.flatMap((p) => {
-      const items: TaxRegisterLineItem[] = []
+    const purchaseLineItems: TaxRegisterLineItem[] =
+      purchaseReport.transactions.flatMap((p) => {
+        const items: TaxRegisterLineItem[] = []
 
-      // Input VAT Line
-      if (p.inputVat > 0 || p.taxablePurchases > 0) {
-        items.push({
-          transactionId: p.purchaseInvoiceId,
-          documentNumber: p.invoiceNumber,
-          transactionDate: p.invoiceDate,
-          counterpartyName: p.supplierName,
-          counterpartyTin: "",
-          taxType: "INPUT_VAT",
-          netAmount: p.taxablePurchases,
-          vatAmount: p.inputVat,
-          ewtAmount: p.expandedWithholdingTax,
-          totalAmount: p.totalPurchases,
-          status: p.status,
-        })
-      }
+        // Input VAT Line
+        if (p.inputVat > 0 || p.taxablePurchases > 0) {
+          items.push({
+            transactionId: p.purchaseInvoiceId,
+            documentNumber: p.invoiceNumber,
+            transactionDate: p.invoiceDate,
+            counterpartyName: p.supplierName,
+            counterpartyTin: "",
+            taxType: "INPUT_VAT",
+            netAmount: p.taxablePurchases,
+            vatAmount: p.inputVat,
+            ewtAmount: p.expandedWithholdingTax,
+            totalAmount: p.totalPurchases,
+            status: p.status,
+          })
+        }
 
-      // Dedicated EWT Line if EWT is present
-      if (p.expandedWithholdingTax > 0) {
-        items.push({
-          transactionId: p.purchaseInvoiceId,
-          documentNumber: p.invoiceNumber,
-          transactionDate: p.invoiceDate,
-          counterpartyName: p.supplierName,
-          counterpartyTin: "",
-          taxType: "EWT",
-          netAmount: p.taxablePurchases,
-          vatAmount: 0,
-          ewtAmount: p.expandedWithholdingTax,
-          totalAmount: p.totalPurchases,
-          status: p.status,
-        })
-      }
+        // Dedicated EWT Line if EWT is present
+        if (p.expandedWithholdingTax > 0) {
+          items.push({
+            transactionId: p.purchaseInvoiceId,
+            documentNumber: p.invoiceNumber,
+            transactionDate: p.invoiceDate,
+            counterpartyName: p.supplierName,
+            counterpartyTin: "",
+            taxType: "EWT",
+            netAmount: p.taxablePurchases,
+            vatAmount: 0,
+            ewtAmount: p.expandedWithholdingTax,
+            totalAmount: p.totalPurchases,
+            status: p.status,
+          })
+        }
 
-      return items
-    })
+        return items
+      })
 
     // 5. Combine and Sort by Transaction Date descending
     let allItems = [...salesLineItems, ...purchaseLineItems].sort(
-      (a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+      (a, b) =>
+        new Date(b.transactionDate).getTime() -
+        new Date(a.transactionDate).getTime()
     )
 
     // 6. Optional Filter by Tax Type
@@ -134,7 +139,10 @@ export class TaxRegisterService {
     })
 
     return {
-      period: query.dateFrom && query.dateTo ? `${query.dateFrom} to ${query.dateTo}` : "All Periods",
+      period:
+        query.dateFrom && query.dateTo
+          ? `${query.dateFrom} to ${query.dateTo}`
+          : "All Periods",
       dateFrom: query.dateFrom ?? "",
       dateTo: query.dateTo ?? "",
       generatedAt: new Date().toISOString(),

@@ -257,7 +257,11 @@ reportsRoutes.get("/tax-register", requireAuth, async (c) => {
 
     let taxType: TaxType | undefined
     if (taxTypeParam) {
-      if (taxTypeParam !== "OUTPUT_VAT" && taxTypeParam !== "INPUT_VAT" && taxTypeParam !== "EWT") {
+      if (
+        taxTypeParam !== "OUTPUT_VAT" &&
+        taxTypeParam !== "INPUT_VAT" &&
+        taxTypeParam !== "EWT"
+      ) {
         throw new AppError(
           400,
           ErrorCode.INVALID_INPUT,

@@ -1056,4 +1056,3 @@ export interface TaxRegisterReport {
   summary: TaxRegisterSummary
   items: TaxRegisterLineItem[]
 }
-
