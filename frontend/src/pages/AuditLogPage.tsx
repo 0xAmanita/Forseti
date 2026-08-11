@@ -341,6 +341,99 @@ export default function AuditLogPage() {
           </div>
         )}
       </div>
+
+      {/* State Diff Inspector Modal */}
+      {selectedLog && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(15, 23, 42, 0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: 20,
+          }}
+          onClick={() => setSelectedLog(null)}
+        >
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1px solid #334155',
+              borderRadius: 12,
+              width: '100%',
+              maxWidth: 800,
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: 24,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, borderBottom: '1px solid #334155', paddingBottom: 16 }}>
+              <div>
+                <span style={{ background: '#0c4a6e', color: '#38bdf8', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
+                  {selectedLog.eventType}
+                </span>
+                <h2 style={{ fontSize: 18, fontWeight: 700, margin: '8px 0 0 0', color: '#f8fafc' }}>
+                  {selectedLog.action}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedLog(null)}
+                style={{ ...buttonSecondary, fontSize: 16, padding: '4px 10px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20, fontSize: 13, background: '#0f172a', padding: 16, borderRadius: 8, border: '1px solid #334155' }}>
+              <div><strong style={{ color: '#94a3b8' }}>Event ID:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.eventId}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Resource:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.resource}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Target Entity ID:</strong> <code style={{ color: '#38bdf8' }}>{selectedLog.entityId}</code></div>
+              <div><strong style={{ color: '#94a3b8' }}>Timestamp:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.timestamp}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Actor Email:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.actorEmail || 'N/A'}</span></div>
+              <div><strong style={{ color: '#94a3b8' }}>Actor Role:</strong> <span style={{ color: '#f8fafc' }}>{selectedLog.actorRole || 'N/A'}</span></div>
+            </div>
+
+            {selectedLog.errorMessage && (
+              <div style={{ color: '#fca5a5', background: '#451a1a', border: '1px solid #f87171', borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 20 }}>
+                <strong>Execution Failure:</strong> {selectedLog.errorMessage}
+              </div>
+            )}
+
+            {/* State Comparison Section */}
+            <div style={{ display: 'grid', gridTemplateColumns: selectedLog.beforeState ? '1fr 1fr' : '1fr', gap: 16 }}>
+              {selectedLog.beforeState && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#fca5a5', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Before State
+                  </div>
+                  <pre style={{ ...codeBlockStyle, maxHeight: 300, padding: 12 }}>{JSON.stringify(selectedLog.beforeState, null, 2)}</pre>
+                </div>
+              )}
+              {selectedLog.afterState && (
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#34d399', textTransform: 'uppercase', marginBottom: 6 }}>
+                    After State
+                  </div>
+                  <pre style={{ ...codeBlockStyle, maxHeight: 300, padding: 12 }}>{JSON.stringify(selectedLog.afterState, null, 2)}</pre>
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginTop: 24, textAlign: 'right', borderTop: '1px solid #334155', paddingTop: 16 }}>
+              <button onClick={() => setSelectedLog(null)} style={buttonPrimary}>
+                Close Inspector
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
