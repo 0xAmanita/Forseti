@@ -535,6 +535,27 @@ export const api = {
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
     return request(`/reports/ap-aging${qs}`, {}, INVOICE_API_BASE);
   },
+
+  // Accounting Period Lock Management API (TX-05)
+  listPeriods: (params?: { year?: number; status?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/tax/periods${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  lockPeriod: (period: string, reason?: string) =>
+    request(`/tax/periods/${encodeURIComponent(period)}/lock`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }, INVOICE_API_BASE),
+
+  unlockPeriod: (period: string, reason: string) =>
+    request(`/tax/periods/${encodeURIComponent(period)}/unlock`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }, INVOICE_API_BASE),
 };
 
 if (typeof window !== 'undefined') {
