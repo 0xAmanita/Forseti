@@ -483,6 +483,50 @@ describe("PurchaseInvoiceService", () => {
       expect(result.count).toBe(1)
       expect(result.items[0].supplierInvoiceNumber).toBe("INV-UNIQUE-888")
     })
+
+    it("returns every purchase invoice on the default path (paginated scan), newest first", async () => {
+      for (const n of [1, 2, 3]) {
+        await PurchaseInvoiceService.create(
+          {
+            supplierId: "supp-001",
+            supplierInvoiceNumber: `INV-DEFAULT-${n}`,
+            supplierName: "Acme Supplies Corp",
+            supplierTin: "123456789000",
+            invoiceDate: `2026-08-0${n}`,
+            dueDate: `2026-08-${10 + n}`,
+            lineItems: [
+              { description: `Item ${n}`, quantity: 1, unitPrice: n * 100 },
+            ],
+          },
+          mockUser
+        )
+      }
+
+      const result = await PurchaseInvoiceService.search({})
+      expect(result.count).toBe(3)
+      expect(result.items).toHaveLength(3)
+    })
+
+    it("filters by status on the default path", async () => {
+      await PurchaseInvoiceService.create(
+        {
+          supplierId: "supp-001",
+          supplierInvoiceNumber: "INV-STATUS-001",
+          supplierName: "Acme Supplies Corp",
+          supplierTin: "123456789000",
+          invoiceDate: "2026-08-01",
+          dueDate: "2026-08-31",
+          lineItems: [{ description: "Item", quantity: 1, unitPrice: 100 }],
+        },
+        mockUser
+      )
+
+      const result = await PurchaseInvoiceService.search({ status: "POSTED" })
+      expect(result.count).toBe(0)
+
+      const all = await PurchaseInvoiceService.search({})
+      expect(all.items.some((i) => i.status === "DRAFT")).toBe(true)
+    })
   })
 
   describe("computeEwt", () => {

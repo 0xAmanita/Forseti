@@ -53,6 +53,23 @@ function assertValidAttachmentRequest(
     )
   }
 
+  // The attachments bucket has Object Lock enabled (DS-01), so S3 requires a
+  // Content-MD5 header on every PutObject. That header must be signed into the
+  // pre-signed URL, so the caller has to provide the file's base64 MD5 before
+  // the URL is generated.
+  const md5Base64Pattern = /^[A-Za-z0-9+/]{22}==$/
+  if (
+    typeof request.contentMD5 !== "string" ||
+    !md5Base64Pattern.test(request.contentMD5)
+  ) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "contentMD5 must be a base64-encoded MD5 checksum",
+      { field: "contentMD5" }
+    )
+  }
+
   const maxBytes = config.get("PURCHASE_INVOICE_ATTACHMENT_MAX_BYTES")
   if (
     typeof fileSizeBytes !== "number" ||
@@ -129,7 +146,8 @@ export class PurchaseInvoiceAttachmentService {
     const { url: uploadUrl, expiresIn } =
       await AttachmentStorage.createPresignedUploadUrl(
         s3Key,
-        request.contentType
+        request.contentType,
+        request.contentMD5
       )
 
     await AuditService.log({

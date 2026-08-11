@@ -359,6 +359,23 @@ export const api = {
       method: 'POST',
     }, INVOICE_API_BASE),
 
+  // Purchase-invoice attachments (PI-05). Initiate returns a PENDING record
+  // plus a pre-signed PUT URL; the client uploads the bytes directly to S3,
+  // then confirms via the generic attachment-service confirm route.
+  initiatePurchaseInvoiceAttachment: (id: string, data: { fileName: string; contentType: string; fileSizeBytes: number; contentMD5: string }) =>
+    request(`/purchase-invoices/${id}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, INVOICE_API_BASE),
+
+  confirmAttachment: (attachmentId: string) =>
+    request(`/attachments/${attachmentId}/confirm`, {
+      method: 'POST',
+    }, ATTACHMENT_API_BASE),
+
+  listPurchaseInvoiceAttachments: (id: string) =>
+    request(`/purchase-invoices/${id}/attachments`, {}, INVOICE_API_BASE),
+
   // Supplier master-data API (supplier-service)
   listSuppliers: (params?: { name?: string; tin?: string; isActive?: boolean; limit?: number }) => {
     const clean = Object.fromEntries(

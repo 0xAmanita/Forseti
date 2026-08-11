@@ -12,6 +12,8 @@ from aws_cdk import (
 )
 from aws_cdk import (
     aws_iam as iam,
+)
+from aws_cdk import (
     aws_lambda as _lambda,
 )
 from aws_cdk import (
@@ -26,14 +28,13 @@ class InvoiceApiConstruct(Construct):
 
     Features:
     - HonoJS Lambda function (Node.js 20.x)
-    - Cognito authorizer on all routes
-    - POST /sales-invoices, GET /sales-invoices, GET /sales-invoices/{id},
-      PATCH /sales-invoices/{id}, POST /sales-invoices/{id}/validate,
-      POST /sales-invoices/{id}/compute, POST /sales-invoices/{id}/issue,
-      POST /sales-invoices/{id}/void, GET /sales-invoices/{id}/pdf
-    - GET /reports/ar-aging - Accounts Receivable aging report
-    - /tax/{proxy+} - Summary List of Sales & Purchases (SLSP):
-      POST /tax/slsp/generate, GET /tax/slsp, GET /tax/slsp/{period}
+    - Cognito authorizer on all routes except the public /health check
+    - One greedy ANY proxy per top-level resource (sales-invoices,
+      credit-memos, debit-memos, reports, purchase-invoices, withholding-tax);
+      the Hono app inside the Lambda does all path + method routing. This
+      keeps the Lambda resource-based policy small (one AWS::Lambda::Permission
+      per proxy) instead of one grant per method/path, which exceeded AWS's
+      20,480-byte limit for the Lambda invoke policy.
     - IAM permissions for DynamoDB read/write/query/scan on the shared
       app_table (invoices, and AuditLog entries per SPECIFICATIONS.md
       Section 4 - this service no longer uses a separate audit log table)
@@ -190,253 +191,68 @@ class InvoiceApiConstruct(Construct):
             self.invoice_lambda, proxy=True, allow_test_invoke=True
         )
 
-        # Health check (public)
+        # Health check (public) - the only route kept as a separate
+        # integration, so it stays unauthenticated while every other route
+        # sits behind the Cognito authorizer.
         self.api.root.add_resource("health").add_method("GET", integration)
 
-        # /sales-invoices
-        sales_invoices_resource = self.api.root.add_resource("sales-invoices")
+        # Everything else is mounted through one greedy ANY proxy per
+        # top-level resource, mirroring the long-standing /reports/{proxy+}
+        # pattern. The Hono Lambda routes entirely on the real event.path and
+        # event.httpMethod (backend/invoice-service/src/index.ts ->
+        # hono/aws-lambda handle(); EventV1Processor.getPath() returns
+        # event.path), so API Gateway doesn't need a per-method integration
+        # for each path/verb.
+        #
+        # Why: before this refactor every add_method() with a
+        # LambdaIntegration emitted its own AWS::Lambda::Permission, and the
+        # accumulated resource-based policy on InvoiceLambda exceeded the
+        # 20,480-byte hard limit ("final policy size ... bigger than limit").
+        # One ANY proxy per top-level resource collapses ~40 grants into 6
+        # while keeping every exposed path and verb identical - the Lambda
+        # itself still enforces the exact method+path contract.
+        # Bare collection URLs (e.g. GET /purchase-invoices, POST
+        # /sales-invoices) must be declared as explicit methods: a {proxy+}
+        # catch-all only matches paths with at least one child segment, so a
+        # request to the bare resource would otherwise fall through with API
+        # Gateway's "Missing Authentication Token" (403). Each such method is
+        # a single additional AWS::Lambda::Permission - still far below the
+        # 20,480-byte policy ceiling.
+        collection_methods = {
+            "sales-invoices": ["POST", "GET"],
+            "credit-memos": ["POST"],
+            "debit-memos": ["POST"],
+            "purchase-invoices": ["POST", "GET"],
+        }
 
-        # POST /sales-invoices - Create a draft invoice
-        sales_invoices_resource.add_method(
-            "POST",
-            integration,
+        # Resources served entirely by a greedy ANY proxy. Every real route
+        # under these has at least one child segment (/reports/{report},
+        # /withholding-tax/2307/...), so no bare collection method is needed.
+        proxy_only = ["reports", "withholding-tax", "tax"]
+
+        method_options = apigateway.MethodOptions(
             authorizer=authorizer,
             authorization_type=apigateway.AuthorizationType.COGNITO,
         )
 
-        # GET /sales-invoices - List invoices with filtering
-        sales_invoices_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
+        for route_path, verbs in collection_methods.items():
+            resource = self.api.root.add_resource(route_path)
+            for verb in verbs:
+                resource.add_method(
+                    verb,
+                    integration,
+                    authorizer=authorizer,
+                    authorization_type=apigateway.AuthorizationType.COGNITO,
+                )
+            resource.add_proxy(
+                default_integration=integration,
+                any_method=True,
+                default_method_options=method_options,
+            )
 
-        # /sales-invoices/{id}
-        invoice_id_resource = sales_invoices_resource.add_resource("{id}")
-
-        # GET /sales-invoices/{id} - Get invoice details
-        invoice_id_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # PATCH /sales-invoices/{id} - Update draft invoice
-        invoice_id_resource.add_method(
-            "PATCH",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/validate
-        validate_resource = invoice_id_resource.add_resource("validate")
-
-        # POST /sales-invoices/{id}/validate - Validate draft invoice
-        validate_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/compute
-        compute_resource = invoice_id_resource.add_resource("compute")
-
-        # POST /sales-invoices/{id}/compute - Compute VAT and invoice totals
-        compute_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/issue
-        issue_resource = invoice_id_resource.add_resource("issue")
-
-        # POST /sales-invoices/{id}/issue - Issue a draft invoice
-        issue_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/void
-        void_resource = invoice_id_resource.add_resource("void")
-
-        # POST /sales-invoices/{id}/void - Void an issued invoice with a reason
-        void_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/payments
-        payments_resource = invoice_id_resource.add_resource("payments")
-
-        # GET /sales-invoices/{id}/payments - List payments for an invoice
-        payments_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # POST /sales-invoices/{id}/payments - Record a customer payment
-        payments_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/memos - List all memos linked to invoice
-        memos_resource = invoice_id_resource.add_resource("memos")
-        memos_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /sales-invoices/{id}/pdf
-        pdf_resource = invoice_id_resource.add_resource("pdf")
-
-        # GET /sales-invoices/{id}/pdf - Generate (or retrieve cached) a
-        # presigned download URL for the invoice PDF (SI-08)
-        pdf_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /credit-memos
-        credit_memos_resource = self.api.root.add_resource("credit-memos")
-        credit_memos_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-        credit_memo_id_resource = credit_memos_resource.add_resource("{id}")
-        credit_memo_id_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /debit-memos
-        debit_memos_resource = self.api.root.add_resource("debit-memos")
-        debit_memos_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-        debit_memo_id_resource = debit_memos_resource.add_resource("{id}")
-        debit_memo_id_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /reports and /reports/{proxy+}
-        reports_resource = self.api.root.add_resource("reports")
-        reports_proxy = reports_resource.add_resource("{proxy+}")
-        reports_proxy.add_method(
-            "ANY",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /purchase-invoices
-        purchase_invoices_resource = self.api.root.add_resource("purchase-invoices")
-
-        # POST /purchase-invoices - Create draft purchase invoice
-        purchase_invoices_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # GET /purchase-invoices - Search purchase invoices
-        purchase_invoices_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /purchase-invoices/{id}
-        purchase_id_resource = purchase_invoices_resource.add_resource("{id}")
-
-        # GET /purchase-invoices/{id} - Get purchase invoice details
-        purchase_id_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # PATCH /purchase-invoices/{id} - Update draft purchase invoice
-        purchase_id_resource.add_method(
-            "PATCH",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /purchase-invoices/{id}/payments
-        purchase_payments_resource = purchase_id_resource.add_resource("payments")
-        purchase_payments_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-        purchase_payments_resource.add_method(
-            "GET",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /purchase-invoices/{id}/compute-ewt
-        purchase_compute_ewt_resource = purchase_id_resource.add_resource("compute-ewt")
-        purchase_compute_ewt_resource.add_method(
-            "POST",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /withholding-tax and /withholding-tax/{proxy+}
-        withholding_tax_resource = self.api.root.add_resource("withholding-tax")
-        withholding_tax_proxy = withholding_tax_resource.add_resource("{proxy+}")
-        withholding_tax_proxy.add_method(
-            "ANY",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
-
-        # /tax and /tax/{proxy+} - Summary List of Sales & Purchases (SLSP)
-        # sub-resources: POST /tax/slsp/generate, GET /tax/slsp,
-        # GET /tax/slsp/{period}
-        tax_resource = self.api.root.add_resource("tax")
-        tax_proxy = tax_resource.add_resource("{proxy+}")
-        tax_proxy.add_method(
-            "ANY",
-            integration,
-            authorizer=authorizer,
-            authorization_type=apigateway.AuthorizationType.COGNITO,
-        )
+        for route_path in proxy_only:
+            self.api.root.add_resource(route_path).add_proxy(
+                default_integration=integration,
+                any_method=True,
+                default_method_options=method_options,
+            )

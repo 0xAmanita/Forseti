@@ -110,6 +110,37 @@ export interface SlspValidationIssue {
   transactionNumber: string;
   field: string;
   message: string;
+export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
+
+export interface PurchaseInvoiceAttachmentUploadRequest {
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  contentMD5: string;
+}
+
+export interface InitiatePurchaseInvoiceAttachmentResult {
+  attachmentId: string;
+  uploadUrl: string;
+  expiresIn: number;
+}
+
+export interface ConfirmAttachmentResult {
+  attachmentId: string;
+  status: AttachmentStatus;
+  confirmedAt: string;
+}
+
+export interface PurchaseInvoiceAttachmentListItem {
+  attachmentId: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  status: AttachmentStatus;
+  uploadedByEmail: string;
+  createdAt: string;
+  url: string;
+  expiresIn: number;
 }
 
 export const PERMISSIONS: Record<string, string[]> = {

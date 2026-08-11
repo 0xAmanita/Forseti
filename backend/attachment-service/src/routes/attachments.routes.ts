@@ -37,7 +37,14 @@ const attachments = new Hono<{ Variables: HonoVariables }>()
 attachments.post("/upload-url", requireAuth, async (c) => {
   try {
     const body = (await c.req.json()) as UploadUrlRequest
-    const { entityType, entityId, fileName, contentType, fileSizeBytes } = body
+    const {
+      entityType,
+      entityId,
+      fileName,
+      contentType,
+      fileSizeBytes,
+      contentMD5,
+    } = body
 
     validateRequiredFields(body, [
       "entityType",
@@ -76,7 +83,11 @@ attachments.post("/upload-url", requireAuth, async (c) => {
     })
 
     const { uploadUrl, expiresAt } =
-      await StorageService.createPresignedUploadUrl(s3Key, contentType)
+      await StorageService.createPresignedUploadUrl(
+        s3Key,
+        contentType,
+        contentMD5
+      )
 
     await AuditService.logUploadUrlCreated(
       attachmentId,
