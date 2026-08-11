@@ -44,7 +44,7 @@ export default function Vat2550QPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // PDF Preview State
-  const [pdfBase64, setPdfBase64] = useState<string | null>(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
   const [showPdfModal, setShowPdfModal] = useState<boolean>(false);
 
@@ -84,13 +84,12 @@ export default function Vat2550QPage() {
 
       if (res.success && res.data) {
         setWorksheet(res.data);
-        setSuccessMsg(`BIR Form 2550Q Worksheet for ${currentPeriod} generated successfully`);
-        setTimeout(() => setSuccessMsg(null), 4000);
+        setSuccessMsg(`BIR Form 2550Q worksheet for ${currentPeriod} generated successfully.`);
       } else {
-        setError(res.error || 'Failed to generate Quarterly VAT Worksheet');
+        setError(res.error || 'Failed to generate 2550Q worksheet.');
       }
     } catch (err: any) {
-      setError(err.message || 'Error generating Quarterly VAT Worksheet');
+      setError(err.message || 'An error occurred during generation.');
     } finally {
       setIsGenerating(false);
     }
@@ -103,7 +102,17 @@ export default function Vat2550QPage() {
     try {
       const res = await api.get2550QPdfBase64(worksheet.period);
       if (res.success && res.data?.pdfBase64) {
-        setPdfBase64(res.data.pdfBase64);
+        const binaryString = window.atob(res.data.pdfBase64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        if (pdfBlobUrl) {
+          window.URL.revokeObjectURL(pdfBlobUrl);
+        }
+        const newUrl = window.URL.createObjectURL(blob);
+        setPdfBlobUrl(newUrl);
         setShowPdfModal(true);
       } else {
         setError(res.error || 'Failed to generate PDF preview');
@@ -114,6 +123,14 @@ export default function Vat2550QPage() {
       setIsLoadingPdf(false);
     }
   }
+
+  const handleCloseModal = () => {
+    setShowPdfModal(false);
+    if (pdfBlobUrl) {
+      window.URL.revokeObjectURL(pdfBlobUrl);
+      setPdfBlobUrl(null);
+    }
+  };
 
   async function handleDownloadPdf() {
     if (!worksheet) return;
@@ -350,7 +367,7 @@ export default function Vat2550QPage() {
       )}
 
       {/* PDF Modal */}
-      {showPdfModal && pdfBase64 && (
+      {showPdfModal && pdfBlobUrl && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }}>
           <div style={{ background: '#1e293b', borderRadius: 8, width: '100%', maxWidth: 900, height: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div style={{ padding: '12px 20px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -358,14 +375,14 @@ export default function Vat2550QPage() {
                 BIR Form 2550Q PDF Preview — {currentPeriod}
               </h3>
               <button
-                onClick={() => setShowPdfModal(false)}
+                onClick={handleCloseModal}
                 style={{ background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 12px', cursor: 'pointer' }}
               >
                 Close
               </button>
             </div>
             <iframe
-              src={`data:application/pdf;base64,${pdfBase64}`}
+              src={pdfBlobUrl}
               style={{ width: '100%', height: '100%', border: 'none' }}
               title="BIR Form 2550Q PDF Preview"
             />
