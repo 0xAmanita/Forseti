@@ -16,6 +16,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <NavLink to="/invoices" style={getLinkStyle}>Invoices</NavLink>
         <NavLink to="/reports/sales" style={getLinkStyle}>Sales Report</NavLink>
         <NavLink to="/reports/purchases" style={getLinkStyle}>Purchase Report</NavLink>
+        <NavLink to="/reports/ar-aging" style={getLinkStyle}>AR Aging</NavLink>
+        <NavLink to="/reports/ap-aging" style={getLinkStyle}>AP Aging</NavLink>
         <NavLink to="/tax/slsp" style={getLinkStyle}>SLSP</NavLink>
         <NavLink to="/purchase-invoices" style={getLinkStyle}>Purchase Invoices</NavLink>
         <NavLink to="/withholding-tax/2307" style={getLinkStyle}>BIR 2307</NavLink>
