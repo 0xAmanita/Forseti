@@ -521,3 +521,24 @@ def test_period_api_is_not_part_of_this_stack():
         {"Properties": Match.object_like({"FunctionName": "ph-tax-period-service"})},
     )
     assert functions == {}
+
+
+def test_withholding_api_is_not_part_of_this_stack():
+    """
+    WithholdingApiConstruct (TX-03) is deployed in its own stack,
+    WithholdingApiStack (see test_withholding_api_stack.py) - adding it
+    here would push this stack over CloudFormation's hard
+    500-resources-per-stack ceiling. This is a regression guard against it
+    being folded back in by accident.
+    """
+    template = _synth_template()
+
+    functions = template.find_resources(
+        "AWS::Lambda::Function",
+        {
+            "Properties": Match.object_like(
+                {"FunctionName": "ph-tax-withholding-service"}
+            )
+        },
+    )
+    assert functions == {}
