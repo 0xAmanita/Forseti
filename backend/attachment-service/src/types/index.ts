@@ -42,6 +42,7 @@ export interface UploadUrlRequest {
   fileName: string
   contentType: string
   fileSizeBytes: number
+  contentMD5?: string
 }
 
 export interface UploadUrlResponse {

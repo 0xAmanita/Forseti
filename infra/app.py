@@ -4,6 +4,7 @@ import os
 import aws_cdk as cdk
 from infra.infra_stack import InfraStack
 from infra.period_api_stack import PeriodApiStack
+from infra.invoice_api_stack import InvoiceApiStack
 
 app = cdk.App()
 
@@ -34,5 +35,22 @@ period_api_stack = PeriodApiStack(
     env=env,
 )
 period_api_stack.add_dependency(main_stack)
+
+# Invoice API (PI-01/SI-01/SI-02/SI-04/SI-05/SI-06/SI-08/RP-*/WT-*/PI-05) - its
+# own stack; see invoice_api_stack.py for why it isn't folded into
+# PHTaxDevStack (same 500-resource ceiling rationale as PeriodApiStack).
+invoice_api_stack = InvoiceApiStack(
+    app,
+    "PHTaxInvoiceApiStack",
+    description="Invoice API - Philippine Tax Invoicing App",
+    user_pool=main_stack.user_pool,
+    user_pool_client=main_stack.user_pool_client,
+    app_table=main_stack.app_table,
+    sales_invoice_pdf_bucket=main_stack.sales_invoice_pdf_bucket,
+    attachments_table=main_stack.attachments_table,
+    attachments_bucket=main_stack.attachments_bucket,
+    env=env,
+)
+invoice_api_stack.add_dependency(main_stack)
 
 app.synth()
