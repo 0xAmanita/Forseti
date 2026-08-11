@@ -916,17 +916,25 @@ export class PurchaseInvoiceService {
     if (query.status) {
       items = items.filter((item) => item.status === query.status)
     }
+    if (query.dateFrom) {
+      items = items.filter((item) => item.invoiceDate >= query.dateFrom!)
+    }
+    if (query.dateTo) {
+      items = items.filter((item) => item.invoiceDate <= query.dateTo!)
+    }
+
+    items.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
 
     items.sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
 
-    const sliced = query.limit ? items.slice(0, query.limit) : items
-    const mapped = sliced.map(
+    const mapped = items.map(
       ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest
     )
-    return { items: mapped, count: mapped.length }
+    const sliced = query.limit ? mapped.slice(0, query.limit) : mapped
+    return { items: sliced, count: sliced.length }
   }
 
   static async validateVat(

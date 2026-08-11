@@ -21,6 +21,7 @@ import AccountingPeriodsPage from './pages/AccountingPeriodsPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
 import CustomersPage from './pages/CustomersPage';
+import SuppliersPage from './pages/SuppliersPage';
 import TaxRatesPage from './pages/TaxRatesPage';
 import TaxRegisterPage from './pages/TaxRegisterPage';
 import Layout from './components/Layout';
@@ -48,6 +49,7 @@ function App() {
           <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
           <Route path="/customers" element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
+          <Route path="/suppliers" element={<ProtectedRoute><SuppliersPage /></ProtectedRoute>} />
           <Route path="/invoice-series" element={<ProtectedRoute><InvoiceSeriesPage /></ProtectedRoute>} />
           <Route path="/seller-profile" element={<ProtectedRoute><SellerProfilePage /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />

@@ -893,6 +893,83 @@ export interface PurchaseInvoiceAttachmentListItem {
   expiresIn: number
 }
 
+// ---- BIR Form No. 2307 Certificate Types (WT-01 / WT-02) ----
+
+export interface GenerateBir2307Request {
+  purchaseInvoiceId: string
+  quarter?: number
+  year?: number
+  periodFrom?: string
+  periodTo?: string
+  signatoryName?: string
+  signatoryTitle?: string
+  notes?: string
+}
+
+export interface ListBir2307Query {
+  year?: number
+  quarter?: number
+  supplier?: string
+  certificateNumber?: string
+  dateFrom?: string
+  dateTo?: string
+  limit?: number
+}
+
+export interface Bir2307Payee {
+  tin: string
+  name: string
+  address: string
+  zipCode?: string
+}
+
+export interface Bir2307Payor {
+  tin: string
+  name: string
+  address: string
+  zipCode?: string
+}
+
+export interface Bir2307LineItem {
+  atcCode: string
+  natureOfPayment: string
+  firstMonthAmount: number
+  secondMonthAmount: number
+  thirdMonthAmount: number
+  grossPaymentAmount: number
+  taxRate?: number
+  taxWithheldAmount: number
+}
+
+export interface Bir2307Cert {
+  certificateId: string
+  certificateNumber: string
+  purchaseInvoiceId: string
+  supplierInvoiceNumber: string
+  quarter: number
+  year: number
+  periodFrom: string
+  periodTo: string
+  payee: Bir2307Payee
+  payor: Bir2307Payor
+  lineItems: Bir2307LineItem[]
+  totalGrossPayment: number
+  totalTaxWithheld: number
+  signatoryName: string
+  signatoryTitle: string
+  notes?: string
+  createdAt: string
+  createdBy: string
+}
+
+export interface Bir2307CertItem extends Bir2307Cert {
+  PK: string
+  SK: string
+  GSI1PK: string
+  GSI1SK: string
+  entityType: "BIR_2307_CERTIFICATE"
+}
+
 // ---- Executive Landing Dashboard (RP-01) ----
 
 export interface DashboardReportQuery {

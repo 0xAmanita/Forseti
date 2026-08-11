@@ -256,8 +256,40 @@ export class Bir2307Service {
     if (query?.quarter) {
       certs = certs.filter((c) => c.quarter === Number(query.quarter))
     }
+    if (query?.supplier) {
+      const q = query.supplier.toLowerCase().trim()
+      certs = certs.filter(
+        (c) =>
+          c.payee?.name?.toLowerCase().includes(q) ||
+          c.payee?.tin?.includes(q) ||
+          c.payor?.name?.toLowerCase().includes(q)
+      )
+    }
+    if (query?.certificateNumber) {
+      const q = query.certificateNumber.toLowerCase().trim()
+      certs = certs.filter(
+        (c) =>
+          c.certificateNumber.toLowerCase().includes(q) ||
+          c.supplierInvoiceNumber?.toLowerCase().includes(q)
+      )
+    }
+    if (query?.dateFrom) {
+      certs = certs.filter(
+        (c) => (c.periodFrom || c.createdAt.substring(0, 10)) >= query.dateFrom!
+      )
+    }
+    if (query?.dateTo) {
+      certs = certs.filter(
+        (c) => (c.periodTo || c.createdAt.substring(0, 10)) <= query.dateTo!
+      )
+    }
 
     certs.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+
+    if (query?.limit && query.limit > 0) {
+      certs = certs.slice(0, query.limit)
+    }
+
     return certs
   }
 

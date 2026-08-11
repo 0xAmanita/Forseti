@@ -413,7 +413,17 @@ export const api = {
     return request(`/suppliers${qs}`, {}, SUPPLIER_API_BASE);
   },
 
-  getSupplier: (id: string) => request(`/suppliers/${id}`, {}, SUPPLIER_API_BASE),
+  createSupplier: (data: any) =>
+    request('/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, SUPPLIER_API_BASE),
+
+  updateSupplier: (id: string, data: any) =>
+    request(`/suppliers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }, SUPPLIER_API_BASE),
 
   // Customer master-data API (customer-service)
   listCustomers: (params?: { search?: string; missingTin?: boolean; limit?: number; cursor?: string }) => {
@@ -444,10 +454,21 @@ export const api = {
     }, CUSTOMER_API_BASE),
 
   // BIR Form 2307 API (withholding-tax)
-  listBir2307Certificates: (params?: { year?: number; quarter?: number }) => {
+  listBir2307Certificates: (params?: {
+    year?: number;
+    quarter?: number;
+    supplier?: string;
+    certificateNumber?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }) => {
     const queryObj: Record<string, string> = {};
     if (params?.year) queryObj.year = String(params.year);
     if (params?.quarter) queryObj.quarter = String(params.quarter);
+    if (params?.supplier) queryObj.supplier = params.supplier;
+    if (params?.certificateNumber) queryObj.certificateNumber = params.certificateNumber;
+    if (params?.dateFrom) queryObj.dateFrom = params.dateFrom;
+    if (params?.dateTo) queryObj.dateTo = params.dateTo;
     const qs = Object.keys(queryObj).length ? '?' + new URLSearchParams(queryObj).toString() : '';
     return request(`/withholding-tax/2307${qs}`, {}, INVOICE_API_BASE);
   },
