@@ -13,7 +13,7 @@ function getBaseUrl(path: string, base: string = API_BASE): string {
   if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
-  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports')) return INVOICE_API_BASE;
+  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports') || path.startsWith('/tax')) return INVOICE_API_BASE;
   if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
   if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
   if (path.startsWith('/tax-rates')) return TAX_RATE_API_BASE;
@@ -230,6 +230,18 @@ export const api = {
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
     return request(`/reports/purchases${qs}`, {}, INVOICE_API_BASE);
   },
+
+  // Summary List of Sales & Purchases (SLSP) API (invoice-service /tax)
+  generateSlsp: (period: string) =>
+    request('/tax/slsp/generate', {
+      method: 'POST',
+      body: JSON.stringify({ period }),
+    }, INVOICE_API_BASE),
+
+  listSlsp: () => request('/tax/slsp', {}, INVOICE_API_BASE),
+
+  getSlsp: (period: string) =>
+    request(`/tax/slsp/${encodeURIComponent(period)}`, {}, INVOICE_API_BASE),
 
   createInvoiceV2: (data: {
     customerName: string;
