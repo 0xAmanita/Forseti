@@ -13,7 +13,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { config } from "../utils/config"
 import { logger } from "../utils/logger"
 
-const client = new S3Client({ region: config.get("REGION") })
+const client = new S3Client({
+  region: config.get("REGION"),
+  requestChecksumCalculation: "WHEN_REQUIRED",
+})
 
 const UPLOAD_URL_EXPIRY_SECONDS = 5 * 60 // 5 minutes
 
@@ -28,13 +31,19 @@ export class StorageService {
    */
   static async createPresignedUploadUrl(
     s3Key: string,
-    contentType: string
+    contentType: string,
+    contentMD5?: string
   ): Promise<PresignedUpload> {
     const command = new PutObjectCommand({
       Bucket: config.get("ATTACHMENTS_BUCKET"),
       Key: s3Key,
       ContentType: contentType,
+      ContentMD5: contentMD5,
     })
+
+    // TEMP DEBUG (remove after verification): confirm the checksum field is
+    // baked into the signed command.
+    console.log("[StorageService] PutObjectCommand input:", command.input)
 
     const uploadUrl = await getSignedUrl(client, command, {
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
