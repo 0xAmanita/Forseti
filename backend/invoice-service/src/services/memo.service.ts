@@ -48,7 +48,7 @@ export class MemoService {
         TableName: TABLE_NAME,
         Key: {
           PK: `INVOICE#${invoiceId}`,
-          SK: `METADATA#${invoiceId}`,
+          SK: `INVOICE#${invoiceId}`,
         },
       })
     )
@@ -181,7 +181,7 @@ export class MemoService {
           TableName: TABLE_NAME,
           Key: {
             PK: `INVOICE#${invoice.invoiceId}`,
-            SK: `METADATA#${invoice.invoiceId}`,
+            SK: `INVOICE#${invoice.invoiceId}`,
           },
           UpdateExpression:
             "SET totalCreditMemos = :cm, netPayableBalance = :balance, updatedAt = :updatedAt",
@@ -332,7 +332,7 @@ export class MemoService {
           TableName: TABLE_NAME,
           Key: {
             PK: `INVOICE#${invoice.invoiceId}`,
-            SK: `METADATA#${invoice.invoiceId}`,
+            SK: `INVOICE#${invoice.invoiceId}`,
           },
           UpdateExpression:
             "SET totalDebitMemos = :dm, netPayableBalance = :balance, updatedAt = :updatedAt",
