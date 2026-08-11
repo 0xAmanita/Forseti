@@ -93,6 +93,8 @@ export type WithholdingWarningCode =
   | "ZERO_TAX_BASE"
   | "SUPPLIER_NOT_FOUND"
   | "ATC_RATE_NOT_CONFIGURED"
+  | "NO_WITHHOLDING_TRANSACTIONS"
+  | "MONTHLY_REMITTANCE_MISMATCH"
 
 export interface WithholdingWarning {
   code: WithholdingWarningCode
