@@ -121,6 +121,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </NavLink>
 
               <div style={sectionLabelStyle}>Tax &amp; Compliance</div>
+              <NavLink to="/reports/tax-register" style={getLinkStyle}>
+                Tax Register
+              </NavLink>
               {canLockPeriods && (
                 <NavLink to="/periods" style={getLinkStyle}>
                   Period Lock
