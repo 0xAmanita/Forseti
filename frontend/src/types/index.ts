@@ -322,3 +322,39 @@ export interface LockPeriodInput {
 export interface UnlockPeriodInput {
   reason: string;
 }
+
+// Consolidated Tax Register Types (RP-04)
+export type TaxType = 'OUTPUT_VAT' | 'INPUT_VAT' | 'EWT';
+
+export interface TaxRegisterLineItem {
+  transactionId: string;
+  documentNumber: string;
+  transactionDate: string;
+  counterpartyName: string;
+  counterpartyTin: string;
+  taxType: TaxType;
+  netAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  totalAmount: number;
+  status: string;
+}
+
+export interface TaxRegisterSummary {
+  outputVat: number;
+  inputVat: number;
+  netVatPayable: number;
+  totalEwt: number;
+  totalTaxableSales: number;
+  totalTaxablePurchases: number;
+}
+
+export interface TaxRegisterReport {
+  period: string;
+  dateFrom: string;
+  dateTo: string;
+  generatedAt: string;
+  summary: TaxRegisterSummary;
+  items: TaxRegisterLineItem[];
+}
+

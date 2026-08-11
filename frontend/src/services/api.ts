@@ -538,6 +538,15 @@ export const api = {
     return request(`/reports/ap-aging${qs}`, {}, INVOICE_API_BASE);
   },
 
+  // Consolidated Tax Register API (RP-04)
+  getTaxRegisterReport: (params?: { dateFrom?: string; dateTo?: string; taxType?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/tax-register${qs}`, {}, INVOICE_API_BASE);
+  },
+
   // Accounting Period Lock Management API (TX-05)
   listPeriods: (params?: { year?: number; status?: string }) => {
     const clean = Object.fromEntries(
