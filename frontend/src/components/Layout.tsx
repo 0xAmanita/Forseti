@@ -109,54 +109,60 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 Dashboard
               </NavLink>
 
-          <div style={sectionLabelStyle}>Sales</div>
-          <NavLink to="/invoices" style={getLinkStyle}>
-            Sales Invoices
-          </NavLink>
-          <NavLink to="/reports/sales" style={getLinkStyle}>
-            Sales Report
-          </NavLink>
+              <div style={sectionLabelStyle}>Sales</div>
+              <NavLink to="/invoices" style={getLinkStyle}>
+                Sales Invoices
+              </NavLink>
+              <NavLink to="/reports/sales" style={getLinkStyle}>
+                Sales Report
+              </NavLink>
+              <NavLink to="/reports/ar-aging" style={getLinkStyle}>
+                AR Aging Report
+              </NavLink>
 
-          <div style={sectionLabelStyle}>Purchases</div>
-          <NavLink to="/purchase-invoices" style={getLinkStyle}>
-            Purchase Invoices
-          </NavLink>
-          <NavLink to="/reports/purchases" style={getLinkStyle}>
-            Purchase Report
-          </NavLink>
+              <div style={sectionLabelStyle}>Purchases</div>
+              <NavLink to="/purchase-invoices" style={getLinkStyle}>
+                Purchase Invoices
+              </NavLink>
+              <NavLink to="/reports/purchases" style={getLinkStyle}>
+                Purchase Report
+              </NavLink>
+              <NavLink to="/reports/ap-aging" style={getLinkStyle}>
+                AP Aging Report
+              </NavLink>
 
-          <div style={sectionLabelStyle}>Tax &amp; Compliance</div>
-          <NavLink to="/withholding-tax/2307" style={getLinkStyle}>
-            BIR Form 2307
-          </NavLink>
-          <NavLink to="/invoice-series" style={getLinkStyle}>
-            Invoice Series
-          </NavLink>
-          {(user?.role === 'Admin' || user?.role === 'Accountant') && (
-            <NavLink to="/tax-rates" style={getLinkStyle}>
-              Tax Rates
-            </NavLink>
-          )}
+              <div style={sectionLabelStyle}>Tax &amp; Compliance</div>
+              <NavLink to="/withholding-tax/2307" style={getLinkStyle}>
+                BIR Form 2307
+              </NavLink>
+              <NavLink to="/invoice-series" style={getLinkStyle}>
+                Invoice Series
+              </NavLink>
+              {(user?.role === 'Admin' || user?.role === 'Accountant') && (
+                <NavLink to="/tax-rates" style={getLinkStyle}>
+                  Tax Rates
+                </NavLink>
+              )}
 
-          <div style={sectionLabelStyle}>Master Data</div>
-          <NavLink to="/customers" style={getLinkStyle}>
-            Customers
-          </NavLink>
-          <NavLink to="/seller-profile" style={getLinkStyle}>
-            Seller Profile
-          </NavLink>
+              <div style={sectionLabelStyle}>Master Data</div>
+              <NavLink to="/customers" style={getLinkStyle}>
+                Customers
+              </NavLink>
+              <NavLink to="/seller-profile" style={getLinkStyle}>
+                Seller Profile
+              </NavLink>
 
-          <div style={sectionLabelStyle}>Administration</div>
-          {user?.role === 'Admin' && (
-            <NavLink to="/users" style={getLinkStyle}>
-              Users
-            </NavLink>
-          )}
-          {(user?.role === 'Admin' || user?.role === 'Accountant') && (
-            <NavLink to="/audit-logs" style={getLinkStyle}>
-              Audit Logs
-            </NavLink>
-          )}
+              <div style={sectionLabelStyle}>Administration</div>
+              {user?.role === 'Admin' && (
+                <NavLink to="/users" style={getLinkStyle}>
+                  Users
+                </NavLink>
+              )}
+              {(user?.role === 'Admin' || user?.role === 'Accountant') && (
+                <NavLink to="/audit-logs" style={getLinkStyle}>
+                  Audit Logs
+                </NavLink>
+              )}
             </>
           )}
         </nav>

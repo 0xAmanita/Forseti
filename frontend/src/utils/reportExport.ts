@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import type { ArAgingReport, ApAgingReport } from '../types';
 
 export type ReportInvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
 
@@ -325,4 +326,114 @@ export function exportSlspPurchasesCsv(report: SlspReportData): void {
 
 export function exportSlspPurchasesXlsx(report: SlspReportData): void {
   exportSlspXlsx(report, 'purchases');
+}
+
+// ---- AR Aging Report Exports ----
+
+const AR_AGING_HEADERS = [
+  'Invoice Number',
+  'Customer Name',
+  'Customer TIN',
+  'Invoice Date',
+  'Due Date',
+  'Grand Total',
+  'Outstanding Balance',
+  'Days Past Due',
+  'Aging Bucket',
+];
+
+export function exportArAgingReportCsv(report: ArAgingReport): void {
+  const rows: (string | number)[][] = [AR_AGING_HEADERS];
+  report.invoices.forEach((inv) => {
+    rows.push([
+      inv.invoiceNumber,
+      inv.customerName,
+      inv.customerTin,
+      inv.invoiceDate,
+      inv.dueDate,
+      inv.grandTotal,
+      inv.outstandingBalance,
+      inv.daysPastDue,
+      inv.bucket,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, `ar-aging-report_${report.asOfDate}.csv`);
+}
+
+export function exportArAgingReportXlsx(report: ArAgingReport): void {
+  const rows: (string | number)[][] = [AR_AGING_HEADERS];
+  report.invoices.forEach((inv) => {
+    rows.push([
+      inv.invoiceNumber,
+      inv.customerName,
+      inv.customerTin,
+      inv.invoiceDate,
+      inv.dueDate,
+      inv.grandTotal,
+      inv.outstandingBalance,
+      inv.daysPastDue,
+      inv.bucket,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'AR Aging Report');
+  XLSX.writeFile(wb, `ar-aging-report_${report.asOfDate}.xlsx`);
+}
+
+// ---- AP Aging Report Exports ----
+
+const AP_AGING_HEADERS = [
+  'Supplier Name',
+  'Supplier TIN',
+  'Invoice Count',
+  'Current (0-30 Days)',
+  '1-30 Days Past Due',
+  '31-60 Days Past Due',
+  '61-90 Days Past Due',
+  'Over 90 Days Past Due',
+  'Total Outstanding',
+];
+
+export function exportApAgingReportCsv(report: ApAgingReport): void {
+  const rows: (string | number)[][] = [AP_AGING_HEADERS];
+  report.bySupplier.forEach((sup) => {
+    rows.push([
+      sup.supplierName,
+      sup.supplierTin || '',
+      sup.invoiceCount,
+      sup.current,
+      sup.days1To30,
+      sup.days31To60,
+      sup.days61To90,
+      sup.days90Plus,
+      sup.totalOutstanding,
+    ]);
+  });
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  triggerDownload(blob, `ap-aging-report_${report.asOfDate}.csv`);
+}
+
+export function exportApAgingReportXlsx(report: ApAgingReport): void {
+  const rows: (string | number)[][] = [AP_AGING_HEADERS];
+  report.bySupplier.forEach((sup) => {
+    rows.push([
+      sup.supplierName,
+      sup.supplierTin || '',
+      sup.invoiceCount,
+      sup.current,
+      sup.days1To30,
+      sup.days31To60,
+      sup.days61To90,
+      sup.days90Plus,
+      sup.totalOutstanding,
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'AP Aging Report');
+  XLSX.writeFile(wb, `ap-aging-report_${report.asOfDate}.xlsx`);
 }

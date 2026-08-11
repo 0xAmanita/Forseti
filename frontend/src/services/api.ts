@@ -518,6 +518,23 @@ export const api = {
     const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
     return request(`/reports/dashboard${qs}`, {}, INVOICE_API_BASE);
   },
+
+  // Statutory Aging Reports API (RP-02)
+  getArAgingReport: (params?: { asOf?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/ar-aging${qs}`, {}, INVOICE_API_BASE);
+  },
+
+  getApAgingReport: (params?: { asOfDate?: string; supplierId?: string }) => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/reports/ap-aging${qs}`, {}, INVOICE_API_BASE);
+  },
 };
 
 if (typeof window !== 'undefined') {
