@@ -181,103 +181,166 @@ export default function AuditLogPage() {
         </div>
       </div>
 
-          {/* Logs List */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, minHeight: 300 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-                Audit trail ({auditLogs.length} loaded)
-              </h2>
-              <button onClick={() => fetchAuditLogs()} style={{ background: '#334155', border: 'none', color: '#fff', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}>
-                Refresh
-              </button>
-            </div>
-
-            {loading && auditLogs.length === 0 ? (
-              <p style={{ color: '#94a3b8' }}>Loading logs...</p>
-            ) : error ? (
-              <div style={{ color: '#ef4444', fontSize: 13, background: '#450a0a', padding: 8, borderRadius: 4 }}>
-                {error}
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: 13 }}>No audit logs match current filters.</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 400, overflowY: 'auto', paddingRight: 4 }}>
-                {auditLogs.map((log) => (
-                  <div
-                    key={log.eventId}
-                    onClick={() => setSelectedLog(selectedLog?.eventId === log.eventId ? null : log)}
-                    style={{
-                      padding: 10,
-                      background: selectedLog?.eventId === log.eventId ? '#334155' : '#0f172a',
-                      borderRadius: 4,
-                      cursor: 'pointer',
-                      border: '1px solid #1e293b',
-                      transition: 'background 0.2s',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 600 }}>{log.eventType}</span>
-                      <span style={{ color: '#64748b' }}>{formatLogTime(log.timestamp)}</span>
-                    </div>
-                    <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 2 }}>{log.action}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                      Actor: {log.actorEmail} ({log.actorRole})
-                    </div>
-
-                    {/* Detailed expanded state comparisons */}
-                    {selectedLog?.eventId === log.eventId && (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          marginTop: 10,
-                          padding: 10,
-                          background: '#1e293b',
-                          borderRadius: 4,
-                          fontSize: 11,
-                          overflowX: 'auto',
-                          borderTop: '1px solid #475569',
-                        }}
-                      >
-                        <div style={{ marginBottom: 6 }}><strong>Event ID:</strong> {log.eventId}</div>
-                        <div style={{ marginBottom: 6 }}><strong>Entity ID:</strong> {log.entityId}</div>
-                        <div style={{ marginBottom: 6 }}><strong>Actor ID (Cognito UUID):</strong> <code style={{ background: '#0f172a', padding: '2px 4px', borderRadius: 4, fontFamily: 'monospace', color: '#38bdf8' }}>{log.actorId}</code></div>
-                        <div style={{ marginBottom: 6 }}><strong>Timestamp:</strong> {log.timestamp}</div>
-                        {log.errorMessage && (
-                          <div style={{ color: '#ef4444', marginBottom: 6 }}><strong>Error:</strong> {log.errorMessage}</div>
-                        )}
-
-                        {/* Side-by-side or vertical state comparison */}
-                        <div style={{ display: 'grid', gridTemplateColumns: log.beforeState ? '1fr 1fr' : '1fr', gap: 8, marginTop: 8 }}>
-                          {log.beforeState && (
-                            <div>
-                              <div style={{ color: '#fca5a5', fontWeight: 600, marginBottom: 4 }}>Before State</div>
-                              <pre style={codeBlockStyle}>{JSON.stringify(log.beforeState, null, 2)}</pre>
-                            </div>
-                          )}
-                          {log.afterState && (
-                            <div>
-                              <div style={{ color: '#a7f3d0', fontWeight: 600, marginBottom: 4 }}>After State</div>
-                              <pre style={codeBlockStyle}>{JSON.stringify(log.afterState, null, 2)}</pre>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {nextToken && (
-              <button
-                onClick={() => fetchAuditLogs(true, nextToken)}
-                disabled={loading}
-                style={{ ...btnStyle, background: '#334155', color: '#fff', marginTop: 12, width: '100%' }}
-              >
-                {loading ? 'Loading...' : 'Load More Historical Logs'}
-              </button>
-            )}
+      {/* Audit Logs Table Ledger */}
+      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: '#f8fafc' }}>
+              System Audit Events ({auditLogs.length} entries)
+            </h2>
+            <p style={{ color: '#94a3b8', fontSize: 12, margin: '2px 0 0 0' }}>
+              Click any log entry to view full detail &amp; state comparisons.
+            </p>
           </div>
+          <button onClick={() => fetchAuditLogs()} style={buttonSecondary}>
+            Refresh Ledger
+          </button>
+        </div>
+
+        {loading && auditLogs.length === 0 ? (
+          <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
+            Loading audit events...
+          </div>
+        ) : error ? (
+          <div style={{ padding: 20, background: '#451a1a', color: '#fca5a5', fontSize: 13 }}>
+            {error}
+          </div>
+        ) : auditLogs.length === 0 ? (
+          <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
+            No audit events found for the selected query filters.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: '#cbd5e1' }}>
+            <thead>
+              <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', textTransform: 'uppercase', fontSize: 11, color: '#94a3b8' }}>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Timestamp</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Event Type</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Actor / Role</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Resource &amp; Entity ID</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Result</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditLogs.map((log) => {
+                const isSelected = selectedLog?.eventId === log.eventId;
+                const isSuccess = log.success !== false;
+                return (
+                  <React.Fragment key={log.eventId}>
+                    <tr
+                      onClick={() => setSelectedLog(isSelected ? null : log)}
+                      style={{
+                        borderBottom: '1px solid #334155',
+                        background: isSelected ? '#1e293b' : 'transparent',
+                        cursor: 'pointer',
+                        transition: 'background 0.15s ease',
+                      }}
+                    >
+                      <td style={{ padding: '12px 16px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                        {formatLogTime(log.timestamp)}
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span style={{ background: '#0c4a6e', color: '#38bdf8', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
+                          {log.eventType}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ color: '#f8fafc', fontWeight: 500 }}>{log.actorEmail || log.actorId}</div>
+                        {log.actorRole && (
+                          <span style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase' }}>
+                            Role: {log.actorRole}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ color: '#cbd5e1' }}>{log.resource}</div>
+                        <code style={{ fontSize: 11, color: '#38bdf8', background: '#0f172a', padding: '2px 6px', borderRadius: 4 }}>
+                          {log.entityId}
+                        </code>
+                      </td>
+                      <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                        <span
+                          style={{
+                            background: isSuccess ? '#065f46' : '#7f1d1d',
+                            color: isSuccess ? '#34d399' : '#fca5a5',
+                            fontSize: 11,
+                            padding: '3px 8px',
+                            borderRadius: 4,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {isSuccess ? 'SUCCESS' : 'FAILURE'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setSelectedLog(isSelected ? null : log); }}
+                          style={buttonSecondary}
+                        >
+                          {isSelected ? 'Close Details' : 'Inspect Log'}
+                        </button>
+                      </td>
+                    </tr>
+
+                    {/* Inline Log Details */}
+                    {isSelected && (
+                      <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155' }}>
+                        <td colSpan={6} style={{ padding: 16 }}>
+                          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12, fontSize: 12 }}>
+                              <div><strong style={{ color: '#94a3b8' }}>Event ID:</strong> {log.eventId}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Actor ID:</strong> {log.actorId}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Exact Timestamp:</strong> {log.timestamp}</div>
+                              <div><strong style={{ color: '#94a3b8' }}>Action:</strong> {log.action}</div>
+                            </div>
+
+                            {log.errorMessage && (
+                              <div style={{ color: '#fca5a5', background: '#451a1a', padding: '8px 12px', borderRadius: 4, fontSize: 12, marginBottom: 12 }}>
+                                <strong>Error Message:</strong> {log.errorMessage}
+                              </div>
+                            )}
+
+                            <div style={{ display: 'grid', gridTemplateColumns: log.beforeState ? '1fr 1fr' : '1fr', gap: 12 }}>
+                              {log.beforeState && (
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: '#fca5a5', textTransform: 'uppercase', marginBottom: 4 }}>
+                                    Before State
+                                  </div>
+                                  <pre style={codeBlockStyle}>{JSON.stringify(log.beforeState, null, 2)}</pre>
+                                </div>
+                              )}
+                              {log.afterState && (
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: '#34d399', textTransform: 'uppercase', marginBottom: 4 }}>
+                                    After State
+                                  </div>
+                                  <pre style={codeBlockStyle}>{JSON.stringify(log.afterState, null, 2)}</pre>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {nextToken && (
+          <div style={{ padding: 16, borderTop: '1px solid #334155', textAlign: 'center' }}>
+            <button
+              onClick={() => fetchAuditLogs(true, nextToken)}
+              disabled={loading}
+              style={{ ...buttonPrimary, width: '100%', maxWidth: 300 }}
+            >
+              {loading ? 'Loading...' : 'Load More Historical Logs'}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -301,16 +364,26 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
-const btnStyle: React.CSSProperties = {
-  background: '#2563eb',
+const buttonPrimary: React.CSSProperties = {
+  background: '#3b82f6',
+  color: '#fff',
   border: 'none',
   borderRadius: 6,
-  color: '#fff',
   padding: '8px 16px',
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
-  transition: 'opacity 0.2s',
+};
+
+const buttonSecondary: React.CSSProperties = {
+  background: '#1e293b',
+  border: '1px solid #475569',
+  borderRadius: 6,
+  color: '#cbd5e1',
+  padding: '6px 12px',
+  fontSize: 12,
+  fontWeight: 600,
+  cursor: 'pointer',
 };
 
 const codeBlockStyle: React.CSSProperties = {
