@@ -1,18 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
-import { validateTIN } from '../utils/validation/tin';
-
-interface Invoice {
-  id: string;
-  invoiceNumber: string;
-  taxpayerName: string;
-  tin: string;
-  amount: number;
-  taxAmount: number;
-  status: 'DRAFT' | 'ISSUED' | 'VOIDED' | 'LOCKED';
-  createdAt: string;
-}
 
 interface AuditLog {
   eventId: string;
@@ -31,41 +19,13 @@ interface AuditLog {
   metadata?: Record<string, any>;
 }
 
-const toPlaygroundInvoice = (inv: {
-  invoiceId: string;
-  invoiceNumber: string;
-  customerName: string;
-  customerTin: string;
-  subtotal: number;
-  vatAmount: number;
-  status: 'DRAFT' | 'ISSUED';
-  createdAt?: string;
-}): Invoice => ({
-  id: inv.invoiceId,
-  invoiceNumber: inv.invoiceNumber,
-  taxpayerName: inv.customerName,
-  tin: inv.customerTin,
-  amount: inv.subtotal,
-  taxAmount: inv.vatAmount,
-  status: inv.status,
-  createdAt: inv.createdAt || '',
-});
-
 export default function AuditLogPage() {
   const { canViewAuditLogs } = useRBAC();
-  const [invoicesList, setInvoicesList] = useState<Invoice[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [nextToken, setNextToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
-
-  // Form states
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [taxpayerName, setTaxpayerName] = useState('');
-  const [tin, setTin] = useState('');
-  const [amount, setAmount] = useState('');
-  const [creating, setCreating] = useState(false);
 
   // Filters state
   const [filters, setFilters] = useState({
@@ -112,136 +72,13 @@ export default function AuditLogPage() {
     }
   };
 
-  const fetchInvoices = async () => {
-    try {
-      const res = await api.listInvoicesV2();
-      if (res.success && res.data?.invoices) {
-        setInvoicesList(res.data.invoices.map(toPlaygroundInvoice));
-      }
-    } catch (err) {
-      console.error('Failed to fetch invoices', err);
-    }
-  };
-
   useEffect(() => {
     fetchAuditLogs();
-    fetchInvoices();
   }, [filters]);
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFilters((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleCreateInvoice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!invoiceNumber || !taxpayerName || !tin || !amount) {
-      alert('Please fill out all fields');
-      return;
-    }
-
-    const tinResult = validateTIN(tin);
-    if (!tinResult.valid) {
-      alert(tinResult.message);
-      return;
-    }
-
-    setCreating(true);
-    try {
-const today = new Date().toISOString().slice(0, 10);
-      const due = new Date();
-      due.setDate(due.getDate() + 30);
-      const res = await api.createInvoiceV2({
-        customerName: taxpayerName,
-        customerAddress: taxpayerName,
-        customerTin: tinResult.normalized || tin,
-        lineItems: [{ description: invoiceNumber || 'Invoice', quantity: 1, unitPrice: parseFloat(amount) }],
-        vatRate: 0.12,
-        invoiceDate: today,
-        dueDate: due.toISOString().slice(0, 10),
-      });
-
-      if (res.success && res.data) {
-        const inv = toPlaygroundInvoice(res.data);
-        setInvoicesList((prev) => [inv, ...prev]);
-        setInvoiceNumber('');
-        setTaxpayerName('');
-        setTin('');
-        setAmount('');
-        // Refresh logs immediately
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to create invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Failed to create invoice');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const handleUpdateAmount = async (id: string) => {
-    const newAmount = prompt('Enter new invoice amount:');
-    if (!newAmount || isNaN(parseFloat(newAmount))) return;
-
-    try {
-      const res = await api.updateInvoice(id, { amount: parseFloat(newAmount) });
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to update invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error updating invoice');
-    }
-  };
-
-  const handleVoidInvoice = async (id: string) => {
-    if (!confirm('Are you sure you want to VOID this invoice?')) return;
-    try {
-      const res = await api.voidInvoice(id);
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to void invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error voiding invoice');
-    }
-  };
-
-  const handleLockInvoice = async (id: string) => {
-    if (!confirm('Are you sure you want to LOCK this invoice? updates/voiding will be disabled.')) return;
-    try {
-      const res = await api.lockInvoice(id);
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to lock invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error locking invoice');
-    }
-  };
-
-  const handleAdjustInvoice = async (id: string) => {
-    const adj = prompt('Enter adjustment amount (e.g., -100 to decrease, 150 to increase):');
-    if (!adj || isNaN(parseFloat(adj))) return;
-
-    try {
-      const res = await api.adjustInvoice(id, parseFloat(adj));
-      if (res.success && res.data) {
-        setInvoicesList((prev) => prev.map((inv) => (inv.id === id ? res.data : inv)));
-        fetchAuditLogs();
-      } else {
-        alert(res.error || 'Failed to adjust invoice');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error adjusting invoice');
-    }
   };
 
   if (!canViewAuditLogs) {
@@ -254,209 +91,95 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div style={{ color: '#f1f5f9', maxWidth: 1200, margin: '0 auto' }}>
       <header style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 8px 0', color: '#f8fafc' }}>
-          Audit Trail Developer Playground
+        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+          BIR Audit Trail Ledger
         </h1>
         <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
-          Trigger transaction mutations on the left and watch the immutable audit logs generate live on the right.
+          Search, filter, and inspect immutable system audit events across all microservices for BIR compliance.
         </p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'start' }}>
-        {/* Left Side: Invoice Playground */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          {/* Create Invoice Form */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: '#38bdf8' }}>
-              Trigger Event: Create Invoice
-            </h2>
-            <form onSubmit={handleCreateInvoice} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <input
-                  type="text"
-                  placeholder="Invoice Number"
-                  value={invoiceNumber}
-                  onChange={(e) => setInvoiceNumber(e.target.value)}
-                  style={inputStyle}
-                />
-                <input
-                  type="number"
-                  placeholder="Amount"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Taxpayer / Customer Name"
-                value={taxpayerName}
-                onChange={(e) => setTaxpayerName(e.target.value)}
-                style={inputStyle}
-              />
-              <input
-                type="text"
-                placeholder="TIN (Taxpayer ID)"
-                value={tin}
-                onChange={(e) => setTin(e.target.value)}
-                style={inputStyle}
-              />
-              <button
-                type="submit"
-                disabled={creating}
-                style={{
-                  ...btnStyle,
-                  background: '#0284c7',
-                  color: '#fff',
-                  cursor: creating ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {creating ? 'Creating...' : 'Create & Emit INVOICE_CREATED Event'}
-              </button>
-            </form>
+      {/* Query Filters Bar */}
+      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+          <div>
+            <label style={labelStyle}>Event Type</label>
+            <select name="eventType" value={filters.eventType} onChange={handleFilterChange} style={inputStyle}>
+              <option value="">All Event Types</option>
+              <option value="INVOICE_ISSUED">INVOICE_ISSUED</option>
+              <option value="INVOICE_VOIDED">INVOICE_VOIDED</option>
+              <option value="PURCHASE_INVOICE_POSTED">PURCHASE_INVOICE_POSTED</option>
+              <option value="PERIOD_LOCKED">PERIOD_LOCKED</option>
+              <option value="PERIOD_UNLOCKED">PERIOD_UNLOCKED</option>
+              <option value="USER_CREATED">USER_CREATED</option>
+              <option value="CREDIT_MEMO_CREATED">CREDIT_MEMO_CREATED</option>
+              <option value="DEBIT_MEMO_CREATED">DEBIT_MEMO_CREATED</option>
+              <option value="TAX_RATE_CREATED">TAX_RATE_CREATED</option>
+              <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
+            </select>
           </div>
 
-          {/* Active Invoices List */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0' }}>
-              Mock Invoices
-            </h2>
-            {invoicesList.length === 0 ? (
-              <p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>
-                No invoices created yet. Fill out the form above to add an invoice.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {invoicesList.map((inv) => (
-                  <div
-                    key={inv.id}
-                    style={{
-                      padding: 12,
-                      background: '#0f172a',
-                      borderRadius: 6,
-                      borderLeft: `4px solid ${
-                        inv.status === 'VOIDED' ? '#ef4444' : inv.status === 'LOCKED' ? '#eab308' : '#10b981'
-                      }`,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{inv.invoiceNumber}</span>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          background: inv.status === 'VOIDED' ? '#991b1b' : inv.status === 'LOCKED' ? '#854d0e' : '#065f46',
-                          color: '#fff',
-                        }}
-                      >
-                        {inv.status}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12, color: '#94a3b8', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-                      <div>Customer: {inv.taxpayerName || 'N/A'}</div>
-                      <div>TIN: {inv.tin || 'N/A'}</div>
-                      <div>Subtotal: ₱{inv.amount?.toLocaleString() ?? '0'}</div>
-                      <div>Output VAT: ₱{inv.taxAmount?.toLocaleString() ?? '0'}</div>
-                      <div style={{ gridColumn: 'span 2', marginTop: 4, fontSize: 11 }}>
-                        ID: <code style={{ color: '#38bdf8', background: '#1e293b', padding: '2px 4px', borderRadius: 3 }}>{inv.id}</code>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                      <button
-                        onClick={() => handleUpdateAmount(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={actionBtnStyle}
-                      >
-                        Edit Amount
-                      </button>
-                      <button
-                        onClick={() => handleAdjustInvoice(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={actionBtnStyle}
-                      >
-                        Adjust
-                      </button>
-                      <button
-                        onClick={() => handleVoidInvoice(inv.id)}
-                        disabled={inv.status === 'VOIDED' || inv.status === 'LOCKED'}
-                        style={{ ...actionBtnStyle, color: '#fca5a5' }}
-                      >
-                        Void
-                      </button>
-                      <button
-                        onClick={() => handleLockInvoice(inv.id)}
-                        disabled={inv.status === 'LOCKED'}
-                        style={{ ...actionBtnStyle, color: '#fde047' }}
-                      >
-                        Lock
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div>
+            <label style={labelStyle}>Resource</label>
+            <select name="resource" value={filters.resource} onChange={handleFilterChange} style={inputStyle}>
+              <option value="">All Resources</option>
+              <option value="sales-invoices">Sales Invoices</option>
+              <option value="purchase-invoices">Purchase Invoices</option>
+              <option value="periods">Accounting Periods</option>
+              <option value="users">Users</option>
+              <option value="profiles">Seller Profiles</option>
+              <option value="tax-rates">Tax Rates</option>
+              <option value="invoice-series">Invoice Series</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Actor Email / ID</label>
+            <input
+              type="text"
+              name="actorId"
+              placeholder="Search by actor..."
+              value={filters.actorId}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Start Date</label>
+            <input
+              type="date"
+              name="startDate"
+              value={filters.startDate}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>End Date</label>
+            <input
+              type="date"
+              name="endDate"
+              value={filters.endDate}
+              onChange={handleFilterChange}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Page Limit</label>
+            <select name="limit" value={filters.limit} onChange={handleFilterChange} style={inputStyle}>
+              <option value="15">15 per page</option>
+              <option value="25">25 per page</option>
+              <option value="50">50 per page</option>
+              <option value="100">100 per page</option>
+            </select>
           </div>
         </div>
-
-        {/* Right Side: Audit Logs Viewer */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Query Filters */}
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px 0', color: '#10b981' }}>
-              Query Audit Logs
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-              <div>
-                <label style={labelStyle}>Event Type</label>
-                <select name="eventType" value={filters.eventType} onChange={handleFilterChange} style={inputStyle}>
-                  <option value="">All Events</option>
-                  <option value="INVOICE_CREATED">INVOICE_CREATED</option>
-                  <option value="INVOICE_UPDATED">INVOICE_UPDATED</option>
-                  <option value="INVOICE_VOIDED">INVOICE_VOIDED</option>
-                  <option value="INVOICE_LOCKED">INVOICE_LOCKED</option>
-                  <option value="INVOICE_ADJUSTED">INVOICE_ADJUSTED</option>
-                  <option value="USER_SIGN_IN">USER_SIGN_IN</option>
-                  <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Resource</label>
-                <select name="resource" value={filters.resource} onChange={handleFilterChange} style={inputStyle}>
-                  <option value="">All Resources</option>
-                  <option value="Invoice">Invoice</option>
-                  <option value="User">User</option>
-                  <option value="Authentication">Authentication</option>
-                </select>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label style={labelStyle}>Entity / Invoice ID</label>
-                <input
-                  type="text"
-                  name="entityId"
-                  placeholder="entityId"
-                  value={filters.entityId}
-                  onChange={handleFilterChange}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Actor ID</label>
-                <input
-                  type="text"
-                  name="actorId"
-                  placeholder="actorId"
-                  value={filters.actorId}
-                  onChange={handleFilterChange}
-                  style={inputStyle}
-                />
-              </div>
-            </div>
-          </div>
+      </div>
 
           {/* Logs List */}
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, minHeight: 300 }}>
@@ -555,8 +278,6 @@ const today = new Date().toISOString().slice(0, 10);
               </button>
             )}
           </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -581,22 +302,15 @@ const labelStyle: React.CSSProperties = {
 };
 
 const btnStyle: React.CSSProperties = {
+  background: '#2563eb',
   border: 'none',
-  borderRadius: 4,
-  padding: '10px 16px',
+  borderRadius: 6,
+  color: '#fff',
+  padding: '8px 16px',
   fontSize: 13,
   fontWeight: 600,
-  transition: 'opacity 0.2s',
-};
-
-const actionBtnStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #475569',
-  borderRadius: 4,
-  color: '#94a3b8',
-  padding: '4px 8px',
-  fontSize: 11,
   cursor: 'pointer',
+  transition: 'opacity 0.2s',
 };
 
 const codeBlockStyle: React.CSSProperties = {
