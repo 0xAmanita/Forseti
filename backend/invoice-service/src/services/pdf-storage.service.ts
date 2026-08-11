@@ -22,21 +22,32 @@ export interface PresignedDownload {
   expiresAt: string
 }
 
+export interface CachedPdfVersions {
+  invoiceVersion: number | null
+  profileVersion: number | null
+}
+
 export class PdfStorageService {
-  /** Returns the invoice `version` the currently-stored PDF was generated from, or null if no PDF exists yet. */
-  static async getCachedVersion(invoiceId: string): Promise<number | null> {
+  /** Returns the invoice + company-profile versions the currently-stored PDF was generated from, or null for each when no PDF exists yet. */
+  static async getCachedVersions(
+    invoiceId: string
+  ): Promise<CachedPdfVersions> {
     try {
       const result = await client.send(
         new HeadObjectCommand({ Bucket: BUCKET, Key: buildPdfS3Key(invoiceId) })
       )
-      const raw = result.Metadata?.["invoice-version"]
-      return raw ? parseInt(raw, 10) : null
+      const rawInvoice = result.Metadata?.["invoice-version"]
+      const rawProfile = result.Metadata?.["profile-version"]
+      return {
+        invoiceVersion: rawInvoice ? parseInt(rawInvoice, 10) : null,
+        profileVersion: rawProfile ? parseInt(rawProfile, 10) : null,
+      }
     } catch (error) {
       if (
         error instanceof S3ServiceException &&
         (error.name === "NotFound" || error.$metadata.httpStatusCode === 404)
       ) {
-        return null
+        return { invoiceVersion: null, profileVersion: null }
       }
       logger.error("Failed to check cached invoice PDF", error, { invoiceId })
       throw error
@@ -46,7 +57,8 @@ export class PdfStorageService {
   static async putGeneratedPdf(
     invoiceId: string,
     bytes: Uint8Array,
-    invoiceVersion: number
+    invoiceVersion: number,
+    profileVersion: number
   ): Promise<void> {
     await client.send(
       new PutObjectCommand({
@@ -54,7 +66,10 @@ export class PdfStorageService {
         Key: buildPdfS3Key(invoiceId),
         Body: bytes,
         ContentType: "application/pdf",
-        Metadata: { "invoice-version": String(invoiceVersion) },
+        Metadata: {
+          "invoice-version": String(invoiceVersion),
+          "profile-version": String(profileVersion),
+        },
       })
     )
   }

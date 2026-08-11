@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthHook';
 import { useRBAC } from '../hooks/useRBAC';
 import CustomerAutocomplete, { type CustomerItem } from '../components/CustomerAutocomplete';
 import CreditDebitMemoModal from '../components/CreditDebitMemoModal';
-import type { Memo, MemoType } from '../types';
+import type { ApiResponse, InvoicePdfResponse, Memo, MemoType } from '../types';
 
 type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
 type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
@@ -129,6 +129,10 @@ export default function InvoicesPage() {
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [validatingId, setValidatingId] = useState<string | null>(null);
   const [validatedSuccess, setValidatedSuccess] = useState<boolean | null>(null);
+
+  // Sales-invoice PDF (SI-08) states
+  const [pdfLoading, setPdfLoading] = useState<{ invoiceId: string; action: 'view' | 'download' } | null>(null);
+  const [pdfBlocked, setPdfBlocked] = useState<{ invoiceId: string; url: string } | null>(null);
 
   // Company, Seller Profile, and BIR Series States
   const [companyId, setCompanyId] = useState<string>('COMP01');
@@ -723,6 +727,102 @@ export default function InvoicesPage() {
     } finally { setValidatingId(null); }
   };
 
+  // Map known backend error codes from GET /sales-invoices/:invoiceId/pdf to
+  // user-friendly messages without exposing internal backend details.
+  const pdfErrorMessage = (res: ApiResponse<InvoicePdfResponse> | undefined): string => {
+    const code = res?.code;
+    if (code === 'INVOICE_NOT_ISSUED') {
+      return 'This invoice has not been issued yet. Please issue the invoice before generating its PDF.';
+    }
+    if (code === 'COMPANY_PROFILE_NOT_CONFIGURED') {
+      return 'Company profile is not configured. Please complete the company profile before generating the invoice PDF.';
+    }
+    if (code === 'NOT_FOUND') {
+      return 'Invoice not found. Please refresh the page and try again.';
+    }
+    return 'Unable to generate the invoice PDF. Please try again.';
+  };
+
+  // GET /sales-invoices/:invoiceId/pdf returns a short-lived presigned S3 URL
+  // whose response already carries Content-Disposition: attachment. Viewing
+  // therefore fetches the bytes as a blob (S3 CORS allows GET) and loads the
+  // object URL into a popup so the browser renders the PDF inline, while
+  // Download navigates straight to the presigned URL to save the file.
+  const handleViewPdf = async (inv: Invoice) => {
+    if (pdfLoading) return;
+    setError(null);
+    setPdfBlocked(null);
+    setPdfLoading({ invoiceId: inv.invoiceId, action: 'view' });
+
+    // Open a blank popup synchronously (within the user gesture) so the browser
+    // does not block it once the async API + blob fetch resolves.
+    const pdfWindow = window.open('', '_blank');
+    if (pdfWindow) {
+      pdfWindow.document.write(
+        '<!doctype html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;background:#0f172a;color:#94a3b8;font-size:14px">Generating invoice PDF...</body></html>'
+      );
+    }
+
+    try {
+      const res = await api.getInvoicePdf(inv.invoiceId);
+      if (!(res.success && res.data?.downloadUrl)) {
+        setError(pdfErrorMessage(res));
+        if (pdfWindow) pdfWindow.close();
+        return;
+      }
+
+      const response = await fetch(res.data.downloadUrl);
+      if (!response.ok) throw new Error('PDF download failed');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
+      if (pdfWindow) {
+        pdfWindow.document.open();
+        pdfWindow.document.write(
+          `<!doctype html><html><body style="margin:0;height:100vh"><iframe src="${objectUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`
+        );
+        pdfWindow.document.close();
+        // The popup renders the blob (object URLs carry no Content-Disposition),
+        // so release it once the iframe has had time to load it.
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      } else {
+        setPdfBlocked({ invoiceId: inv.invoiceId, url: res.data.downloadUrl });
+      }
+    } catch {
+      setError('Unable to generate the invoice PDF. Please try again.');
+      if (pdfWindow) pdfWindow.close();
+    } finally {
+      setPdfLoading(null);
+    }
+  };
+
+  const handleDownloadPdf = async (inv: Invoice) => {
+    if (pdfLoading) return;
+    setError(null);
+    setPdfBlocked(null);
+    setPdfLoading({ invoiceId: inv.invoiceId, action: 'download' });
+
+    try {
+      const res = await api.getInvoicePdf(inv.invoiceId);
+      if (res.success && res.data?.downloadUrl) {
+        // The presigned URL already returns Content-Disposition: attachment, so
+        // clicking it saves the file with the server-provided filename.
+        const a = document.createElement('a');
+        a.href = res.data.downloadUrl;
+        a.download = res.data.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        setError(pdfErrorMessage(res));
+      }
+    } catch {
+      setError('Unable to generate the invoice PDF. Please try again.');
+    } finally {
+      setPdfLoading(null);
+    }
+  };
+
   const formatCurrency = (n: number): string => '₱' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const formatDate = (d: string): string => {
@@ -779,6 +879,15 @@ export default function InvoicesPage() {
       {error && (
         <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
           <strong>Error:</strong> {error}
+        </div>
+      )}
+
+      {pdfBlocked && (
+        <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+          <strong>Popup blocked:</strong> Your browser blocked opening the invoice PDF.{' '}
+          <a href={pdfBlocked.url} target="_blank" rel="noopener noreferrer" style={{ color: '#fde047', fontWeight: 700 }}>
+            Open the PDF now
+          </a>
         </div>
       )}
 
@@ -893,6 +1002,22 @@ export default function InvoicesPage() {
                           )}
                           {inv.status === 'ISSUED' && (
                             <>
+                              <button
+                                onClick={() => handleViewPdf(inv)}
+                                disabled={pdfLoading !== null}
+                                style={secondaryBtnStyle}
+                                title="Open the official backend-generated invoice PDF in a popup"
+                              >
+                                {pdfLoading?.invoiceId === inv.invoiceId && pdfLoading.action === 'view' ? 'Generating...' : 'View PDF'}
+                              </button>
+                              <button
+                                onClick={() => handleDownloadPdf(inv)}
+                                disabled={pdfLoading !== null}
+                                style={secondaryBtnStyle}
+                                title="Download the official backend-generated invoice PDF"
+                              >
+                                {pdfLoading?.invoiceId === inv.invoiceId && pdfLoading.action === 'download' ? 'Generating...' : 'Download PDF'}
+                              </button>
                               {canIssueMemos && (
                                 <>
                                   <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>

@@ -240,6 +240,7 @@ export interface CompanyProfileForPdf {
   lineOfBusiness: string
   taxType: "VAT" | "Non-VAT"
   zipCode?: string
+  version: number
 }
 
 export interface InvoicePdfDownloadResponse {

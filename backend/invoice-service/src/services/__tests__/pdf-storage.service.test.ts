@@ -87,8 +87,8 @@ beforeEach(() => {
 })
 
 describe("PdfStorageService", () => {
-  describe("getCachedVersion", () => {
-    it("returns null on a 404 HeadObjectCommand", async () => {
+  describe("getCachedVersions", () => {
+    it("returns null versions on a 404 HeadObjectCommand", async () => {
       send.mockRejectedValueOnce(
         new S3ServiceException({
           name: "NotFound",
@@ -97,18 +97,28 @@ describe("PdfStorageService", () => {
         })
       )
 
-      const result = await PdfStorageService.getCachedVersion("invoice-1")
+      const result = await PdfStorageService.getCachedVersions("invoice-1")
 
-      expect(result).toBeNull()
+      expect(result).toEqual({ invoiceVersion: null, profileVersion: null })
       expect(send).toHaveBeenCalledWith(expect.any(HeadObjectCommand))
     })
 
-    it("returns the parsed invoice-version metadata value on success", async () => {
+    it("returns the parsed invoice-version and profile-version metadata values on success", async () => {
+      send.mockResolvedValueOnce({
+        Metadata: { "invoice-version": "3", "profile-version": "2" },
+      })
+
+      const result = await PdfStorageService.getCachedVersions("invoice-1")
+
+      expect(result).toEqual({ invoiceVersion: 3, profileVersion: 2 })
+    })
+
+    it("returns a null profileVersion when the cached PDF predates profile tracking", async () => {
       send.mockResolvedValueOnce({ Metadata: { "invoice-version": "3" } })
 
-      const result = await PdfStorageService.getCachedVersion("invoice-1")
+      const result = await PdfStorageService.getCachedVersions("invoice-1")
 
-      expect(result).toBe(3)
+      expect(result).toEqual({ invoiceVersion: 3, profileVersion: null })
     })
 
     it("rethrows non-404 S3 errors", async () => {
@@ -121,7 +131,7 @@ describe("PdfStorageService", () => {
       )
 
       await expect(
-        PdfStorageService.getCachedVersion("invoice-1")
+        PdfStorageService.getCachedVersions("invoice-1")
       ).rejects.toThrow()
     })
   })
@@ -131,7 +141,7 @@ describe("PdfStorageService", () => {
       send.mockResolvedValueOnce({})
       const bytes = new Uint8Array([1, 2, 3])
 
-      await PdfStorageService.putGeneratedPdf("invoice-1", bytes, 5)
+      await PdfStorageService.putGeneratedPdf("invoice-1", bytes, 5, 2)
 
       expect(send).toHaveBeenCalledWith(expect.any(PutObjectCommand))
       const command = send.mock.calls[0][0] as InstanceType<
@@ -141,7 +151,7 @@ describe("PdfStorageService", () => {
         Bucket: "ph-tax-sales-invoice-pdfs-test",
         Key: "sales-invoices/invoice-1/invoice.pdf",
         ContentType: "application/pdf",
-        Metadata: { "invoice-version": "5" },
+        Metadata: { "invoice-version": "5", "profile-version": "2" },
       })
     })
   })

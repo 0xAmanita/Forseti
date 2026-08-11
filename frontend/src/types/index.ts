@@ -67,6 +67,19 @@ export interface ApiResponse<T> {
   details?: Record<string, unknown>;
 }
 
+// ---- Sales Invoice PDF (SI-08) ----
+//
+// Mirrors the `data` envelope of GET /sales-invoices/:invoiceId/pdf from the
+// invoice-service. The backend generates/stores the official PDF and returns a
+// short-lived presigned S3 download URL; the frontend only opens/downloads it.
+export interface InvoicePdfResponse {
+  invoiceId: string;
+  invoiceNumber: string;
+  fileName: string;
+  downloadUrl: string;
+  expiresAt: string;
+}
+
 export type SlspRecordKind = 'SALES' | 'PURCHASE';
 
 export interface SlspSalesRecord {
@@ -184,6 +197,8 @@ export interface ApAgingReport {
   generatedAt: string;
   summaryTotals: ApAgingSummaryTotals;
   bySupplier: ApAgingSupplierGroup[];
+}
+
 }
 
 export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';

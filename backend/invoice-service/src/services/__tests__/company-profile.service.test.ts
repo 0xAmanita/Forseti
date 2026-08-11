@@ -67,6 +67,7 @@ describe("CompanyProfileService", () => {
             registeredAddress: "123 Rizal St, Makati City",
             lineOfBusiness: "Retail",
             taxType: "VAT",
+            version: 3,
           },
         ],
       })
@@ -80,6 +81,52 @@ describe("CompanyProfileService", () => {
         registeredAddress: "123 Rizal St, Makati City",
         lineOfBusiness: "Retail",
         taxType: "VAT",
+        version: 3,
+      })
+    })
+
+    it("returns the most recently updated PROFILE when several exist", async () => {
+      send.mockResolvedValueOnce({
+        Items: [
+          {
+            PK: "PROFILE#seller-1",
+            SK: "PROFILE#METADATA",
+            entityType: "PROFILE",
+            profileId: "seller-1",
+            registeredName: "Older Profile Corp.",
+            tin: "111-111-111-000",
+            rdoCode: "044",
+            registeredAddress: "Old St",
+            lineOfBusiness: "Retail",
+            taxType: "VAT",
+            version: 2,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-02T00:00:00.000Z",
+          },
+          {
+            PK: "PROFILE#seller-2",
+            SK: "PROFILE#METADATA",
+            entityType: "PROFILE",
+            profileId: "seller-2",
+            registeredName: "Newest Profile Corp.",
+            tin: "222-222-222-000",
+            rdoCode: "044",
+            registeredAddress: "New St",
+            lineOfBusiness: "Retail",
+            taxType: "VAT",
+            version: 5,
+            createdAt: "2026-01-03T00:00:00.000Z",
+            updatedAt: "2026-01-04T00:00:00.000Z",
+          },
+        ],
+      })
+
+      const result = await CompanyProfileService.getActive()
+
+      expect(result).toMatchObject({
+        registeredName: "Newest Profile Corp.",
+        tin: "222-222-222-000",
+        version: 5,
       })
     })
   })
