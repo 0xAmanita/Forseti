@@ -56,6 +56,182 @@ export interface ApiError {
   details?: Record<string, unknown>;
 }
 
+// Generic shape returned by the centralized request wrapper for every backend
+// endpoint. `data` mirrors the `{ success, data }` envelope used by the
+// invoice-service / Hono services; on failure `error`/`code`/`details` are set.
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  code?: string;
+  details?: Record<string, unknown>;
+}
+
+// ---- Sales Invoice PDF (SI-08) ----
+//
+// Mirrors the `data` envelope of GET /sales-invoices/:invoiceId/pdf from the
+// invoice-service. The backend generates/stores the official PDF and returns a
+// short-lived presigned S3 download URL; the frontend only opens/downloads it.
+export interface InvoicePdfResponse {
+  invoiceId: string;
+  invoiceNumber: string;
+  fileName: string;
+  downloadUrl: string;
+  expiresAt: string;
+}
+
+export type SlspRecordKind = 'SALES' | 'PURCHASE';
+
+export interface SlspSalesRecord {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  customerTin: string;
+  customerName: string;
+  grossSales: number;
+  outputVat: number;
+  taxableSales: number;
+  zeroRatedSales: number;
+  vatExemptSales: number;
+}
+
+export interface SlspPurchaseRecord {
+  purchaseInvoiceId: string;
+  supplierInvoiceNumber: string;
+  invoiceDate: string;
+  supplierTin: string;
+  supplierName: string;
+  grossPurchases: number;
+  inputVat: number;
+  importationDocuments: null;
+}
+
+export interface SlspReportSummary {
+  salesCount: number;
+  purchaseCount: number;
+  totalGrossSales: number;
+  totalOutputVat: number;
+  totalGrossPurchases: number;
+  totalInputVat: number;
+}
+
+export interface SlspReport {
+  slspId: string;
+  period: string;
+  periodStart: string;
+  periodEnd: string;
+  generatedAt: string;
+  generatedBy: string;
+  generatedByEmail?: string;
+  summary: SlspReportSummary;
+  salesRecords: SlspSalesRecord[];
+  purchaseRecords: SlspPurchaseRecord[];
+}
+
+export interface SlspValidationIssue {
+  type: SlspRecordKind;
+  transactionId: string;
+  transactionNumber: string;
+  field: string;
+  message: string;
+}
+
+// ---- Accounts Receivable (AR) & Accounts Payable (AP) Aging Models ----
+
+export type ArAgingBucketKey = 'current' | 'days1To30' | 'days31To60' | 'days61To90' | 'over90';
+
+export interface ArAgingBucketSummary {
+  key: ArAgingBucketKey;
+  label: string;
+  count: number;
+  totalOutstanding: number;
+}
+
+export interface ArAgingInvoiceLine {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerTin: string;
+  invoiceDate: string;
+  dueDate: string;
+  grandTotal: number;
+  outstandingBalance: number;
+  daysPastDue: number;
+  bucket: ArAgingBucketKey;
+}
+
+export interface ArAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  totalOutstanding: number;
+  totalInvoiceCount: number;
+  buckets: ArAgingBucketSummary[];
+  invoices: ArAgingInvoiceLine[];
+}
+
+export interface ApAgingSupplierGroup {
+  supplierId: string;
+  supplierName: string;
+  supplierTin?: string;
+  current: number;
+  days1To30: number;
+  days31To60: number;
+  days61To90: number;
+  days90Plus: number;
+  totalOutstanding: number;
+  invoiceCount: number;
+}
+
+export interface ApAgingSummaryTotals {
+  totalCurrent: number;
+  totalDays1To30: number;
+  totalDays31To60: number;
+  totalDays61To90: number;
+  totalDays90Plus: number;
+  grandTotalOutstanding: number;
+  totalUnpaidInvoices: number;
+}
+
+export interface ApAgingReport {
+  asOfDate: string;
+  generatedAt: string;
+  summaryTotals: ApAgingSummaryTotals;
+  bySupplier: ApAgingSupplierGroup[];
+}
+
+export type AttachmentStatus = 'PENDING' | 'CONFIRMED' | 'ARCHIVED';
+
+export interface PurchaseInvoiceAttachmentUploadRequest {
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  contentMD5: string;
+}
+
+export interface InitiatePurchaseInvoiceAttachmentResult {
+  attachmentId: string;
+  uploadUrl: string;
+  expiresIn: number;
+}
+
+export interface ConfirmAttachmentResult {
+  attachmentId: string;
+  status: AttachmentStatus;
+  confirmedAt: string;
+}
+
+export interface PurchaseInvoiceAttachmentListItem {
+  attachmentId: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  status: AttachmentStatus;
+  uploadedByEmail: string;
+  createdAt: string;
+  url: string;
+  expiresIn: number;
+}
+
 export const PERMISSIONS: Record<string, string[]> = {
   Admin: ['users:read', 'users:write', 'users:delete', 'periods:lock', 'reports:read', 'invoices:read', 'invoices:write'],
   Accountant: ['periods:lock', 'reports:read', 'invoices:read', 'invoices:write'],
@@ -73,3 +249,125 @@ export const RBAC_MATRIX: Record<string, Record<string, string>> = {
   'POST /invoices': { Admin: '✅', Accountant: '✅', Encoder: '✅', ReadOnly: '❌' },
   'GET /invoices': { Admin: '✅', Accountant: '✅', Encoder: '✅', ReadOnly: '✅' },
 };
+
+// ---- Credit & Debit Memos (BIR RR 7-2024 / EOPT Act) ----
+//
+// Mirrors backend/invoice-service/src/types Memo/MemoItem contracts exactly.
+
+export type MemoType = 'CREDIT' | 'DEBIT';
+
+export type MemoReasonCode =
+  | 'SALES_RETURN'
+  | 'SALES_ALLOWANCE'
+  | 'PRICE_CORRECTION'
+  | 'UNDERBILLING_CORRECTION'
+  | 'OTHER';
+
+// Request body for POST /credit-memos and POST /debit-memos.
+// `adjustedBaseAmount` is net of VAT. When `adjustedVatAmount` is omitted the
+// backend computes it using the invoice's VAT rate (source of truth).
+export interface CreateMemoInput {
+  originalInvoiceId: string;
+  adjustedBaseAmount: number;
+  adjustedVatAmount?: number;
+  reasonCode: MemoReasonCode;
+  reasonDescription: string;
+  notes?: string;
+  issuedDate?: string;
+}
+
+// Response entity returned by the memo endpoints. All financial values are
+// backend-calculated and authoritative.
+export interface Memo {
+  memoId: string;
+  memoNumber: string;
+  type: MemoType;
+  originalInvoiceId: string;
+  originalInvoiceNumber: string;
+  customerTin: string;
+  customerName: string;
+  reasonCode: MemoReasonCode;
+  reasonDescription: string;
+  adjustedBaseAmount: number;
+  adjustedVatAmount: number;
+  totalAdjustmentAmount: number;
+  vatRate: number;
+  issuedDate: string;
+  createdBy: string;
+  createdAt: string;
+  notes?: string;
+}
+
+// ---- Accounting Period Locking (TX-05 / EOPT Act) ----
+
+export type PeriodStatus = 'OPEN' | 'LOCKED';
+export type LockScope = 'MONTH' | 'QUARTER';
+
+export interface AccountingPeriodView {
+  period: string;
+  year: number;
+  month: number;
+  quarter: number;
+  periodStart: string;
+  periodEnd: string;
+  status: PeriodStatus;
+  version: number;
+  lockedAt?: string;
+  lockedBy?: string;
+  lockedByEmail?: string;
+  lockReason?: string;
+  lockScope?: LockScope;
+  lockRequestCode?: string;
+  unlockedAt?: string;
+  unlockedBy?: string;
+  unlockedByEmail?: string;
+  unlockReason?: string;
+  lockCount: number;
+  unlockCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LockPeriodInput {
+  reason?: string;
+}
+
+export interface UnlockPeriodInput {
+  reason: string;
+}
+
+// Consolidated Tax Register Types (RP-04)
+export type TaxType = 'OUTPUT_VAT' | 'INPUT_VAT' | 'EWT';
+
+export interface TaxRegisterLineItem {
+  transactionId: string;
+  documentNumber: string;
+  transactionDate: string;
+  counterpartyName: string;
+  counterpartyTin: string;
+  taxType: TaxType;
+  netAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  totalAmount: number;
+  status: string;
+}
+
+export interface TaxRegisterSummary {
+  outputVat: number;
+  inputVat: number;
+  netVatPayable: number;
+  totalEwt: number;
+  totalTaxableSales: number;
+  totalTaxablePurchases: number;
+}
+
+export interface TaxRegisterReport {
+  period: string;
+  dateFrom: string;
+  dateTo: string;
+  generatedAt: string;
+  summary: TaxRegisterSummary;
+  items: TaxRegisterLineItem[];
+}
+

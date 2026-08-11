@@ -35,7 +35,10 @@ function getRegion(): string {
   return process.env.REGION || process.env.AWS_REGION || "ap-southeast-1"
 }
 
-const client = new S3Client({ region: getRegion() })
+const client = new S3Client({
+  region: getRegion(),
+  requestChecksumCalculation: "WHEN_REQUIRED",
+})
 
 function toPresignedUrl(url: string, expiresIn: number): PresignedUrl {
   return {
@@ -51,13 +54,19 @@ export class AttachmentStorage {
    */
   static async createPresignedUploadUrl(
     s3Key: string,
-    contentType: string
+    contentType: string,
+    contentMD5?: string
   ): Promise<PresignedUrl> {
     const command = new PutObjectCommand({
       Bucket: getBucket(),
       Key: s3Key,
       ContentType: contentType,
+      ContentMD5: contentMD5,
     })
+
+    // TEMP DEBUG (remove after verification): confirm the checksum field is
+    // baked into the signed command.
+    console.log("[AttachmentStorage] PutObjectCommand input:", command.input)
 
     const url = await getSignedUrl(client, command, {
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,

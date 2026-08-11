@@ -895,8 +895,12 @@ invoices.get(
         )
       }
 
-      const cachedVersion = await PdfStorageService.getCachedVersion(invoiceId)
-      if (cachedVersion !== invoice.version) {
+      const cachedVersions =
+        await PdfStorageService.getCachedVersions(invoiceId)
+      if (
+        cachedVersions.invoiceVersion !== invoice.version ||
+        cachedVersions.profileVersion !== company.version
+      ) {
         const pdfBytes = await PdfGenerationService.generate({
           invoice,
           company,
@@ -904,7 +908,8 @@ invoices.get(
         await PdfStorageService.putGeneratedPdf(
           invoiceId,
           pdfBytes,
-          invoice.version
+          invoice.version,
+          company.version
         )
       }
 

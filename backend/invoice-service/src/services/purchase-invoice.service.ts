@@ -885,17 +885,34 @@ export class PurchaseInvoiceService {
       return { items: mapped, count: mapped.length }
     }
 
-    // Default scan across purchase invoices
-    const result = await docClient.send(
-      new ScanCommand({
-        TableName: APP_TABLE,
-        FilterExpression: "#entityType = :entityType",
-        ExpressionAttributeNames: { "#entityType": "entityType" },
-        ExpressionAttributeValues: { ":entityType": "PURCHASE_INVOICE" },
-      })
-    )
+    // Default: page through every purchase invoice and sort newest-first.
+    // A single Scan with Limit would stop after evaluating `limit` items
+    // *before* the entityType filter applies, returning an arbitrary subset
+    // that often misses newly created/posted invoices. Paginating + sorting
+    // mirrors the time-ordered behavior sales invoices get from their GSI1
+    // query (invoice.service.ts).
+    let items: PurchaseInvoiceItem[] = []
+    const scanParams: Record<string, unknown> = {
+      TableName: APP_TABLE,
+      FilterExpression: "#entityType = :entityType",
+      ExpressionAttributeNames: { "#entityType": "entityType" },
+      ExpressionAttributeValues: { ":entityType": "PURCHASE_INVOICE" },
+    }
 
-    let items = (result.Items || []) as PurchaseInvoiceItem[]
+    let lastEvaluatedKey: Record<string, unknown> | undefined
+    do {
+      if (lastEvaluatedKey) {
+        scanParams.ExclusiveStartKey = lastEvaluatedKey
+      }
+      const result = await docClient.send(
+        new ScanCommand(
+          scanParams as import("@aws-sdk/lib-dynamodb").ScanCommandInput
+        )
+      )
+      items = items.concat(result.Items || [])
+      lastEvaluatedKey = result.LastEvaluatedKey
+    } while (lastEvaluatedKey)
+
     if (query.status) {
       items = items.filter((item) => item.status === query.status)
     }
@@ -907,6 +924,11 @@ export class PurchaseInvoiceService {
     }
 
     items.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+
+    items.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
 
     const mapped = items.map(
       ({ PK, SK, GSI1PK, GSI1SK, GSI2PK, GSI2SK, entityType, ...rest }) => rest

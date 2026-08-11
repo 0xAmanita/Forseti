@@ -9,16 +9,21 @@ import AuditLogPage from './pages/AuditLogPage';
 import InvoicesPage from './pages/InvoicesPage';
 import SalesReportPage from './pages/SalesReportPage';
 import PurchaseReportPage from './pages/PurchaseReportPage';
+import SlspPage from './pages/SlspPage';
 import PurchaseInvoicesPage from './pages/PurchaseInvoicesPage';
 import PurchaseInvoiceCreatePage from './pages/PurchaseInvoiceCreatePage';
 import PurchaseInvoiceDetailPage from './pages/PurchaseInvoiceDetailPage';
 import Bir2307CertificatesPage from './pages/Bir2307CertificatesPage';
 import Bir2307DetailPage from './pages/Bir2307DetailPage';
+import ArAgingReportPage from './pages/ArAgingReportPage';
+import ApAgingReportPage from './pages/ApAgingReportPage';
+import AccountingPeriodsPage from './pages/AccountingPeriodsPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
 import CustomersPage from './pages/CustomersPage';
-import TaxRatesPage from './pages/TaxRatesPage';
 import SuppliersPage from './pages/SuppliersPage';
+import TaxRatesPage from './pages/TaxRatesPage';
+import TaxRegisterPage from './pages/TaxRegisterPage';
 import Layout from './components/Layout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -53,6 +58,11 @@ function App() {
           <Route path="/invoices" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
           <Route path="/reports/sales" element={<ProtectedRoute><SalesReportPage /></ProtectedRoute>} />
           <Route path="/reports/purchases" element={<ProtectedRoute><PurchaseReportPage /></ProtectedRoute>} />
+          <Route path="/reports/ar-aging" element={<ProtectedRoute><ArAgingReportPage /></ProtectedRoute>} />
+          <Route path="/reports/ap-aging" element={<ProtectedRoute><ApAgingReportPage /></ProtectedRoute>} />
+          <Route path="/reports/tax-register" element={<ProtectedRoute><TaxRegisterPage /></ProtectedRoute>} />
+          <Route path="/tax/slsp" element={<ProtectedRoute><SlspPage /></ProtectedRoute>} />
+          <Route path="/periods" element={<ProtectedRoute><AccountingPeriodsPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices" element={<ProtectedRoute><PurchaseInvoicesPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/new" element={<ProtectedRoute><PurchaseInvoiceCreatePage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/:id" element={<ProtectedRoute><PurchaseInvoiceDetailPage /></ProtectedRoute>} />
