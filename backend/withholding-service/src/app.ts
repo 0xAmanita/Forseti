@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import { cors } from "hono/cors"
 import { logger as honoLogger } from "hono/logger"
+import withholdingRoutes from "./routes/withholding.routes"
 import { AppError, ErrorCode, HonoVariables } from "./types"
 
 const app = new Hono<{ Variables: HonoVariables }>()
@@ -31,8 +32,8 @@ app.get("/health", (c) => {
   })
 })
 
-// API routes — wired in Phase 4:
-// app.route("/tax/withholding", withholdingRoutes)
+// API routes
+app.route("/tax/withholding", withholdingRoutes)
 
 // 404 handler
 app.notFound((c) => {
@@ -48,6 +49,9 @@ app.notFound((c) => {
 })
 
 // Global error handler
+// No PeriodLockedError branch here, deliberately: this service never calls
+// the period guard - generation is allowed on LOCKED periods (AD-7); the
+// lock is surfaced via dataStability, not enforced.
 app.onError((err, c) => {
   if (err instanceof AppError) {
     return c.json(
