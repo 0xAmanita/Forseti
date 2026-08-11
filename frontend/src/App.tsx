@@ -17,6 +17,7 @@ import Bir2307CertificatesPage from './pages/Bir2307CertificatesPage';
 import Bir2307DetailPage from './pages/Bir2307DetailPage';
 import ArAgingReportPage from './pages/ArAgingReportPage';
 import ApAgingReportPage from './pages/ApAgingReportPage';
+import AccountingPeriodsPage from './pages/AccountingPeriodsPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
 import CustomersPage from './pages/CustomersPage';
@@ -57,6 +58,7 @@ function App() {
           <Route path="/reports/ar-aging" element={<ProtectedRoute><ArAgingReportPage /></ProtectedRoute>} />
           <Route path="/reports/ap-aging" element={<ProtectedRoute><ApAgingReportPage /></ProtectedRoute>} />
           <Route path="/tax/slsp" element={<ProtectedRoute><SlspPage /></ProtectedRoute>} />
+          <Route path="/periods" element={<ProtectedRoute><AccountingPeriodsPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices" element={<ProtectedRoute><PurchaseInvoicesPage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/new" element={<ProtectedRoute><PurchaseInvoiceCreatePage /></ProtectedRoute>} />
           <Route path="/purchase-invoices/:id" element={<ProtectedRoute><PurchaseInvoiceDetailPage /></ProtectedRoute>} />

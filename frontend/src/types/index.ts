@@ -284,3 +284,41 @@ export interface Memo {
   createdAt: string;
   notes?: string;
 }
+
+// ---- Accounting Period Locking (TX-05 / EOPT Act) ----
+
+export type PeriodStatus = 'OPEN' | 'LOCKED';
+export type LockScope = 'MONTH' | 'QUARTER';
+
+export interface AccountingPeriodView {
+  period: string;
+  year: number;
+  month: number;
+  quarter: number;
+  periodStart: string;
+  periodEnd: string;
+  status: PeriodStatus;
+  version: number;
+  lockedAt?: string;
+  lockedBy?: string;
+  lockedByEmail?: string;
+  lockReason?: string;
+  lockScope?: LockScope;
+  lockRequestCode?: string;
+  unlockedAt?: string;
+  unlockedBy?: string;
+  unlockedByEmail?: string;
+  unlockReason?: string;
+  lockCount: number;
+  unlockCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LockPeriodInput {
+  reason?: string;
+}
+
+export interface UnlockPeriodInput {
+  reason: string;
+}

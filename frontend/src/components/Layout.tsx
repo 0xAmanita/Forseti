@@ -132,6 +132,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </NavLink>
 
               <div style={sectionLabelStyle}>Tax &amp; Compliance</div>
+              {(user?.role === 'Admin' || user?.role === 'Accountant') && (
+                <NavLink to="/periods" style={getLinkStyle}>
+                  Period Lock
+                </NavLink>
+              )}
               <NavLink to="/withholding-tax/2307" style={getLinkStyle}>
                 BIR Form 2307
               </NavLink>
