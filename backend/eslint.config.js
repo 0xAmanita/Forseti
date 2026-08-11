@@ -61,6 +61,7 @@ export default [
             "withholding-service/src/utils/__tests__/atc.test.ts",
             "withholding-service/src/services/__tests__/transaction-source.service.test.ts",
             "withholding-service/src/services/__tests__/atc-grouping.service.test.ts",
+            "withholding-service/src/services/__tests__/withholding-agent.service.test.ts",
             "withholding-service/src/services/__tests__/worksheet-0619e.service.test.ts",
             "withholding-service/src/services/__tests__/worksheet-1601eq.service.test.ts",
             "withholding-service/src/services/__tests__/withholding-worksheet.repository.test.ts",
