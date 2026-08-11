@@ -156,7 +156,7 @@ export default function Vat2550QPage() {
                   cursor: 'pointer',
                 }}
               >
-                {isLoadingPdf ? 'Loading PDF...' : '👁️ Preview PDF'}
+                {isLoadingPdf ? 'Loading PDF...' : 'Preview PDF'}
               </button>
               <button
                 onClick={handleDownloadPdf}
@@ -171,7 +171,7 @@ export default function Vat2550QPage() {
                   cursor: 'pointer',
                 }}
               >
-                📥 Download BIR 2550Q
+                Download BIR 2550Q
               </button>
             </>
           )}
@@ -221,19 +221,19 @@ export default function Vat2550QPage() {
             cursor: 'pointer',
           }}
         >
-          {isGenerating ? 'Computing...' : worksheet ? '🔄 Regenerate Worksheet' : '⚡ Generate 2550Q Worksheet'}
+          {isGenerating ? 'Computing...' : worksheet ? 'Regenerate Worksheet' : 'Generate 2550Q Worksheet'}
         </button>
       </div>
 
       {successMsg && (
         <div style={{ background: '#064e3b', border: '1px solid #059669', color: '#6ee7b7', padding: 12, borderRadius: 6, marginBottom: 20 }}>
-          ✅ {successMsg}
+          {successMsg}
         </div>
       )}
 
       {error && (
         <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 12, borderRadius: 6, marginBottom: 20 }}>
-          ⚠️ {error}
+          {error}
         </div>
       )}
 

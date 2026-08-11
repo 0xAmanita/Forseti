@@ -11,7 +11,17 @@ function getBaseUrl(path: string, base: string = API_BASE): string {
   if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
-  if (path.startsWith('/invoices') || path.startsWith('/sales-invoices') || path.startsWith('/purchase-invoices') || path.startsWith('/memo') || path.startsWith('/reports')) return INVOICE_API_BASE;
+  if (
+    path.startsWith('/invoices') ||
+    path.startsWith('/sales-invoices') ||
+    path.startsWith('/purchase-invoices') ||
+    path.startsWith('/memo') ||
+    path.startsWith('/reports') ||
+    path.startsWith('/tax/vat/2550q') ||
+    path.startsWith('/withholding-tax')
+  ) {
+    return INVOICE_API_BASE;
+  }
   if (path.startsWith('/customers')) return CUSTOMER_API_BASE;
   if (path.startsWith('/suppliers')) return SUPPLIER_API_BASE;
   if (path.startsWith('/tax-rates')) return TAX_RATE_API_BASE;
@@ -39,8 +49,10 @@ async function request(path: string, options: RequestInit = {}, base: string = A
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const baseUrl = getBaseUrl(path, base).replace(/\/+$/, '');
-  const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
+  const cleanBase = getBaseUrl(path, base).replace(/\/+$/, '');
+  const cleanPath = path.startsWith('/') ? path : '/' + path;
+  const url = `${cleanBase}${cleanPath}`;
+  const res = await fetch(url, { ...options, headers });
 
   // If unauthorized (401), attempt to refresh token
   if (res.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
@@ -52,7 +64,7 @@ async function request(path: string, options: RequestInit = {}, base: string = A
     const refreshPromise = new Promise((resolve, reject) => {
       subscribeTokenRefresh((newToken) => {
         headers['Authorization'] = `Bearer ${newToken}`;
-        fetch(`${baseUrl}${path}`, { ...options, headers })
+        fetch(url, { ...options, headers })
           .then((r) => r.json())
           .then(resolve)
           .catch(reject);
@@ -468,8 +480,40 @@ export const api = {
       body: JSON.stringify(data),
     }, INVOICE_API_BASE),
 
-  get2550QPdfBase64: (period: string) =>
-    request(`/tax/vat/2550q/${period}/pdf`, {}, INVOICE_API_BASE),
+  get2550QPdfBase64: async (period: string): Promise<{ success: boolean; data?: { pdfBase64: string; filename?: string }; error?: string }> => {
+    let token = localStorage.getItem('authToken');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const cleanBase = INVOICE_API_BASE.replace(/\/+$/, '');
+    const url = `${cleanBase}/tax/vat/2550q/${period}/pdf`;
+    const res = await fetch(url, { headers });
+
+    if (!res.ok) {
+      try {
+        const errJson = await res.json();
+        return { success: false, error: errJson.error || 'Failed to generate PDF' };
+      } catch {
+        return { success: false, error: `Failed to fetch PDF (Status ${res.status})` };
+      }
+    }
+
+    const arrayBuffer = await res.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+    }
+    const pdfBase64 = window.btoa(binary);
+    return {
+      success: true,
+      data: {
+        pdfBase64,
+        filename: `BIR_Form_2550Q_${period}.pdf`,
+      },
+    };
+  },
 
   download2550QPdf: async (period: string) => {
     const res = await api.get2550QPdfBase64(period);

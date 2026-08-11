@@ -11,6 +11,7 @@ import { logger } from "../utils/logger"
 import { AuditService } from "./audit.service"
 import { SalesReportService } from "./sales-report.service"
 import { PurchaseReportService } from "./purchase-report.service"
+import { Vat2550QPdfGenerator } from "../utils/pdf-2550q.generator"
 import {
   AppError,
   ContextUser,
@@ -22,7 +23,9 @@ import {
 } from "../types"
 
 const client = new DynamoDBClient({ region: config.get("REGION") })
-const docClient = DynamoDBDocumentClient.from(client)
+const docClient = DynamoDBDocumentClient.from(client, {
+  marshallOptions: { removeUndefinedValues: true },
+})
 const APP_TABLE = config.get("APP_TABLE")
 
 export function getQuarterDateRange(
@@ -272,15 +275,25 @@ export class Vat2550QService {
       worksheets = worksheets.filter((w) => w.quarter === Number(query.quarter))
     }
 
-    worksheets.sort((a, b) => {
-      if (a.year !== b.year) return b.year - a.year
-      return b.quarter - a.quarter
-    })
-
     if (query?.limit && query.limit > 0) {
       worksheets = worksheets.slice(0, query.limit)
     }
 
     return worksheets
+  }
+
+  /**
+   * Generates PDF buffer for a Quarterly VAT Worksheet by period string.
+   */
+  static async generatePdfBuffer(period: string): Promise<Buffer> {
+    const worksheet = await this.getWorksheetByPeriod(period)
+    if (!worksheet) {
+      throw new AppError(
+        404,
+        ErrorCode.NOT_FOUND,
+        `BIR Form 2550Q worksheet for period '${period}' was not found`
+      )
+    }
+    return Vat2550QPdfGenerator.generatePdfBuffer(worksheet)
   }
 }

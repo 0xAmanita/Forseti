@@ -11,7 +11,7 @@ const vat2550qRoutes = new Hono<{ Variables: HonoVariables }>()
  * POST /tax/vat/2550q/generate
  * Generates or regenerates the Quarterly VAT Worksheet (BIR Form 2550Q).
  */
-vat2550qRoutes.post("/generate", requireAuth, async (c) => {
+vat2550qRoutes.post("/2550q/generate", requireAuth, async (c) => {
   try {
     const body = await c.req.json()
     const currentUser = c.get("user")
@@ -60,7 +60,7 @@ vat2550qRoutes.post("/generate", requireAuth, async (c) => {
  * GET /tax/vat/2550q
  * Lists generated Quarterly VAT Worksheets.
  */
-vat2550qRoutes.get("/", requireAuth, async (c) => {
+vat2550qRoutes.get("/2550q", requireAuth, async (c) => {
   try {
     const year = c.req.query("year")
     const quarter = c.req.query("quarter")
@@ -88,10 +88,41 @@ vat2550qRoutes.get("/", requireAuth, async (c) => {
 })
 
 /**
+ * GET /tax/vat/2550q/:period/pdf
+ * Downloads filled BIR Form 2550Q PDF.
+ * (MUST be declared before /:period so Hono doesn't match 'pdf' as period parameter)
+ */
+vat2550qRoutes.get("/2550q/:period/pdf", requireAuth, async (c) => {
+  try {
+    const period = c.req.param("period")
+
+    const pdfBuffer = await Vat2550QService.generatePdfBuffer(period)
+
+    c.header("Content-Type", "application/pdf")
+    c.header(
+      "Content-Disposition",
+      `attachment; filename="BIR_Form_2550Q_${period}.pdf"`
+    )
+    return c.body(pdfBuffer as unknown as ArrayBuffer)
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error
+    }
+
+    logger.error("Failed to generate BIR Form 2550Q PDF", error)
+    throw new AppError(
+      500,
+      ErrorCode.INTERNAL_ERROR,
+      "Failed to generate BIR Form 2550Q PDF"
+    )
+  }
+})
+
+/**
  * GET /tax/vat/2550q/:period
  * Retrieves a Quarterly VAT Worksheet by period string (e.g. '2026-Q3').
  */
-vat2550qRoutes.get("/:period", requireAuth, async (c) => {
+vat2550qRoutes.get("/2550q/:period", requireAuth, async (c) => {
   try {
     const period = c.req.param("period")
 
@@ -111,62 +142,11 @@ vat2550qRoutes.get("/:period", requireAuth, async (c) => {
       throw error
     }
 
-    logger.error(
-      `Failed to retrieve BIR Form 2550Q worksheet for period '${c.req.param("period")}'`,
-      error
-    )
+    logger.error("Failed to get BIR Form 2550Q worksheet", error)
     throw new AppError(
       500,
       ErrorCode.INTERNAL_ERROR,
-      "Failed to retrieve BIR Form 2550Q worksheet"
-    )
-  }
-})
-
-/**
- * GET /tax/vat/2550q/:period/pdf
- * Returns filled official BIR Form No. 2550Q PDF encoded as Base64 string.
- */
-vat2550qRoutes.get("/:period/pdf", requireAuth, async (c) => {
-  try {
-    const period = c.req.param("period")
-
-    const worksheet = await Vat2550QService.getWorksheetByPeriod(period)
-
-    if (!worksheet) {
-      throw new AppError(
-        404,
-        ErrorCode.NOT_FOUND,
-        `BIR Form 2550Q worksheet for period '${period}' was not found`
-      )
-    }
-
-    const { Vat2550QPdfGenerator } = await import(
-      "../utils/pdf-2550q.generator"
-    )
-    const pdfBase64 = await Vat2550QPdfGenerator.generatePdfBase64(worksheet)
-
-    return c.json({
-      success: true,
-      data: {
-        pdfBase64,
-        filename: `BIR_Form_2550Q_${worksheet.period}.pdf`,
-        period: worksheet.period,
-      },
-    })
-  } catch (error: unknown) {
-    if (error instanceof AppError) {
-      throw error
-    }
-
-    logger.error(
-      `Failed to generate BIR Form 2550Q PDF for period '${c.req.param("period")}'`,
-      error
-    )
-    throw new AppError(
-      500,
-      ErrorCode.INTERNAL_ERROR,
-      "Failed to generate BIR Form 2550Q PDF"
+      "Failed to get BIR Form 2550Q worksheet"
     )
   }
 })

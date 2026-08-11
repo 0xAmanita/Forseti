@@ -52,7 +52,7 @@ app.route("/sales-invoices", invoicesRoutes)
 app.route("/purchase-invoices", purchaseInvoicesRoutes)
 app.route("/reports", reportsRoutes)
 app.route("/withholding-tax", withholdingTaxRoutes)
-app.route("/tax/vat/2550q", vat2550qRoutes)
+app.route("/tax/vat", vat2550qRoutes)
 app.route("/", memoRoutes)
 app.route("/", purchasePaymentsRoutes)
 
