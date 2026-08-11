@@ -16,7 +16,6 @@ from infra.constructs.auth_api_construct import AuthApiConstruct
 from infra.constructs.cognito_construct import CognitoConstruct
 from infra.constructs.customer_api_construct import CustomerApiConstruct
 from infra.constructs.database_construct import DatabaseConstruct
-from infra.constructs.invoice_api_construct import InvoiceApiConstruct
 from infra.constructs.invoice_series_api_construct import InvoiceSeriesApiConstruct
 from infra.constructs.profile_api_construct import ProfileApiConstruct
 from infra.constructs.sales_invoice_pdf_storage_construct import (
@@ -157,27 +156,6 @@ class InfraStack(Stack):
         )
 
         # ====================================================================
-        # INVOICE INFRASTRUCTURE
-        # ====================================================================
-
-        # 8. Invoice API with its own Lambda and API Gateway, backed by the
-        #    shared single-table app_table alongside TaxRates. Invoice items
-        #    use PK/SK = "INVOICE#<invoiceId>" and query by status via GSI1.
-        #    Audit log entries also live in app_table (AUDITLOG#<entityId> /
-        #    LOG#<timestamp>, via GSI2/GSI3/GSI4) - no separate audit_log_table
-        #    dependency for this service, per SPECIFICATIONS.md Section 4.
-        invoice_api = InvoiceApiConstruct(
-            self,
-            "InvoiceApi",
-            user_pool=cognito.user_pool,
-            user_pool_client=cognito.user_pool_client,
-            app_table=database.app_table,
-            sales_invoice_pdf_bucket=sales_invoice_pdf_storage.bucket,
-            attachments_table=database.attachments_table,
-            attachments_bucket=attachment_storage.bucket,
-        )
-
-        # ====================================================================
         # INVOICE SERIES INFRASTRUCTURE (CP-02 / SI-01)
         # ====================================================================
 
@@ -215,6 +193,9 @@ class InfraStack(Stack):
         self.user_pool = cognito.user_pool
         self.user_pool_client = cognito.user_pool_client
         self.app_table = database.app_table
+        self.sales_invoice_pdf_bucket = sales_invoice_pdf_storage.bucket
+        self.attachments_table = database.attachments_table
+        self.attachments_bucket = attachment_storage.bucket
 
         # ====================================================================
         # CLOUDFORMATION OUTPUTS
@@ -318,14 +299,7 @@ class InfraStack(Stack):
             description="Tax Rate API Gateway URL",
         )
 
-        # Invoice outputs
-        cdk.CfnOutput(
-            self,
-            "InvoiceApiUrl",
-            value=invoice_api.api.url,
-            description="Invoice API Gateway URL",
-        )
-
+        # Shared table output
         cdk.CfnOutput(
             self,
             "AppTableName",
