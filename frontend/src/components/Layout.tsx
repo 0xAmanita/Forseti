@@ -195,6 +195,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <main
         style={{
+          flex: '1 1 0%',
           marginLeft: sidebarWidth,
           padding: 24,
           minWidth: 0,
