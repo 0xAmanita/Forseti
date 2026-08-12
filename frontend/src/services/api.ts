@@ -1,4 +1,14 @@
-import type { ApiResponse, CreateMemoInput, InvoicePdfResponse, Memo } from '../types';
+import type {
+  ApiResponse,
+  CreateMemoInput, InvoicePdfResponse,
+  GenerateWithholdingWorksheetInput,
+  GetWorksheetResult,
+  ListWorksheetsResult,
+  ListWithholdingWorksheetsQuery,
+  Memo,
+  WithholdingFormType,
+  WithholdingWorksheet,
+} from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const INVOICE_API_BASE = import.meta.env.VITE_INVOICE_API_URL || API_BASE;
@@ -9,12 +19,14 @@ const CUSTOMER_API_BASE = import.meta.env.VITE_CUSTOMER_API_URL || API_BASE;
 const TAX_RATE_API_BASE = import.meta.env.VITE_TAX_RATE_API_URL || API_BASE;
 const ATTACHMENT_API_BASE = import.meta.env.VITE_ATTACHMENT_API_URL || API_BASE;
 const PERIOD_API_BASE = import.meta.env.VITE_PERIOD_API_URL || API_BASE;
+const WITHHOLDING_API_BASE = import.meta.env.VITE_WITHHOLDING_API_URL || API_BASE;
 
 function getBaseUrl(path: string, base: string = API_BASE): string {
   if (base && base !== API_BASE) return base;
   if (path.startsWith('/invoice-series')) return SERIES_API_BASE;
   if (path.startsWith('/profiles')) return PROFILE_API_BASE;
   if (path.startsWith('/tax/periods') || path.startsWith('/periods')) return PERIOD_API_BASE;
+  if (path.startsWith('/tax/withholding')) return WITHHOLDING_API_BASE;
   if (
     path.startsWith('/invoices') ||
     path.startsWith('/sales-invoices') ||
@@ -682,6 +694,30 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }, PERIOD_API_BASE),
+
+  // Withholding tax worksheets API (TX-03, BIR 0619-E / 1601-EQ)
+  generateWithholdingWorksheet: (data: GenerateWithholdingWorksheetInput): Promise<ApiResponse<WithholdingWorksheet>> =>
+    request('/tax/withholding/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, WITHHOLDING_API_BASE) as Promise<ApiResponse<WithholdingWorksheet>>,
+
+  listWithholdingWorksheets: (params?: ListWithholdingWorksheetsQuery): Promise<ApiResponse<ListWorksheetsResult>> => {
+    const clean = Object.fromEntries(
+      Object.entries(params || {}).filter(([_, v]) => v !== undefined && v !== '')
+    );
+    const qs = Object.keys(clean).length ? '?' + new URLSearchParams(clean as Record<string, string>).toString() : '';
+    return request(`/tax/withholding${qs}`, {}, WITHHOLDING_API_BASE) as Promise<ApiResponse<ListWorksheetsResult>>;
+  },
+
+  getWithholdingWorksheet: (period: string, formType?: WithholdingFormType, options?: { revision?: number; includeTransactions?: boolean }): Promise<ApiResponse<GetWorksheetResult>> => {
+    const params: Record<string, string> = {};
+    if (formType) params.formType = formType;
+    if (options?.revision !== undefined) params.revision = String(options.revision);
+    if (options?.includeTransactions) params.includeTransactions = 'true';
+    const qs = Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : '';
+    return request(`/tax/withholding/${encodeURIComponent(period)}${qs}`, {}, WITHHOLDING_API_BASE) as Promise<ApiResponse<GetWorksheetResult>>;
+  },
 };
 
 if (typeof window !== 'undefined') {
