@@ -18,6 +18,7 @@ import Bir2307DetailPage from './pages/Bir2307DetailPage';
 import Vat2550QPage from './pages/Vat2550QPage';
 import ArAgingReportPage from './pages/ArAgingReportPage';
 import ApAgingReportPage from './pages/ApAgingReportPage';
+import WithholdingWorksheetPage from './pages/WithholdingWorksheetPage';
 import AccountingPeriodsPage from './pages/AccountingPeriodsPage';
 import InvoiceSeriesPage from './pages/InvoiceSeriesPage';
 import SellerProfilePage from './pages/SellerProfilePage';
@@ -61,6 +62,7 @@ function App() {
           <Route path="/reports/purchases" element={<ProtectedRoute><PurchaseReportPage /></ProtectedRoute>} />
           <Route path="/reports/ar-aging" element={<ProtectedRoute><ArAgingReportPage /></ProtectedRoute>} />
           <Route path="/reports/ap-aging" element={<ProtectedRoute><ApAgingReportPage /></ProtectedRoute>} />
+          <Route path="/tax/withholding" element={<ProtectedRoute><WithholdingWorksheetPage /></ProtectedRoute>} />
           <Route path="/reports/tax-register" element={<ProtectedRoute><TaxRegisterPage /></ProtectedRoute>} />
           <Route path="/tax/slsp" element={<ProtectedRoute><SlspPage /></ProtectedRoute>} />
           <Route path="/periods" element={<ProtectedRoute><AccountingPeriodsPage /></ProtectedRoute>} />
