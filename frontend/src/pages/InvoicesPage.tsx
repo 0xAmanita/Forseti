@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthHook';
 import { useRBAC } from '../hooks/useRBAC';
 import CustomerAutocomplete, { type CustomerItem } from '../components/CustomerAutocomplete';
 import CreditDebitMemoModal from '../components/CreditDebitMemoModal';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { ApiResponse, InvoicePdfResponse, Memo, MemoType } from '../types';
 
 type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'VOID';
@@ -115,6 +116,7 @@ export default function InvoicesPage() {
     canIssueSalesInvoice,
     canRecordPayments,
     canIssueMemos,
+    canVoidSalesInvoice,
   } = useRBAC();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,6 +137,11 @@ export default function InvoicesPage() {
   const [sellerAddress, setSellerAddress] = useState<string>('');
   const [activeSeries, setActiveSeries] = useState<any[]>([]);
   const [issuingId, setIssuingId] = useState<string | null>(null);
+  const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogBusy, setDialogBusy] = useState(false);
+  const [pendingIssue, setPendingIssue] = useState<{ inv: Invoice; series: any } | null>(null);
+  const [pendingVoid, setPendingVoid] = useState<Invoice | null>(null);
   const [isPaidUpfront, setIsPaidUpfront] = useState<boolean>(false);
 
   // Payments States
@@ -305,11 +312,15 @@ export default function InvoicesPage() {
     // Default to first active series matching SALES_INVOICE or generic active series
     const series = seriesToUse.find((s) => s.document_type === 'SALES_INVOICE') || seriesToUse[0];
 
-    const confirmIssue = window.confirm(
-      `Are you sure you want to issue this sales invoice for ${inv.customerName}? This will consume the next available BIR sequence number from register "${series.series_prefix || series.document_type}" (Next: #${series.next_number}).`
-    );
-    if (!confirmIssue) return;
+    setPendingIssue({ inv, series });
+    setDialogOpen(true);
+  };
 
+  const performIssue = async () => {
+    if (!pendingIssue) return;
+    const { inv, series } = pendingIssue;
+
+    setDialogBusy(true);
     setIssuingId(inv.invoiceId);
     try {
       // 0. Re-fetch fresh invoice from server to obtain latest version number before issuing
@@ -372,6 +383,73 @@ export default function InvoicesPage() {
       setError(err.message || 'Error issuing BIR invoice sequence number.');
     } finally {
       setIssuingId(null);
+      setDialogBusy(false);
+      setDialogOpen(false);
+      setPendingIssue(null);
+    }
+  };
+
+  const handleVoidInvoice = (inv: Invoice) => {
+    setError(null);
+    setSuccessMsg(null);
+
+    if (inv.status !== 'ISSUED') {
+      setError('Only issued invoices can be voided.');
+      return;
+    }
+
+    setPendingVoid(inv);
+    setDialogOpen(true);
+  };
+
+  const performVoid = async (trimmedReason: string) => {
+    if (!pendingVoid) return;
+    const inv = pendingVoid;
+
+    setDialogBusy(true);
+    setVoidingId(inv.invoiceId);
+    try {
+      // 0. Re-fetch fresh invoice from server to obtain the latest version number before voiding
+      let latestVersion = inv.version;
+      try {
+        const freshRes = await api.getInvoiceV2(inv.invoiceId);
+        if (freshRes.success && freshRes.data?.version) {
+          latestVersion = freshRes.data.version;
+          if (freshRes.data.status !== 'ISSUED') {
+            throw new Error(`Invoice is no longer in ISSUED status (current: ${freshRes.data.status}).`);
+          }
+        }
+      } catch (err: any) {
+        if (err.message?.includes('no longer in ISSUED')) throw err;
+      }
+
+      let voidRes = await api.voidInvoiceV2(inv.invoiceId, latestVersion, trimmedReason);
+
+      // 1. Robust Retry Strategy: If 409 Conflict (version mismatch), re-fetch fresh version and retry once
+      if (!voidRes.success) {
+        const retryFresh = await api.getInvoiceV2(inv.invoiceId);
+        if (retryFresh.success && retryFresh.data?.version) {
+          voidRes = await api.voidInvoiceV2(
+            inv.invoiceId,
+            retryFresh.data.version,
+            trimmedReason
+          );
+        }
+      }
+
+      if (voidRes.success && voidRes.data) {
+        setSuccessMsg(`Invoice ${inv.invoiceNumber} successfully voided.`);
+        fetchInvoices();
+      } else {
+        throw new Error(voidRes.error || voidRes.message || 'Failed to void invoice.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Error voiding invoice.');
+    } finally {
+      setVoidingId(null);
+      setDialogBusy(false);
+      setDialogOpen(false);
+      setPendingVoid(null);
     }
   };
 
@@ -1021,6 +1099,17 @@ export default function InvoicesPage() {
                                   Collection
                                 </Button>
                               )}
+                              {canVoidSalesInvoice && (
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => handleVoidInvoice(inv)}
+                                  disabled={voidingId === inv.invoiceId}
+                                  title="Void the issued sales invoice"
+                                >
+                                  {voidingId === inv.invoiceId ? 'Voiding...' : 'Void Invoice'}
+                                </Button>
+                              )}
                             </>
                           )}
                         </div>
@@ -1531,6 +1620,48 @@ export default function InvoicesPage() {
           initialType={memoType}
           onClose={closeMemoModal}
           onIssued={handleMemoIssued}
+        />
+      )}
+
+      {dialogOpen && pendingIssue && (
+        <ConfirmDialog
+          open={dialogOpen}
+          title="Confirm Sales Invoice Issuance"
+          message={`Are you sure you want to issue this sales invoice for ${pendingIssue.inv.customerName}?
+
+This will consume the next available BIR sequence number from register "${pendingIssue.series.series_prefix || pendingIssue.series.document_type}" (Next: #${pendingIssue.series.next_number}).`}
+          confirmLabel="Issue Invoice"
+          busy={dialogBusy}
+          onConfirm={() => performIssue()}
+          onClose={() => {
+            if (!dialogBusy) {
+              setDialogOpen(false);
+              setPendingIssue(null);
+            }
+          }}
+        />
+      )}
+
+      {dialogOpen && !pendingIssue && pendingVoid && (
+        <ConfirmDialog
+          open={dialogOpen}
+          title="Void Sales Invoice"
+          message={`Voiding sales invoice ${pendingVoid.invoiceNumber} (${pendingVoid.customerName}) for ${formatCurrency(pendingVoid.grandTotal)} is irreversible and will be recorded in the audit log.
+
+Provide a reason to continue.`}
+          confirmLabel="Void Invoice"
+          danger
+          requireReason
+          reasonLabel="Void Reason"
+          reasonPlaceholder="e.g. Duplicate billing, cancelled per customer request"
+          busy={dialogBusy}
+          onConfirm={(reason) => reason && performVoid(reason)}
+          onClose={() => {
+            if (!dialogBusy) {
+              setDialogOpen(false);
+              setPendingVoid(null);
+            }
+          }}
         />
       )}
     </div>

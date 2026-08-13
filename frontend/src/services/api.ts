@@ -218,8 +218,12 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  voidInvoice: (invoiceId: string) =>
-    request(`/invoices/${invoiceId}/void`, { method: 'POST' }),
+  voidInvoiceV2: (invoiceId: string, version: number, reason: string) =>
+    request(`/sales-invoices/${invoiceId}/void`, {
+      method: 'POST',
+      headers: { 'If-Match': String(version) },
+      body: JSON.stringify({ reason }),
+    }, INVOICE_API_BASE),
 
   lockInvoice: (invoiceId: string) =>
     request(`/invoices/${invoiceId}/lock`, { method: 'POST' }),
