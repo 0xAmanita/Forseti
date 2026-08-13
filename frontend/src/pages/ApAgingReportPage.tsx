@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import type { ApAgingReport } from '../types';
 import {
   formatCurrency,
@@ -64,26 +65,26 @@ export default function ApAgingReportPage() {
   const totals = report?.summaryTotals;
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px' }}>
+    <div className="mx-auto max-w-[1200px] px-4 py-6">
       {/* Header & Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+          <h1 className="m-0 text-2xl font-bold text-slate-50">
             Accounts Payable (AP) Aging Report
           </h1>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '4px 0 0 0' }}>
+          <p className="m-0 mt-1 text-[13px] text-slate-400">
             Statutory breakdown of unpaid vendor invoices and supplier payables
           </p>
         </div>
 
         {/* Filters & Export Actions */}
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#1e293b', padding: '6px 12px', borderRadius: 6, border: '1px solid #334155' }}>
-            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>Supplier:</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5">
+            <span className="text-xs font-semibold text-slate-400">Supplier:</span>
             <select
               value={supplierId}
               onChange={(e) => setSupplierId(e.target.value)}
-              style={selectStyle}
+              className={selectStyle}
             >
               <option value="">All Suppliers</option>
               {suppliers.map((s) => (
@@ -94,28 +95,28 @@ export default function ApAgingReportPage() {
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#1e293b', padding: '6px 12px', borderRadius: 6, border: '1px solid #334155' }}>
-            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>As-of Date:</span>
+          <div className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5">
+            <span className="text-xs font-semibold text-slate-400">As-of Date:</span>
             <input
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
-              style={inputStyle}
+              className={inputStyle}
             />
           </div>
 
-          <button onClick={fetchReport} disabled={loading} style={btnSecondaryStyle}>
+          <button onClick={fetchReport} disabled={loading} className={btnSecondaryStyle}>
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
 
           {report && report.bySupplier.length > 0 && (
             <>
-              <button onClick={() => exportApAgingReportCsv(report)} style={btnExportStyle}>
+              <Button variant="success" onClick={() => exportApAgingReportCsv(report)}>
                 Export CSV
-              </button>
-              <button onClick={() => exportApAgingReportXlsx(report)} style={btnExportStyle}>
+              </Button>
+              <Button variant="success" onClick={() => exportApAgingReportXlsx(report)}>
                 Export Excel
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -123,143 +124,141 @@ export default function ApAgingReportPage() {
 
       {/* Loading Skeleton */}
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 18, height: 85, animation: 'pulse 1.5s infinite' }} />
+            <div key={i} className="h-[85px] animate-pulse rounded-[10px] border border-slate-700 bg-slate-900 p-[18px]" />
           ))}
         </div>
       )}
 
       {/* Error State Banner */}
       {!loading && error && (
-        <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 10, padding: 20, marginBottom: 24, color: '#fca5a5' }}>
-          <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Error Loading AP Aging Report</div>
-          <div style={{ fontSize: 13, marginBottom: 12 }}>{error}</div>
-          <button onClick={fetchReport} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>
-            Try Again
-          </button>
+        <div className="mb-6 rounded-[10px] border border-red-500 bg-[#451a1a] p-5 text-red-300">
+          <div className="mb-1 text-[15px] font-bold">Error Loading AP Aging Report</div>
+          <div className="mb-3 text-[13px]">{error}</div>
+          <Button variant="danger" size="sm" onClick={fetchReport}>Try Again</Button>
         </div>
       )}
 
       {!loading && !error && totals && (
         <>
           {/* KPI Summary Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginBottom: 24 }}>
-            <div style={{ background: '#3b0764', border: '1px solid #c084fc', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#e9d5ff', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+          <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3.5">
+            <div className="rounded-[10px] border border-[#c084fc] bg-[#3b0764] p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-[#e9d5ff]">
                 Total AP Balance
               </div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: '#f0abfc' }}>
+              <div className="text-xl font-bold text-[#f0abfc]">
                 {formatCurrency(totals.grandTotalOutstanding)}
               </div>
-              <div style={{ fontSize: 11, color: '#d8b4fe', marginTop: 4 }}>
+              <div className="mt-1 text-[11px] text-[#d8b4fe]">
                 {totals.totalUnpaidInvoices} Unpaid Purchase Invoices
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', border: '1px solid #047857', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+            <div className="rounded-[10px] border border-[#047857] bg-slate-900 p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 Current (0-30 Days)
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#6ee7b7' }}>
+              <div className="text-lg font-bold text-[#6ee7b7]">
                 {formatCurrency(totals.totalCurrent)}
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', border: '1px solid #1d4ed8', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+            <div className="rounded-[10px] border border-[#2b8a87] bg-slate-900 p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 1 - 30 Days Past Due
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#93c5fd' }}>
+              <div className="text-lg font-bold text-[#63c4bf]">
                 {formatCurrency(totals.totalDays1To30)}
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', border: '1px solid #a16207', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+            <div className="rounded-[10px] border border-[#a16207] bg-slate-900 p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 31 - 60 Days Past Due
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#fde047' }}>
+              <div className="text-lg font-bold text-[#fde047]">
                 {formatCurrency(totals.totalDays31To60)}
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', border: '1px solid #c2410c', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+            <div className="rounded-[10px] border border-[#c2410c] bg-slate-900 p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 61 - 90 Days Past Due
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#fdba74' }}>
+              <div className="text-lg font-bold text-[#fdba74]">
                 {formatCurrency(totals.totalDays61To90)}
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', border: '1px solid #dc2626', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+            <div className="rounded-[10px] border border-red-600 bg-slate-900 p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 Over 90 Days Past Due
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#fca5a5' }}>
+              <div className="text-lg font-bold text-red-300">
                 {formatCurrency(totals.totalDays90Plus)}
               </div>
             </div>
           </div>
 
           {/* Search Bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <input
               type="text"
               placeholder="Search supplier name, TIN..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ ...inputStyle, width: 280 }}
+              className={`${inputStyle} w-[280px]`}
             />
-            <div style={{ fontSize: 12, color: '#94a3b8' }}>
+            <div className="text-xs text-slate-400">
               Showing {filteredGroups.length} of {(report?.bySupplier || []).length} suppliers
             </div>
           </div>
 
           {/* Supplier AP Breakdown Table */}
           {filteredGroups.length === 0 ? (
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+            <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-8 text-center text-slate-400">
               No accounts payable records found matching current criteria.
             </div>
           ) : (
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+            <div className="overflow-hidden rounded-[10px] border border-slate-700 bg-slate-900">
+              <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
-                  <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    <th style={thStyle}>Supplier Name</th>
-                    <th style={thStyle}>Supplier TIN</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}>Unpaid Invoices</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>Current (0-30d)</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>1 - 30d Past Due</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>31 - 60d Past Due</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>61 - 90d Past Due</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>90+ Days Past Due</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>Total Outstanding</th>
+                  <tr className="border-b border-slate-700 bg-slate-950 text-[11px] uppercase tracking-[0.5px] text-slate-400">
+                    <th className={thStyle}>Supplier Name</th>
+                    <th className={thStyle}>Supplier TIN</th>
+                    <th className={`${thStyle} text-center`}>Unpaid Invoices</th>
+                    <th className={`${thStyle} text-right`}>Current (0-30d)</th>
+                    <th className={`${thStyle} text-right`}>1 - 30d Past Due</th>
+                    <th className={`${thStyle} text-right`}>31 - 60d Past Due</th>
+                    <th className={`${thStyle} text-right`}>61 - 90d Past Due</th>
+                    <th className={`${thStyle} text-right`}>90+ Days Past Due</th>
+                    <th className={`${thStyle} text-right`}>Total Outstanding</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredGroups.map((sup) => (
-                    <tr key={sup.supplierId} style={{ borderBottom: '1px solid #334155', color: '#f1f5f9' }}>
-                      <td style={{ ...tdStyle, fontWeight: 600, color: '#c084fc' }}>{sup.supplierName}</td>
-                      <td style={{ ...tdStyle, color: '#94a3b8' }}>{sup.supplierTin || '-'}</td>
-                      <td style={{ ...tdStyle, textAlign: 'center' }}>{sup.invoiceCount}</td>
-                      <td style={{ ...tdStyle, textAlign: 'right', color: sup.current > 0 ? '#6ee7b7' : '#64748b' }}>
+                    <tr key={sup.supplierId} className="border-b border-slate-700 text-slate-100">
+                      <td className={`${tdStyle} font-semibold text-[#c084fc]`}>{sup.supplierName}</td>
+                      <td className={`${tdStyle} text-slate-400`}>{sup.supplierTin || '-'}</td>
+                      <td className={`${tdStyle} text-center`}>{sup.invoiceCount}</td>
+                      <td className={`${tdStyle} text-right ${sup.current > 0 ? 'text-[#6ee7b7]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.current)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', color: sup.days1To30 > 0 ? '#93c5fd' : '#64748b' }}>
+                      <td className={`${tdStyle} text-right ${sup.days1To30 > 0 ? 'text-[#63c4bf]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.days1To30)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', color: sup.days31To60 > 0 ? '#fde047' : '#64748b' }}>
+                      <td className={`${tdStyle} text-right ${sup.days31To60 > 0 ? 'text-[#fde047]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.days31To60)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', color: sup.days61To90 > 0 ? '#fdba74' : '#64748b' }}>
+                      <td className={`${tdStyle} text-right ${sup.days61To90 > 0 ? 'text-[#fdba74]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.days61To90)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', color: sup.days90Plus > 0 ? '#fca5a5' : '#64748b' }}>
+                      <td className={`${tdStyle} text-right ${sup.days90Plus > 0 ? 'text-red-300' : 'text-slate-500'}`}>
                         {formatCurrency(sup.days90Plus)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#f8fafc' }}>
+                      <td className={`${tdStyle} text-right font-bold text-slate-50`}>
                         {formatCurrency(sup.totalOutstanding)}
                       </td>
                     </tr>
@@ -274,51 +273,15 @@ export default function ApAgingReportPage() {
   );
 }
 
-const selectStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '6px 10px',
-  color: '#f1f5f9',
-  fontSize: 12,
-};
+const selectStyle =
+  'rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100';
 
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '6px 10px',
-  color: '#f1f5f9',
-  fontSize: 12,
-};
+const inputStyle =
+  'rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100';
 
-const btnSecondaryStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const btnSecondaryStyle =
+  'cursor-pointer rounded-md border-none bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-50';
 
-const btnExportStyle: React.CSSProperties = {
-  background: '#c084fc',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const thStyle = 'px-3.5 py-3 font-semibold';
 
-const thStyle: React.CSSProperties = {
-  padding: '12px 14px',
-  fontWeight: 600,
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: '12px 14px',
-};
+const tdStyle = 'px-3.5 py-3';

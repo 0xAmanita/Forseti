@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import UsersPage from './pages/UsersPage';
 import AuditLogPage from './pages/AuditLogPage';
 import InvoicesPage from './pages/InvoicesPage';
+import SalesInvoicePdfPage from './pages/SalesInvoicePdfPage';
 import SalesReportPage from './pages/SalesReportPage';
 import PurchaseReportPage from './pages/PurchaseReportPage';
 import SlspPage from './pages/SlspPage';
@@ -30,7 +31,7 @@ import Layout from './components/Layout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) return <div style={{ color: '#fff', padding: 40 }}>Loading...</div>;
+  if (isLoading) return <div className="text-white p-10">Loading...</div>;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Layout>{children}</Layout>;
 }
@@ -58,6 +59,7 @@ function App() {
           <Route path="/audit-logs" element={<ProtectedRoute><AuditLogPage /></ProtectedRoute>} />
           <Route path="/tax-rates" element={<ProtectedRoute><TaxRatesPage /></ProtectedRoute>} />
           <Route path="/invoices" element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
+          <Route path="/invoices/:id/pdf" element={<ProtectedRoute><SalesInvoicePdfPage /></ProtectedRoute>} />
           <Route path="/reports/sales" element={<ProtectedRoute><SalesReportPage /></ProtectedRoute>} />
           <Route path="/reports/purchases" element={<ProtectedRoute><PurchaseReportPage /></ProtectedRoute>} />
           <Route path="/reports/ar-aging" element={<ProtectedRoute><ArAgingReportPage /></ProtectedRoute>} />

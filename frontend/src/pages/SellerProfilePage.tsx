@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useRBAC } from '../hooks/useRBAC';
 
 export interface SellerProfile {
@@ -260,12 +261,12 @@ export default function SellerProfilePage() {
 
   // Render Setup/Edit Form
   const renderForm = (isEditMode: boolean) => (
-    <div style={cardContainerStyle}>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ color: '#f8fafc', fontSize: 20, fontWeight: 700, margin: '0 0 6px 0' }}>
+    <div className={cardContainerStyle}>
+      <div className="mb-5">
+        <h2 className="text-slate-50 text-xl font-bold mb-1.5">
           {isEditMode ? 'Edit Company Profile' : 'Setup Company Profile'}
         </h2>
-        <p style={{ color: '#94a3b8', fontSize: 13, margin: 0 }}>
+        <p className="text-slate-400 text-[13px] m-0">
           {isEditMode
             ? 'Update official registered details. Note: TIN remains locked per BIR regulations.'
             : 'Fill in your official BIR registration details to initialize your seller profile.'}
@@ -273,26 +274,26 @@ export default function SellerProfilePage() {
       </div>
 
       <form onSubmit={isEditMode ? handleUpdate : handleCreate}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="grid grid-cols-2 gap-4 mb-4">
           {/* Registered Name */}
           <div>
-            <label style={labelStyle}>
-              Registered Name <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              Registered Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Acme Philippines Corporation"
               value={form.registeredName}
               onChange={(e) => handleFieldChange('registeredName', e.target.value)}
-              style={fieldErrors.registeredName ? inputErrorStyle : inputStyle}
+              className={fieldErrors.registeredName ? inputErrorStyle : inputStyle}
             />
-            {fieldErrors.registeredName && <span style={errorTextStyle}>{fieldErrors.registeredName}</span>}
+            {fieldErrors.registeredName && <span className={errorTextStyle}>{fieldErrors.registeredName}</span>}
           </div>
 
           {/* TIN */}
           <div>
-            <label style={labelStyle}>
-              Tax Identification Number (TIN) <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              Tax Identification Number (TIN) <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -300,7 +301,7 @@ export default function SellerProfilePage() {
               value={form.tin}
               disabled={isEditMode}
               onChange={(e) => handleFieldChange('tin', e.target.value)}
-              style={
+              className={
                 isEditMode
                   ? inputDisabledStyle
                   : fieldErrors.tin
@@ -309,17 +310,17 @@ export default function SellerProfilePage() {
               }
             />
             {isEditMode && (
-              <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginTop: 4 }}>
+              <span className="text-[11px] text-slate-500 block mt-1">
                 TIN is immutable once profile is created.
               </span>
             )}
-            {fieldErrors.tin && <span style={errorTextStyle}>{fieldErrors.tin}</span>}
+            {fieldErrors.tin && <span className={errorTextStyle}>{fieldErrors.tin}</span>}
           </div>
 
           {/* RDO Code */}
           <div>
-            <label style={labelStyle}>
-              RDO Code <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              RDO Code <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -327,20 +328,20 @@ export default function SellerProfilePage() {
               maxLength={3}
               value={form.rdoCode}
               onChange={(e) => handleFieldChange('rdoCode', e.target.value)}
-              style={fieldErrors.rdoCode ? inputErrorStyle : inputStyle}
+              className={fieldErrors.rdoCode ? inputErrorStyle : inputStyle}
             />
-            {fieldErrors.rdoCode && <span style={errorTextStyle}>{fieldErrors.rdoCode}</span>}
+            {fieldErrors.rdoCode && <span className={errorTextStyle}>{fieldErrors.rdoCode}</span>}
           </div>
 
           {/* Tax Type */}
           <div>
-            <label style={labelStyle}>
-              Tax Type <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              Tax Type <span className="text-red-500">*</span>
             </label>
             <select
               value={form.taxType}
               onChange={(e) => handleFieldChange('taxType', e.target.value as 'VAT' | 'Non-VAT')}
-              style={inputStyle}
+              className={inputStyle}
             >
               <option value="VAT">VAT Registered</option>
               <option value="Non-VAT">Non-VAT Registered</option>
@@ -349,15 +350,15 @@ export default function SellerProfilePage() {
 
           {/* Taxpayer Classification */}
           <div>
-            <label style={labelStyle}>
-              Taxpayer Classification <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              Taxpayer Classification <span className="text-red-500">*</span>
             </label>
             <select
               value={form.taxpayerClassification}
               onChange={(e) =>
                 handleFieldChange('taxpayerClassification', e.target.value as ProfileFormState['taxpayerClassification'])
               }
-              style={inputStyle}
+              className={inputStyle}
             >
               <option value="Micro">Micro Enterprise</option>
               <option value="Small">Small Enterprise</option>
@@ -368,58 +369,54 @@ export default function SellerProfilePage() {
 
           {/* Line of Business */}
           <div>
-            <label style={labelStyle}>
-              Line of Business <span style={{ color: '#ef4444' }}>*</span>
+            <label className={labelStyle}>
+              Line of Business <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Software & Information Technology Services"
               value={form.lineOfBusiness}
               onChange={(e) => handleFieldChange('lineOfBusiness', e.target.value)}
-              style={fieldErrors.lineOfBusiness ? inputErrorStyle : inputStyle}
+              className={fieldErrors.lineOfBusiness ? inputErrorStyle : inputStyle}
             />
-            {fieldErrors.lineOfBusiness && <span style={errorTextStyle}>{fieldErrors.lineOfBusiness}</span>}
+            {fieldErrors.lineOfBusiness && <span className={errorTextStyle}>{fieldErrors.lineOfBusiness}</span>}
           </div>
         </div>
 
         {/* Registered Address */}
-        <div style={{ marginBottom: 20 }}>
-          <label style={labelStyle}>
-            Registered Address <span style={{ color: '#ef4444' }}>*</span>
+        <div className="mb-5">
+          <label className={labelStyle}>
+            Registered Address <span className="text-red-500">*</span>
           </label>
           <textarea
             rows={2}
             placeholder="e.g. Unit 1201 Peak Tower, 107 Leviste St., Salcedo Village, Makati City"
             value={form.registeredAddress}
             onChange={(e) => handleFieldChange('registeredAddress', e.target.value)}
-            style={fieldErrors.registeredAddress ? { ...inputErrorStyle, resize: 'vertical' } : { ...inputStyle, resize: 'vertical' }}
+            className={`${fieldErrors.registeredAddress ? inputErrorStyle : inputStyle} resize-y`}
           />
-          {fieldErrors.registeredAddress && <span style={errorTextStyle}>{fieldErrors.registeredAddress}</span>}
+          {fieldErrors.registeredAddress && <span className={errorTextStyle}>{fieldErrors.registeredAddress}</span>}
         </div>
 
         {/* ZIP Code */}
-        <div style={{ marginBottom: 20 }}>
-          <label style={labelStyle}>ZIP Code</label>
+        <div className="mb-5">
+          <label className={labelStyle}>ZIP Code</label>
           <input
             type="text"
             placeholder="e.g. 1200"
             maxLength={6}
             value={form.zipCode}
             onChange={(e) => handleFieldChange('zipCode', e.target.value)}
-            style={inputStyle}
+            className={inputStyle}
           />
         </div>
 
         {/* Buttons */}
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button
+        <div className="flex gap-3 items-center">
+          <Button
+            variant="primary"
             type="submit"
             disabled={saving}
-            style={{
-              ...primaryBtnStyle,
-              opacity: saving ? 0.6 : 1,
-              cursor: saving ? 'not-allowed' : 'pointer',
-            }}
           >
             {saving
               ? isEditMode
@@ -428,10 +425,11 @@ export default function SellerProfilePage() {
               : isEditMode
                 ? 'Save Profile Changes'
                 : 'Setup Company Profile'}
-          </button>
+          </Button>
 
           {isEditMode && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setIsEditing(false);
@@ -451,10 +449,9 @@ export default function SellerProfilePage() {
                   });
                 }
               }}
-              style={secondaryBtnStyle}
             >
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -462,37 +459,37 @@ export default function SellerProfilePage() {
   );
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto' }}>
+    <div className="max-w-[880px] mx-auto">
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', margin: '0 0 4px 0' }}>
+          <h1 className="text-[26px] font-extrabold text-slate-50 mb-1">
             Company Profile
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>
+          <p className="text-slate-400 text-sm m-0">
             Manage official business registration details and tax settings.
           </p>
         </div>
 
         {profile && !isEditing && canEditSellerProfile && (
-          <button
+          <Button
+            variant="primary"
             onClick={() => {
               setIsEditing(true);
               setSuccess('');
               setError('');
               setVersionConflict(false);
             }}
-            style={primaryBtnStyle}
           >
             Edit Profile
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Alert Banners */}
       {success && (
-        <div style={successAlertStyle}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: 8 }}>
+        <div className={successAlertStyle}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
@@ -501,8 +498,8 @@ export default function SellerProfilePage() {
       )}
 
       {error && !versionConflict && (
-        <div style={errorAlertStyle}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: 8 }}>
+        <div className={errorAlertStyle}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -513,23 +510,23 @@ export default function SellerProfilePage() {
 
       {/* Version Conflict Special Alert (409) */}
       {versionConflict && (
-        <div style={conflictAlertStyle}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" style={{ flexShrink: 0, marginTop: 2 }}>
+        <div className={conflictAlertStyle}>
+          <div className="flex items-start gap-3">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" className="shrink-0 mt-0.5">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
-            <div style={{ flex: 1 }}>
-              <h4 style={{ margin: '0 0 4px 0', color: '#fef3c7', fontSize: 15, fontWeight: 700 }}>
+            <div className="flex-1">
+              <h4 className="mb-1 text-amber-100 text-[15px] font-bold">
                 Version Conflict (Optimistic Locking)
               </h4>
-              <p style={{ margin: '0 0 12px 0', color: '#fde68a', fontSize: 13, lineHeight: 1.4 }}>
+              <p className="mb-3 text-amber-200 text-[13px] leading-[1.4]">
                 This company profile was modified by another user or browser session while you were editing. To prevent overwriting concurrent updates, please re-fetch the latest data.
               </p>
-              <button onClick={handleRefetchLatest} style={warningBtnStyle}>
+              <Button variant="secondary" onClick={handleRefetchLatest}>
                 Re-fetch Latest Profile
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -537,18 +534,18 @@ export default function SellerProfilePage() {
 
       {/* Main Body Content */}
       {loading ? (
-        <div style={cardContainerStyle}>
-          <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>Loading company profile...</p>
+        <div className={cardContainerStyle}>
+          <p className="text-slate-400 text-sm m-0">Loading company profile...</p>
         </div>
       ) : !profile ? (
         canEditSellerProfile ? (
           renderForm(false)
         ) : (
-          <div style={cardContainerStyle}>
-            <h3 style={{ color: '#f8fafc', fontSize: 18, fontWeight: 700, margin: '0 0 8px 0' }}>
+          <div className={cardContainerStyle}>
+            <h3 className="text-slate-50 text-lg font-bold mb-2">
               No Company Profile Setup
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>
+            <p className="text-slate-400 text-sm m-0">
               The initial company profile has not been initialized. Only an <strong>Admin</strong> can setup the official BIR seller profile.
             </p>
           </div>
@@ -557,31 +554,31 @@ export default function SellerProfilePage() {
         renderForm(true)
       ) : (
         /* Profile Detail View Mode */
-        <div style={cardContainerStyle}>
+        <div className={cardContainerStyle}>
           {/* Header Row */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, borderBottom: '1px solid #334155', paddingBottom: 16 }}>
+          <div className="flex justify-between items-start mb-5 border-b border-slate-700 pb-4">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <h2 style={{ color: '#f8fafc', fontSize: 22, fontWeight: 700, margin: 0 }}>
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <h2 className="text-slate-50 text-[22px] font-bold m-0">
                   {profile.registeredName}
                 </h2>
-                <span style={versionBadgeStyle}>v{profile.version}</span>
+                <span className={versionBadgeStyle}>v{profile.version}</span>
               </div>
-              <p style={{ color: '#94a3b8', fontSize: 13, margin: 0 }}>
-                Line of Business: <strong style={{ color: '#cbd5e1' }}>{profile.lineOfBusiness}</strong>
+              <p className="text-slate-400 text-[13px] m-0">
+                Line of Business: <strong className="text-slate-300">{profile.lineOfBusiness}</strong>
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
-              <span style={profile.taxType === 'VAT' ? vatBadgeStyle : nonVatBadgeStyle}>
+            <div className="flex gap-2">
+              <span className={profile.taxType === 'VAT' ? vatBadgeStyle : nonVatBadgeStyle}>
                 {profile.taxType} Registered
               </span>
-              <span style={classificationBadgeStyle}>{profile.taxpayerClassification} Enterprise</span>
+              <span className={classificationBadgeStyle}>{profile.taxpayerClassification} Enterprise</span>
             </div>
           </div>
 
           {/* Details Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px 32px' }}>
+          <div className="grid grid-cols-2 gap-y-5 gap-x-8">
             <DetailItem label="Tax Identification Number (TIN)" value={profile.tin} highlight />
             <DetailItem label="RDO Code" value={profile.rdoCode} />
             <DetailItem label="Tax Type" value={profile.taxType} />
@@ -615,18 +612,12 @@ function DetailItem({
   fullWidth?: boolean;
 }) {
   return (
-    <div style={{ gridColumn: fullWidth ? '1 / -1' : 'auto' }}>
-      <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8', marginBottom: 4, fontWeight: 600 }}>
+    <div className={fullWidth ? 'col-span-full' : 'col-auto'}>
+      <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1 font-semibold">
         {label}
       </div>
       <div
-        style={{
-          color: highlight ? '#60a5fa' : '#e2e8f0',
-          fontSize: 14,
-          fontWeight: highlight ? 700 : 500,
-          fontFamily: code ? 'monospace' : 'inherit',
-          wordBreak: 'break-word',
-        }}
+        className={`text-sm break-words ${highlight ? 'text-blue-400 font-bold' : 'text-slate-200 font-medium'} ${code ? 'font-mono' : ''}`}
       >
         {value}
       </div>
@@ -635,157 +626,28 @@ function DetailItem({
 }
 
 // Styling Constants
-const cardContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  borderRadius: 12,
-  padding: 28,
-  border: '1px solid #334155',
-  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-};
+const cardContainerStyle = 'bg-slate-900 rounded-xl p-7 border border-slate-700 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-1px_rgba(0,0,0,0.06)]';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#cbd5e1',
-  marginBottom: 6,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-300 mb-1.5';
 
-const inputStyle: React.CSSProperties = {
-  padding: '10px 14px',
-  borderRadius: 6,
-  border: '1px solid #475569',
-  background: '#0f172a',
-  color: '#f8fafc',
-  fontSize: 14,
-  boxSizing: 'border-box',
-  outline: 'none',
-  width: '100%',
-  transition: 'border-color 0.2s',
-};
+const inputStyle = 'px-3.5 py-2.5 rounded-md border border-slate-600 bg-slate-950 text-slate-50 text-sm box-border outline-none w-full transition-colors duration-200';
 
-const inputDisabledStyle: React.CSSProperties = {
-  ...inputStyle,
-  background: '#1e293b',
-  color: '#94a3b8',
-  borderColor: '#334155',
-  cursor: 'not-allowed',
-};
+const inputDisabledStyle = 'px-3.5 py-2.5 rounded-md border border-slate-700 bg-slate-900 text-slate-400 text-sm box-border outline-none w-full transition-colors duration-200 cursor-not-allowed';
 
-const inputErrorStyle: React.CSSProperties = {
-  ...inputStyle,
-  borderColor: '#ef4444',
-  background: '#450a0a',
-};
+const inputErrorStyle = 'px-3.5 py-2.5 rounded-md border border-red-500 bg-red-950 text-slate-50 text-sm box-border outline-none w-full transition-colors duration-200';
 
-const errorTextStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: '#fca5a5',
-  marginTop: 4,
-  display: 'block',
-};
+const errorTextStyle = 'text-xs text-red-300 mt-1 block';
 
-const primaryBtnStyle: React.CSSProperties = {
-  padding: '10px 22px',
-  borderRadius: 6,
-  border: 'none',
-  background: '#2563eb',
-  color: '#ffffff',
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: 'pointer',
-  transition: 'background 0.2s',
-};
+const successAlertStyle = 'bg-emerald-900 text-emerald-200 border border-emerald-700 px-4 py-3 rounded-lg mb-5 text-sm flex items-center';
 
-const secondaryBtnStyle: React.CSSProperties = {
-  padding: '10px 22px',
-  borderRadius: 6,
-  border: '1px solid #475569',
-  background: 'transparent',
-  color: '#cbd5e1',
-  fontSize: 14,
-  fontWeight: 500,
-  cursor: 'pointer',
-};
+const errorAlertStyle = 'bg-red-900 text-red-300 border border-red-700 px-4 py-3 rounded-lg mb-5 text-sm flex items-center';
 
-const warningBtnStyle: React.CSSProperties = {
-  padding: '8px 16px',
-  borderRadius: 6,
-  border: 'none',
-  background: '#d97706',
-  color: '#ffffff',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const conflictAlertStyle = 'bg-amber-950 border border-amber-700 px-5 py-4 rounded-lg mb-5';
 
-const successAlertStyle: React.CSSProperties = {
-  background: '#064e3b',
-  color: '#a7f3d0',
-  border: '1px solid #047857',
-  padding: '12px 16px',
-  borderRadius: 8,
-  marginBottom: 20,
-  fontSize: 14,
-  display: 'flex',
-  alignItems: 'center',
-};
+const versionBadgeStyle = 'bg-slate-700 text-slate-400 text-[11px] font-semibold px-2 py-0.5 rounded-xl';
 
-const errorAlertStyle: React.CSSProperties = {
-  background: '#7f1d1d',
-  color: '#fca5a5',
-  border: '1px solid #b91c1c',
-  padding: '12px 16px',
-  borderRadius: 8,
-  marginBottom: 20,
-  fontSize: 14,
-  display: 'flex',
-  alignItems: 'center',
-};
+const vatBadgeStyle = 'bg-blue-900 text-blue-300 border border-blue-700 text-xs font-semibold px-2.5 py-1 rounded-md';
 
-const conflictAlertStyle: React.CSSProperties = {
-  background: '#451a03',
-  border: '1px solid #b45309',
-  padding: '16px 20px',
-  borderRadius: 8,
-  marginBottom: 20,
-};
+const nonVatBadgeStyle = 'bg-amber-900 text-amber-200 border border-amber-700 text-xs font-semibold px-2.5 py-1 rounded-md';
 
-const versionBadgeStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#94a3b8',
-  fontSize: 11,
-  fontWeight: 600,
-  padding: '2px 8px',
-  borderRadius: 12,
-};
-
-const vatBadgeStyle: React.CSSProperties = {
-  background: '#1e3a8a',
-  color: '#93c5fd',
-  border: '1px solid #1d4ed8',
-  fontSize: 12,
-  fontWeight: 600,
-  padding: '4px 10px',
-  borderRadius: 6,
-};
-
-const nonVatBadgeStyle: React.CSSProperties = {
-  background: '#78350f',
-  color: '#fde68a',
-  border: '1px solid #b45309',
-  fontSize: 12,
-  fontWeight: 600,
-  padding: '4px 10px',
-  borderRadius: 6,
-};
-
-const classificationBadgeStyle: React.CSSProperties = {
-  background: '#3b0764',
-  color: '#e9d5ff',
-  border: '1px solid #7e22ce',
-  fontSize: 12,
-  fontWeight: 600,
-  padding: '4px 10px',
-  borderRadius: 6,
-};
+const classificationBadgeStyle = 'bg-purple-950 text-purple-200 border border-purple-700 text-xs font-semibold px-2.5 py-1 rounded-md';

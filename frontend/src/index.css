@@ -1,5 +1,73 @@
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; -webkit-font-smoothing: antialiased; }
-input:focus, select:focus { border-color: #3b82f6 !important; }
-button:hover { opacity: 0.9; }
-a.active { color: #3b82f6 !important; font-weight: 600; }
+@import "tailwindcss";
+
+/*
+ * Brand accent palette (teal / aqua).
+ * These are used for ACCENTS ONLY. The app's base surfaces and neutral text
+ * remain slate (same as the original design), so the background stays
+ * unchanged. This defines the multi-tone teal/aqua accent scale.
+ */
+@theme {
+  /* Named brand tokens (muted so accents stay visible on slate but never neon) */
+  --color-deep-teal: #0d3b39;
+  --color-dark-teal: #006d6b;
+  --color-teal: #2b8a87;
+  --color-muted-teal: #3d9b97;
+  --color-aqua: #4fb0ac;
+  --color-bright-aqua: #63c4bf;
+  --color-light-aqua: #7fd0cb;
+  --color-dark-text: #032726;
+
+  /* Accent scale (links, invoice numbers, highlights, focus rings).
+     Replaces Tailwind's default blue-cyan sky/blue with muted teal/aqua so the
+     small interactive/informational details use the brand accent while the
+     slate backgrounds stay untouched. */
+  --color-sky-50: #e8f6f5;
+  --color-sky-100: #d0efed;
+  --color-sky-200: #a9e2df;
+  --color-sky-300: #7fd0cb;
+  --color-sky-400: #63c4bf;
+  --color-sky-500: #4fb0ac;
+  --color-sky-600: #3d9b97;
+  --color-sky-700: #2b8a87;
+  --color-sky-800: #226f6c;
+  --color-sky-900: #1a5654;
+  --color-sky-950: #103f3d;
+
+  --color-blue-300: #4fb0ac;
+  --color-blue-400: #3d9b97;
+  --color-blue-500: #2b8a87;
+  --color-blue-600: #226f6c;
+  --color-blue-700: #1a5654;
+  --color-blue-800: #103f3d;
+  --color-blue-900: #0b322f;
+  --color-blue-950: #072525;
+}
+
+@layer base {
+  body {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:hover { opacity: 0.9; }
+  button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+  /* Make native date/time picker indicators visible on dark inputs.
+     color-scheme: dark renders the calendar icon in a light color; do NOT
+     combine it with an invert() filter (that would flip it back to dark). */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
+    color-scheme: dark;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="week"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+  }
+}

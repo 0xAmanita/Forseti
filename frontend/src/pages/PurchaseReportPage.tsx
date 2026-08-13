@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import {
   formatCurrency,
   formatDate,
@@ -38,53 +39,26 @@ interface SummaryStat {
 function SummaryCard({ stat }: { stat: SummaryStat }) {
   return (
     <div
-      style={{
-        background: stat.highlight ? '#0c2433' : '#1e293b',
-        border: stat.highlight ? '1px solid #0ea5e9' : '1px solid #334155',
-        borderRadius: 10,
-        padding: '16px 18px',
-      }}
+      className={`rounded-[10px] px-[18px] py-4 ${
+        stat.highlight ? 'border border-sky-500 bg-[#043f3d]' : 'border border-slate-700 bg-slate-900'
+      }`}
     >
-      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+      <div className="mb-2 text-[11px] uppercase tracking-[0.5px] text-slate-400">
         {stat.label}
       </div>
-      <div style={{ fontSize: 20, fontWeight: 700, color: stat.highlight ? '#38bdf8' : '#f1f5f9' }}>
+      <div className={`text-xl font-bold ${stat.highlight ? 'text-sky-400' : 'text-slate-100'}`}>
         {formatCurrency(stat.value)}
       </div>
     </div>
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '8px 12px',
-  color: '#f1f5f9',
-  fontSize: 13,
-  width: '100%',
-  boxSizing: 'border-box',
-};
+const inputStyle =
+  'w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] box-border text-slate-100';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 11,
-  color: '#94a3b8',
-  marginBottom: 4,
-  fontWeight: 500,
-};
+const labelStyle = 'mb-1 block text-[11px] font-medium text-slate-400';
 
-const fieldErrorStyle: React.CSSProperties = { color: '#f87171', fontSize: 11, marginTop: 4 };
-
-const buttonPrimary: React.CSSProperties = {
-  background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6,
-  padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-};
-
-const buttonSecondary: React.CSSProperties = {
-  background: '#1e293b', border: '1px solid #475569', borderRadius: 6,
-  color: '#cbd5e1', padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-};
+const fieldErrorStyle = 'mt-1 text-[11px] text-[#f87171]';
 
 export default function PurchaseReportPage() {
   const today = new Date();
@@ -226,56 +200,51 @@ export default function PurchaseReportPage() {
     : [];
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>Purchase Report</h1>
-        <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+    <div className="text-slate-100">
+      <div className="mb-6">
+        <h1 className="m-0 mb-1 text-2xl font-bold text-slate-50">Purchase Report</h1>
+        <p className="m-0 text-sm text-slate-400">
           Review supplier purchases, Input VAT, and withholding tax (EWT) for a selected reporting period.
         </p>
       </div>
 
       {/* Filters */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20, marginBottom: 24 }}>
-        <h3 style={{ margin: '0 0 16px 0', fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+      <div className="mb-6 rounded-[10px] border border-slate-700 bg-slate-900 p-5">
+        <h3 className="m-0 mb-4 text-xs uppercase tracking-[0.5px] text-slate-400">
           Reporting Filters
         </h3>
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 16,
-            marginBottom: 16,
-          }}
+          className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4"
         >
           <div>
-            <label htmlFor="pur-dateFrom" style={labelStyle}>Date From</label>
+            <label htmlFor="pur-dateFrom" className={labelStyle}>Date From</label>
             <input
               id="pur-dateFrom"
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              style={inputStyle}
+              className={inputStyle}
             />
-            {fieldErrors.dateFrom && <div style={fieldErrorStyle}>{fieldErrors.dateFrom}</div>}
+            {fieldErrors.dateFrom && <div className={fieldErrorStyle}>{fieldErrors.dateFrom}</div>}
           </div>
           <div>
-            <label htmlFor="pur-dateTo" style={labelStyle}>Date To</label>
+            <label htmlFor="pur-dateTo" className={labelStyle}>Date To</label>
             <input
               id="pur-dateTo"
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              style={inputStyle}
+              className={inputStyle}
             />
-            {fieldErrors.dateTo && <div style={fieldErrorStyle}>{fieldErrors.dateTo}</div>}
+            {fieldErrors.dateTo && <div className={fieldErrorStyle}>{fieldErrors.dateTo}</div>}
           </div>
           <div>
-            <label htmlFor="pur-supplier" style={labelStyle}>Supplier</label>
+            <label htmlFor="pur-supplier" className={labelStyle}>Supplier</label>
             <select
               id="pur-supplier"
               value={supplierId}
               onChange={(e) => setSupplierId(e.target.value)}
-              style={{ ...inputStyle, background: '#0f172a' }}
+              className={inputStyle}
             >
               <option value="">All Suppliers</option>
               {suppliers.map((s) => (
@@ -284,38 +253,38 @@ export default function PurchaseReportPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="pur-status" style={labelStyle}>Invoice Status</label>
-            <select id="pur-status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} style={{ ...inputStyle, background: '#0f172a' }}>
+            <label htmlFor="pur-status" className={labelStyle}>Invoice Status</label>
+            <select id="pur-status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={inputStyle}>
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" onClick={handleApply} disabled={loading} style={loading ? { ...buttonPrimary, opacity: 0.6, cursor: 'not-allowed' } : buttonPrimary}>
+        <div className="flex flex-wrap gap-2.5">
+          <Button variant="primary" type="button" onClick={handleApply} disabled={loading}>
             {loading ? 'Loading...' : 'Apply Filters'}
-          </button>
-          <button type="button" onClick={handleReset} disabled={loading} style={buttonSecondary}>
+          </Button>
+          <Button variant="secondary" type="button" onClick={handleReset} disabled={loading}>
             Reset
-          </button>
+          </Button>
         </div>
       </div>
 
       {loadError && (
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '14px 16px', borderRadius: 8, marginBottom: 24 }}>
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>Unable to load purchase report</div>
-          <div style={{ fontSize: 13, marginBottom: 12 }}>
+        <div className="mb-6 rounded-lg bg-red-900 px-4 py-3.5 text-red-300">
+          <div className="mb-1 font-bold">Unable to load purchase report</div>
+          <div className="mb-3 text-[13px]">
             Something went wrong while retrieving the purchase report. Please try again.
           </div>
-          <button type="button" onClick={handleApply} style={{ background: '#fca5a5', color: '#450a0a', border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <Button variant="danger" size="sm" type="button" onClick={handleApply}>
             Try Again
-          </button>
+          </Button>
         </div>
       )}
 
       {loading && (
-        <div role="status" style={{ textAlign: 'center', padding: 48, color: '#94a3b8' }}>
+        <div role="status" className="p-12 text-center text-slate-400">
           Loading purchase report...
         </div>
       )}
@@ -323,14 +292,14 @@ export default function PurchaseReportPage() {
       {hasData && (
         <>
           {/* Purchase summary */}
-          <section style={{ marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>Purchase Summary</h2>
-              <span style={{ fontSize: 12, color: '#94a3b8' }}>
+          <section className="mb-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="m-0 text-base font-bold text-slate-50">Purchase Summary</h2>
+              <span className="text-xs text-slate-400">
                 {report.transactions.length} transaction(s) · {formatDate(report.dateFrom)} → {formatDate(report.dateTo)}
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
               {summaryStats.map((stat) => (
                 <SummaryCard key={stat.label} stat={stat} />
               ))}
@@ -338,76 +307,69 @@ export default function PurchaseReportPage() {
           </section>
 
           {/* Input VAT summary */}
-          <section style={{ marginBottom: 24 }}>
-            <h2 style={{ margin: '0 0 12px 0', fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>Input VAT Summary</h2>
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', fontSize: 13, borderBottom: '1px solid #334155' }}>
-                <span style={{ color: '#cbd5e1' }}>Input VAT</span>
-                <span style={{ color: '#f1f5f9', fontWeight: 600 }}>{formatCurrency(report.summary.inputVat)}</span>
+          <section className="mb-6">
+            <h2 className="m-0 mb-3 text-base font-bold text-slate-50">Input VAT Summary</h2>
+            <div className="overflow-hidden rounded-[10px] border border-slate-700 bg-slate-900">
+              <div className="flex justify-between border-b border-slate-700 px-[18px] py-3 text-[13px]">
+                <span className="text-slate-300">Input VAT</span>
+                <span className="font-semibold text-slate-100">{formatCurrency(report.summary.inputVat)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', fontSize: 13 }}>
-                <span style={{ color: '#cbd5e1' }}>Claimable Input VAT</span>
-                <span style={{ color: '#f1f5f9', fontWeight: 600 }}>{formatCurrency(report.summary.claimableInputVat)}</span>
+              <div className="flex justify-between px-[18px] py-3 text-[13px]">
+                <span className="text-slate-300">Claimable Input VAT</span>
+                <span className="font-semibold text-slate-100">{formatCurrency(report.summary.claimableInputVat)}</span>
               </div>
             </div>
           </section>
 
           {/* Transactions */}
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>Purchase Transactions</h2>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="m-0 text-base font-bold text-slate-50">Purchase Transactions</h2>
+              <div className="flex flex-wrap gap-2">
+                <Button
                   type="button"
+                  variant="success"
                   onClick={() => handleExport('csv')}
                   disabled={exporting !== null || report.transactions.length === 0}
-                  style={{ background: '#1e293b', border: '1px solid #22c55e', borderRadius: 6, color: '#4ade80', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: report.transactions.length === 0 || exporting ? 'not-allowed' : 'pointer', opacity: report.transactions.length === 0 || exporting ? 0.5 : 1 }}
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="success"
                   onClick={() => handleExport('xlsx')}
                   disabled={exporting !== null || report.transactions.length === 0}
-                  style={{ background: '#1e293b', border: '1px solid #16a34a', borderRadius: 6, color: '#86efac', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: report.transactions.length === 0 || exporting ? 'not-allowed' : 'pointer', opacity: report.transactions.length === 0 || exporting ? 0.5 : 1 }}
                 >
                   {exporting === 'xlsx' ? 'Exporting...' : 'Export Excel'}
-                </button>
+                </Button>
               </div>
             </div>
 
             {exportNotice && (
-              <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 12 }}>
+              <div className="mb-3 rounded-md bg-[#14532d] px-4 py-2.5 text-[13px] text-green-300">
                 {exportNotice}
               </div>
             )}
 
             {noTransactions ? (
-              <div style={{ textAlign: 'center', padding: 48, background: '#1e293b', borderRadius: 12, border: '1px solid #334155' }}>
-                <p style={{ color: '#94a3b8', fontSize: 16, margin: '0 0 8px 0', fontWeight: 600 }}>No purchase transactions found</p>
-                <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
+              <div className="rounded-xl border border-slate-700 bg-slate-900 p-12 text-center">
+                <p className="m-0 mb-2 text-base font-semibold text-slate-400">No purchase transactions found</p>
+                <p className="m-0 text-[13px] text-slate-500">
                   There are no purchases matching the selected reporting period and filters.
                 </p>
-                <p style={{ color: '#475569', fontSize: 13, margin: '8px 0 0 0' }}>Try adjusting your filters or selecting another date range.</p>
+                <p className="m-0 mt-2 text-[13px] text-slate-600">Try adjusting your filters or selecting another date range.</p>
               </div>
             ) : (
-              <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1080 }}>
+              <div className="overflow-x-auto rounded-[10px] border border-slate-700 bg-slate-900">
+                <table className="w-full min-w-[1080px] border-collapse">
                   <thead>
-                    <tr style={{ background: '#0f172a' }}>
+                    <tr className="bg-slate-950">
                       {['Invoice', 'Date', 'Supplier', 'Total Purchases', 'Taxable Purchases', 'Input VAT', 'Claimable VAT', 'EWT', 'Net Payable', 'Status'].map((h, i) => (
                         <th
                           key={h}
-                          style={{
-                            textAlign: i >= 3 ? 'right' : 'left',
-                            padding: '10px 12px',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: '#64748b',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            borderBottom: '1px solid #334155',
-                          }}
+                          className={`border-b border-slate-700 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-slate-500 ${
+                            i >= 3 ? 'text-right' : 'text-left'
+                          }`}
                         >
                           {h}
                         </th>
@@ -416,36 +378,36 @@ export default function PurchaseReportPage() {
                   </thead>
                   <tbody>
                     {report.transactions.map((t) => (
-                      <tr key={t.purchaseInvoiceId} style={{ transition: 'background 0.15s' }}>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', fontWeight: 600, color: '#e2e8f0' }}>
+                      <tr key={t.purchaseInvoiceId} className="transition-colors duration-150">
+                        <td className="border-b border-slate-900 p-3 text-[13px] font-semibold text-slate-200">
                           {t.invoiceNumber}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', color: '#94a3b8' }}>
+                        <td className="border-b border-slate-900 p-3 text-[13px] text-slate-400">
                           {formatDate(t.invoiceDate)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', color: '#cbd5e1' }}>
+                        <td className="border-b border-slate-900 p-3 text-[13px] text-slate-300">
                           {t.supplierName}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: '#38bdf8', fontWeight: 700 }}>
+                        <td className="border-b border-slate-900 p-3 text-right text-[13px] font-bold text-sky-400">
                           {formatCurrency(t.totalPurchases)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: '#e2e8f0' }}>
+                        <td className="border-b border-slate-900 p-3 text-right text-[13px] text-slate-200">
                           {formatCurrency(t.taxablePurchases)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: t.inputVat > 0 ? '#c084fc' : '#94a3b8' }}>
+                        <td className={`border-b border-slate-900 p-3 text-right text-[13px] ${t.inputVat > 0 ? 'text-[#c084fc]' : 'text-slate-400'}`}>
                           {formatCurrency(t.inputVat)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: t.claimableInputVat > 0 ? '#34d399' : '#94a3b8' }}>
+                        <td className={`border-b border-slate-900 p-3 text-right text-[13px] ${t.claimableInputVat > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>
                           {formatCurrency(t.claimableInputVat)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: t.expandedWithholdingTax > 0 ? '#fbbf24' : '#94a3b8' }}>
+                        <td className={`border-b border-slate-900 p-3 text-right text-[13px] ${t.expandedWithholdingTax > 0 ? 'text-[#fbbf24]' : 'text-slate-400'}`}>
                           {formatCurrency(t.expandedWithholdingTax)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'right', color: '#e2e8f0' }}>
+                        <td className="border-b border-slate-900 p-3 text-right text-[13px] text-slate-200">
                           {formatCurrency(t.netPayable)}
                         </td>
-                        <td style={{ padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', textAlign: 'left' }}>
-                          <span style={{ background: statusColors[t.status], color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                        <td className="border-b border-slate-900 p-3 text-left text-[13px]">
+                          <span style={{ background: statusColors[t.status] }} className="rounded px-2 py-0.5 text-[11px] font-semibold text-white">
                             {t.status}
                           </span>
                         </td>

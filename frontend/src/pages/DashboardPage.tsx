@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { formatCurrency } from '../utils/reportExport';
 
 type PeriodPreset = 'THIS_MONTH' | 'LAST_MONTH' | 'THIS_QUARTER' | 'YTD' | 'CUSTOM';
@@ -69,6 +70,12 @@ function getPresetDates(preset: PeriodPreset): { dateFrom: string; dateTo: strin
   return { dateFrom: '', dateTo: '' };
 }
 
+const inputStyle =
+  'bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100 text-xs';
+
+const quickActionBtnStyle =
+  'bg-slate-950 text-sky-400 border border-slate-700 rounded-md px-3.5 py-2.5 text-[13px] font-semibold text-left cursor-pointer';
+
 export default function DashboardPage() {
   const navigate = useNavigate();
 
@@ -123,33 +130,27 @@ export default function DashboardPage() {
       data.accountsPayableBalance === 0);
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px' }}>
+    <div className="max-w-[1200px] mx-auto px-4 py-6">
       {/* Header & Title */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', margin: 0 }}>Executive Landing Dashboard</h1>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '4px 0 0 0' }}>
+          <h1 className="text-2xl font-bold text-slate-50 m-0">Executive Landing Dashboard</h1>
+          <p className="text-[13px] text-slate-400 mt-1">
             Real-time Philippine VAT tax compliance, sales, purchases, and cashflow summary
           </p>
         </div>
 
         {/* Period Selector Bar */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', background: '#0f172a', borderRadius: 6, padding: 3, border: '1px solid #334155' }}>
+        <div className="flex gap-2 items-center flex-wrap">
+          <div className="flex bg-slate-950 rounded-md p-0.5 border border-slate-700">
             {(['THIS_MONTH', 'LAST_MONTH', 'THIS_QUARTER', 'YTD', 'CUSTOM'] as PeriodPreset[]).map((p) => (
               <button
                 key={p}
                 onClick={() => handlePresetChange(p)}
-                style={{
-                  background: preset === p ? '#0ea5e9' : 'transparent',
-                  color: preset === p ? '#ffffff' : '#94a3b8',
-                  border: 'none',
-                  borderRadius: 4,
-                  padding: '6px 12px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className={[
+                  'border-none rounded px-3 py-1.5 text-xs font-semibold cursor-pointer',
+                  preset === p ? 'bg-sky-500 text-white' : 'bg-transparent text-slate-400',
+                ].join(' ')}
               >
                 {p === 'THIS_MONTH' && 'This Month'}
                 {p === 'LAST_MONTH' && 'Last Month'}
@@ -161,64 +162,64 @@ export default function DashboardPage() {
           </div>
 
           {preset === 'CUSTOM' && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div className="flex gap-1.5 items-center">
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                style={inputStyle}
+                className={inputStyle}
               />
-              <span style={{ color: '#64748b', fontSize: 12 }}>to</span>
+              <span className="text-slate-500 text-xs">to</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                style={inputStyle}
+                className={inputStyle}
               />
             </div>
           )}
 
-          <button
+          <Button
+            variant="secondary"
             onClick={fetchDashboard}
             disabled={loading}
-            style={actionBtnStyle}
             title="Refresh dashboard data"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Loading Skeleton */}
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 mb-6">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20, height: 90, animation: 'pulse 1.5s infinite' }} />
+            <div key={i} className="bg-slate-900 border border-slate-700 rounded-[10px] p-5 h-[90px] animate-pulse" />
           ))}
         </div>
       )}
 
       {/* Error State */}
       {!loading && error && (
-        <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 10, padding: 20, marginBottom: 24, color: '#fca5a5' }}>
-          <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Unable to Load Dashboard Data</div>
-          <div style={{ fontSize: 13, marginBottom: 12 }}>{error}</div>
-          <button onClick={fetchDashboard} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>
+        <div className="bg-[#451a1a] border border-red-500 rounded-[10px] p-5 mb-6 text-red-300">
+          <div className="font-bold text-[15px] mb-1">Unable to Load Dashboard Data</div>
+          <div className="text-[13px] mb-3">{error}</div>
+          <Button variant="danger" size="sm" onClick={fetchDashboard}>
             Try Again
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Empty State Banner */}
       {!loading && !error && isDataEmpty && (
-        <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 10, padding: 24, textAlign: 'center', marginBottom: 24 }}>
-          <h3 style={{ fontSize: 16, color: '#f8fafc', margin: '0 0 8px 0' }}>No Transaction Data for Selected Period</h3>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '0 0 16px 0' }}>
+        <div className="bg-slate-950 border border-slate-700 rounded-[10px] p-6 text-center mb-6">
+          <h3 className="text-base text-slate-50 mb-2">No Transaction Data for Selected Period</h3>
+          <p className="text-[13px] text-slate-400 mb-4">
             There are no issued sales invoices or posted purchase invoices recorded within this date range.
           </p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-            <button onClick={() => navigate('/invoices')} style={primaryBtnStyle}>Create Sales Invoice</button>
-            <button onClick={() => navigate('/purchase-invoices/create')} style={secondaryBtnStyle}>Record Purchase Invoice</button>
+          <div className="flex gap-3 justify-center">
+            <Button variant="primary" onClick={() => navigate('/invoices')}>Create Sales Invoice</Button>
+            <Button variant="secondary" onClick={() => navigate('/purchase-invoices/create')}>Record Purchase Invoice</Button>
           </div>
         </div>
       )}
@@ -227,12 +228,12 @@ export default function DashboardPage() {
       {!loading && !error && data && (
         <>
           {/* Top KPI Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 24 }}>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 mb-6">
             <KpiCard
               label="Total Gross Sales"
               value={data.totalSales}
               subtitle="All finalized sales invoices"
-              color="#38bdf8"
+              color="#4fb0ac"
               onClick={() => navigate('/reports/sales')}
             />
             <KpiCard
@@ -260,7 +261,7 @@ export default function DashboardPage() {
               label="Accounts Receivable (AR)"
               value={data.accountsReceivableBalance}
               subtitle="Total unpaid customer balance"
-              color="#0ea5e9"
+              color="#4fb0ac"
               onClick={() => navigate('/reports/ar-aging')}
             />
             <KpiCard
@@ -273,49 +274,52 @@ export default function DashboardPage() {
           </div>
 
           {/* BIR Form 2550Q Tax Breakdown & Quick Actions Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, marginBottom: 24 }}>
+          <div className="grid grid-cols-[2fr_1fr] gap-5 mb-6">
             {/* BIR Form 2550Q Tax Breakdown Box */}
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: '0 0 16px 0' }}>
+            <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+              <h2 className="text-[15px] font-bold text-slate-50 mb-4">
                 BIR Form 2550Q / VAT Preview Summary
               </h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 16 }}>
-                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#38bdf8" />
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#4fb0ac" />
                 <TaxSummaryBox label="Zero-Rated Sales" value={data.taxBreakdown.zeroRatedSales} color="#94a3b8" />
                 <TaxSummaryBox label="VAT Exempt Sales" value={data.taxBreakdown.vatExemptSales} color="#64748b" />
               </div>
-              <div style={{ background: '#0f172a', borderRadius: 8, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="bg-slate-950 rounded-lg p-3.5 flex justify-between items-center">
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>Net VAT Liability for Period</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: data.netVatPayable > 0 ? '#f59e0b' : '#10b981' }}>
+                  <div className="text-xs text-slate-400">Net VAT Liability for Period</div>
+                  <div
+                    className="text-lg font-bold"
+                    style={{ color: data.netVatPayable > 0 ? '#f59e0b' : '#10b981' }}
+                  >
                     {formatCurrency(data.netVatPayable)}
                   </div>
                 </div>
-                <button onClick={() => navigate('/reports/sales')} style={secondaryBtnStyle}>
+                <Button variant="secondary" onClick={() => navigate('/reports/sales')}>
                   View Detailed Sales & VAT Report
-                </button>
+                </Button>
               </div>
             </div>
 
             {/* Quick Actions Card */}
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5 flex flex-col justify-between">
               <div>
-                <h2 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: '0 0 12px 0' }}>Quick Navigation</h2>
-                <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 16px 0' }}>
+                <h2 className="text-[15px] font-bold text-slate-50 mb-3">Quick Navigation</h2>
+                <p className="text-xs text-slate-400 mb-4">
                   Execute primary invoicing, customer management, and tax register operations
                 </p>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <button onClick={() => navigate('/invoices')} style={quickActionBtnStyle}>
+              <div className="flex flex-col gap-2.5">
+                <button onClick={() => navigate('/invoices')} className={quickActionBtnStyle}>
                   Sales Invoices
                 </button>
-                <button onClick={() => navigate('/purchase-invoices/create')} style={quickActionBtnStyle}>
+                <button onClick={() => navigate('/purchase-invoices/create')} className={quickActionBtnStyle}>
                   Record Purchase Invoice
                 </button>
-                <button onClick={() => navigate('/customers')} style={quickActionBtnStyle}>
+                <button onClick={() => navigate('/customers')} className={quickActionBtnStyle}>
                   Customer Master Data
                 </button>
-                <button onClick={() => navigate('/invoice-series')} style={quickActionBtnStyle}>
+                <button onClick={() => navigate('/invoice-series')} className={quickActionBtnStyle}>
                   BIR Invoice Series Registers
                 </button>
               </div>
@@ -323,35 +327,35 @@ export default function DashboardPage() {
           </div>
 
           {/* AR & AP Aging Breakdown Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="grid grid-cols-2 gap-5">
             {/* AR Aging Card */}
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: 0 }}>Accounts Receivable Aging</h3>
-                <button onClick={() => navigate('/reports/ar-aging')} style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: 12, cursor: 'pointer' }}>
+            <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-[15px] font-bold text-slate-50 m-0">Accounts Receivable Aging</h3>
+                <button onClick={() => navigate('/reports/ar-aging')} className="bg-transparent border-none text-sky-400 text-xs cursor-pointer">
                   Full Report &rarr;
                 </button>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="flex flex-col gap-2.5">
                 {data.arAgingSummary && data.arAgingSummary.length > 0 ? (
                   data.arAgingSummary.map((b) => (
                     <AgingRow key={b.key} label={b.label} count={b.count} amount={b.totalOutstanding} />
                   ))
                 ) : (
-                  <div style={{ fontSize: 12, color: '#64748b' }}>No outstanding AR balances.</div>
+                  <div className="text-xs text-slate-500">No outstanding AR balances.</div>
                 )}
               </div>
             </div>
 
             {/* AP Aging Card */}
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', margin: 0 }}>Accounts Payable Aging</h3>
-                <button onClick={() => navigate('/reports/ap-aging')} style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: 12, cursor: 'pointer' }}>
+            <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-[15px] font-bold text-slate-50 m-0">Accounts Payable Aging</h3>
+                <button onClick={() => navigate('/reports/ap-aging')} className="bg-transparent border-none text-sky-400 text-xs cursor-pointer">
                   Full Report &rarr;
                 </button>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="flex flex-col gap-2.5">
                 <AgingRow label="Current" count={0} amount={data.apAgingSummary.current} />
                 <AgingRow label="1-30 Days" count={0} amount={data.apAgingSummary.days1To30} />
                 <AgingRow label="31-60 Days" count={0} amount={data.apAgingSummary.days31To60} />
@@ -370,98 +374,41 @@ function KpiCard({ label, value, subtitle, color, highlight, onClick }: { label:
   return (
     <div
       onClick={onClick}
-      style={{
-        background: highlight ? '#0c2433' : '#1e293b',
-        border: highlight ? '1px solid #0ea5e9' : '1px solid #334155',
-        borderRadius: 10,
-        padding: 20,
-        cursor: onClick ? 'pointer' : 'default',
-        transition: 'transform 0.1s ease',
-      }}
+      className={[
+        'rounded-[10px] p-5',
+        highlight ? 'bg-[#043f3d] border border-sky-500' : 'bg-slate-900 border border-slate-700',
+        onClick ? 'cursor-pointer' : 'cursor-default',
+      ].join(' ')}
     >
-      <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+      <div className="text-xs text-slate-400 uppercase tracking-[0.5px] mb-1.5">
         {label}
       </div>
-      <div style={{ fontSize: 24, fontWeight: 700, color: color || '#f8fafc', marginBottom: 4 }}>
+      <div className="text-2xl font-bold mb-1" style={{ color: color || '#f8fafc' }}>
         {formatCurrency(value)}
       </div>
-      <div style={{ fontSize: 11, color: '#64748b' }}>{subtitle}</div>
+      <div className="text-[11px] text-slate-500">{subtitle}</div>
     </div>
   );
 }
 
 function TaxSummaryBox({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div style={{ background: '#0f172a', borderRadius: 6, padding: 12, border: '1px solid #334155' }}>
-      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 700, color }}>{formatCurrency(value)}</div>
+    <div className="bg-slate-950 rounded-md p-3 border border-slate-700">
+      <div className="text-[11px] text-slate-400 mb-1">{label}</div>
+      <div className="text-[15px] font-bold" style={{ color }}>{formatCurrency(value)}</div>
     </div>
   );
 }
 
 function AgingRow({ label, count, amount }: { label: string; count?: number; amount: number }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0f172a', padding: '10px 12px', borderRadius: 6 }}>
-      <span style={{ fontSize: 13, color: '#cbd5e1' }}>
+    <div className="flex justify-between items-center bg-slate-950 px-3 py-2.5 rounded-md">
+      <span className="text-[13px] text-slate-300">
         {label} {typeof count === 'number' && count > 0 ? `(${count})` : ''}
       </span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: amount > 0 ? '#f8fafc' : '#64748b' }}>
+      <span className={['text-[13px] font-semibold', amount > 0 ? 'text-slate-50' : 'text-slate-500'].join(' ')}>
         {formatCurrency(amount)}
       </span>
     </div>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '6px 10px',
-  color: '#f1f5f9',
-  fontSize: 12,
-};
-
-const actionBtnStyle: React.CSSProperties = {
-  background: '#0ea5e9',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 4,
-  padding: '6px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#0ea5e9',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
-};
-
-const quickActionBtnStyle: React.CSSProperties = {
-  background: '#0f172a',
-  color: '#38bdf8',
-  border: '1px solid #334155',
-  borderRadius: 6,
-  padding: '10px 14px',
-  fontSize: 13,
-  fontWeight: 600,
-  textAlign: 'left',
-  cursor: 'pointer',
-};

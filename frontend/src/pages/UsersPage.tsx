@@ -1,6 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
+import Button from '../components/Button';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { User, UserRole } from '../types';
 
 export default function UsersPage() {
@@ -10,6 +12,10 @@ export default function UsersPage() {
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ email: '', firstName: '', lastName: '', role: 'Encoder' as UserRole, department: '' });
+  const [pendingDeactivate, setPendingDeactivate] = useState<string | null>(null);
+  const [pendingReset, setPendingReset] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const [busyAction, setBusyAction] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -47,13 +53,21 @@ export default function UsersPage() {
     }
   };
 
-  const handleDeactivate = async (userId: string) => {
-    if (!confirm('Deactivate this user?')) return;
+  const handleDeactivate = (userId: string) => {
+    setPendingDeactivate(userId);
+  };
+
+  const confirmDeactivate = async () => {
+    if (!pendingDeactivate) return;
+    setBusyAction(true);
     try {
-      await api.deactivateUser(userId);
+      await api.deactivateUser(pendingDeactivate);
+      setPendingDeactivate(null);
       loadUsers();
     } catch {
       setError('Failed to deactivate');
+    } finally {
+      setBusyAction(false);
     }
   };
 
@@ -66,20 +80,28 @@ export default function UsersPage() {
     }
   };
 
-  const handleResetPassword = async (userId: string) => {
-    if (!confirm('Reset password for this user?')) return;
+  const handleResetPassword = (userId: string) => {
+    setPendingReset(userId);
+  };
+
+  const confirmResetPassword = async () => {
+    if (!pendingReset) return;
+    setBusyAction(true);
     try {
-      await api.resetPassword(userId);
-      alert('Password reset. User will receive instructions via email.');
+      await api.resetPassword(pendingReset);
+      setPendingReset(null);
+      setNotice('Password reset. User will receive instructions via email.');
     } catch {
       setError('Failed to reset password');
+    } finally {
+      setBusyAction(false);
     }
   };
 
   if (user?.role !== 'Admin') {
     return (
-      <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>
-        <h2 style={{ color: '#fff', marginBottom: 8 }}>Access Denied</h2>
+      <div className="text-center p-[60px] text-slate-400">
+        <h2 className="text-white mb-2">Access Denied</h2>
         <p>Only Admin users can manage users.</p>
       </div>
     );
@@ -87,81 +109,83 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>User Management</h1>
-        <button onClick={() => setShowCreate(!showCreate)} style={primaryBtnStyle}>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">User Management</h1>
+        <Button variant="primary" onClick={() => setShowCreate(!showCreate)}>
           {showCreate ? 'Cancel' : '+ Create User'}
-        </button>
+        </Button>
       </div>
 
       {error && (
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '8px 12px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+        <div className="bg-red-900 text-red-300 px-3 py-2 rounded-md mb-4 text-[13px]">
           {error}
         </div>
       )}
 
+      {notice && (
+        <div className="bg-green-900 text-green-300 px-3 py-2 rounded-md mb-4 text-[13px]">
+          {notice}
+        </div>
+      )}
+
       {showCreate && (
-        <form onSubmit={handleCreate} style={{ background: '#1e293b', padding: 24, borderRadius: 12, marginBottom: 24 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+        <form onSubmit={handleCreate} className="bg-slate-900 p-6 rounded-xl mb-6">
+          <div className="grid grid-cols-2 gap-3 mb-3">
             <input placeholder="Email" value={form.email} required
-              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} style={inputStyle} />
-            <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as UserRole }))} style={inputStyle}>
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} className={inputStyle} />
+            <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as UserRole }))} className={inputStyle}>
               <option value="Encoder">Encoder</option>
               <option value="Accountant">Accountant</option>
               <option value="Admin">Admin</option>
               <option value="ReadOnly">ReadOnly</option>
             </select>
             <input placeholder="First name" value={form.firstName} required
-              onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} className={inputStyle} />
             <input placeholder="Last name" value={form.lastName} required
-              onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} className={inputStyle} />
             <input placeholder="Department (optional)" value={form.department}
-              onChange={e => setForm(f => ({ ...f, department: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, department: e.target.value }))} className={inputStyle} />
           </div>
-          <button type="submit" style={primaryBtnStyle}>Create User</button>
+          <Button variant="primary" type="submit">Create User</Button>
         </form>
       )}
 
       {loading ? (
-        <p style={{ color: '#94a3b8' }}>Loading users...</p>
+        <p className="text-slate-400">Loading users...</p>
       ) : (
-        <div style={{ background: '#1e293b', borderRadius: 12, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div className="bg-slate-900 rounded-xl overflow-hidden">
+          <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 {['Name', 'Email', 'Role', 'Status', 'MFA', 'Actions'].map(h => (
-                  <th key={h} style={thStyle}>{h}</th>
+                  <th key={h} className={thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {users.map(u => (
-                <tr key={u.userId} style={{ borderTop: '1px solid #334155' }}>
-                  <td style={tdStyle}>{u.firstName} {u.lastName}</td>
-                  <td style={tdStyle}>{u.email}</td>
-                  <td style={tdStyle}>
-                    <span style={{
-                      background: u.role === 'Admin' ? '#3b0764' : u.role === 'Accountant' ? '#1c1917' : '#1e3a5f',
-                      color: u.role === 'Admin' ? '#d8b4fe' : u.role === 'Accountant' ? '#fdba74' : '#93c5fd',
-                      padding: '2px 10px', borderRadius: 12, fontSize: 11,
-                    }}>
+                <tr key={u.userId} className="border-t border-slate-700">
+                  <td className={tdStyle}>{u.firstName} {u.lastName}</td>
+                  <td className={tdStyle}>{u.email}</td>
+                  <td className={tdStyle}>
+                    <span className={`px-2.5 py-0.5 rounded-xl text-[11px] ${u.role === 'Admin' ? 'bg-purple-950 text-purple-300' : u.role === 'Accountant' ? 'bg-stone-900 text-orange-300' : 'bg-sky-950 text-blue-300'}`}>
                       {u.role}
                     </span>
                   </td>
-                  <td style={tdStyle}>
-                    <span style={{ color: u.status === 'CONFIRMED' ? '#4ade80' : '#f87171' }}>
+                  <td className={tdStyle}>
+                    <span className={u.status === 'CONFIRMED' ? 'text-green-400' : 'text-red-400'}>
                       {u.status}
                     </span>
                   </td>
-                  <td style={tdStyle}>{u.mfaEnabled ? '✅' : '❌'}</td>
-                  <td style={tdStyle}>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                  <td className={tdStyle}>{u.mfaEnabled ? '✅' : '❌'}</td>
+                  <td className={tdStyle}>
+                    <div className="flex gap-1.5">
                       {u.status === 'CONFIRMED' ? (
-                        <button onClick={() => handleDeactivate(u.userId)} style={smallDangerBtn}>Deactivate</button>
+                        <Button variant="danger" size="sm" onClick={() => handleDeactivate(u.userId)}>Deactivate</Button>
                       ) : (
-                        <button onClick={() => handleReactivate(u.userId)} style={smallSuccessBtn}>Reactivate</button>
+                        <Button variant="success" size="sm" onClick={() => handleReactivate(u.userId)}>Reactivate</Button>
                       )}
-                      <button onClick={() => handleResetPassword(u.userId)} style={smallNeutralBtn}>Reset PW</button>
+                      <Button variant="subtle" size="sm" onClick={() => handleResetPassword(u.userId)}>Reset PW</Button>
                     </div>
                   </td>
                 </tr>
@@ -172,39 +196,38 @@ export default function UsersPage() {
       )}
 
 
+      {pendingDeactivate && (
+        <ConfirmDialog
+          open
+          title="Deactivate User"
+          message="Deactivate this user?"
+          confirmLabel="Deactivate"
+          danger
+          busy={busyAction}
+          onConfirm={confirmDeactivate}
+          onClose={() => !busyAction && setPendingDeactivate(null)}
+        />
+      )}
+
+      {pendingReset && (
+        <ConfirmDialog
+          open
+          title="Reset Password"
+          message="Reset password for this user?"
+          confirmLabel="Reset Password"
+          busy={busyAction}
+          onConfirm={confirmResetPassword}
+          onClose={() => !busyAction && setPendingReset(null)}
+        />
+      )}
     </div>
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  padding: '10px 14px', borderRadius: 6, border: '1px solid #475569', background: '#0f172a',
-  color: '#fff', fontSize: 13, boxSizing: 'border-box', outline: 'none', width: '100%',
-};
+const inputStyle = 'px-3.5 py-2.5 rounded-md border border-slate-600 bg-slate-950 text-white text-[13px] box-border outline-none w-full';
 
-const thStyle: React.CSSProperties = {
-  textAlign: 'left', padding: '12px 16px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase',
-  letterSpacing: '0.05em', color: '#94a3b8', borderBottom: '2px solid #334155',
-};
+const thStyle = 'text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400 border-b-2 border-slate-700';
 
-const tdStyle: React.CSSProperties = {
-  padding: '12px 16px', color: '#cbd5e1',
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  padding: '8px 20px', borderRadius: 6, border: 'none', background: '#3b82f6',
-  color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-};
-
-const smallDangerBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, cursor: 'pointer',
-};
-
-const smallSuccessBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: 'none', background: '#16a34a', color: '#fff', fontSize: 11, cursor: 'pointer',
-};
-
-const smallNeutralBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: '1px solid #475569', background: 'transparent', color: '#94a3b8', fontSize: 11, cursor: 'pointer',
-};
+const tdStyle = 'px-4 py-3 text-slate-300';
 
 

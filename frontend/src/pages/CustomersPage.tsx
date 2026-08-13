@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useAuth } from '../contexts/AuthHook';
 import type { CustomerItem } from '../components/CustomerAutocomplete';
 
@@ -207,46 +208,46 @@ export default function CustomersPage() {
   const validTinCount = totalCount - missingTinCount;
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', color: '#f8fafc', paddingBottom: 40 }}>
+    <div className="max-w-[1100px] mx-auto text-slate-50 pb-10">
       {/* Header Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, gap: 16, flexWrap: 'wrap' }}>
+      <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: '#f8fafc', letterSpacing: '-0.02em' }}>
+          <div className="flex items-center gap-2.5 mb-1">
+            <h1 className="text-2xl font-bold m-0 text-slate-50 tracking-[-0.02em]">
               Customer Management
             </h1>
           </div>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+          <p className="text-slate-400 m-0 text-sm">
             Manage B2B/B2C buyers, Tax Identification Numbers (TIN), business styles, and official tax addresses.
           </p>
         </div>
 
         {canEdit && (
-          <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+          <Button variant="primary" onClick={() => setShowCreateModal(true)}>
             + Add Customer
-          </button>
+          </Button>
         )}
       </div>
 
       {/* KPI Stat Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={statCardStyle}>
-          <span style={statLabelStyle}>Total Registered Customers</span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#38bdf8', marginTop: 4 }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 mb-6">
+        <div className={statCardStyle}>
+          <span className={statLabelStyle}>Total Registered Customers</span>
+          <div className="text-[26px] font-bold text-sky-400 mt-1">
             {totalCount.toLocaleString()}
           </div>
         </div>
 
-        <div style={statCardStyle}>
-          <span style={statLabelStyle}>Missing TIN Records</span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: missingTinCount > 0 ? '#f59e0b' : '#34d399', marginTop: 4 }}>
+        <div className={statCardStyle}>
+          <span className={statLabelStyle}>Missing TIN Records</span>
+          <div className={`text-[26px] font-bold mt-1 ${missingTinCount > 0 ? 'text-amber-500' : 'text-emerald-400'}`}>
             {missingTinCount.toLocaleString()}
           </div>
         </div>
 
-        <div style={statCardStyle}>
-          <span style={statLabelStyle}>B2B Buyers with Valid TIN</span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#34d399', marginTop: 4 }}>
+        <div className={statCardStyle}>
+          <span className={statLabelStyle}>B2B Buyers with Valid TIN</span>
+          <div className="text-[26px] font-bold text-emerald-400 mt-1">
             {validTinCount.toLocaleString()}
           </div>
         </div>
@@ -254,76 +255,76 @@ export default function CustomersPage() {
 
       {/* Alert Notifications */}
       {error && (
-        <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#451a03] border border-amber-500 text-amber-100 px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Error:</strong> {error}
         </div>
       )}
 
       {successMsg && (
-        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-emerald-900 border border-emerald-400 text-emerald-200 px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Success:</strong> {successMsg}
         </div>
       )}
 
       {/* Controls & Search Toolbar */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, marginBottom: 20, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: 260 }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-lg p-4 mb-5 flex gap-4 items-center flex-wrap">
+        <div className="flex-1 min-w-[260px]">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by customer name..."
-            style={inputStyle}
+            className={inputStyle}
           />
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#fef3c7', cursor: 'pointer', userSelect: 'none', background: '#334155', padding: '8px 12px', borderRadius: 6 }}>
+        <label className="flex items-center gap-2 text-[13px] text-amber-100 cursor-pointer select-none bg-slate-700 px-3 py-2 rounded-md">
           <input
             type="checkbox"
             checked={missingTinOnly}
             onChange={(e) => setMissingTinOnly(e.target.checked)}
-            style={{ cursor: 'pointer' }}
+            className="cursor-pointer"
           />
           <strong>Missing TIN Only</strong>
         </label>
 
-        <button onClick={fetchCustomers} style={secondaryBtnStyle}>
+        <Button variant="secondary" onClick={fetchCustomers}>
           Refresh
-        </button>
+        </Button>
       </div>
 
       {/* Main Table Container */}
       {loading ? (
-        <div style={cardContainerStyle}>
-          <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center', fontSize: 14 }}>
+        <div className={cardContainerStyle}>
+          <div className="text-slate-400 py-10 text-center text-sm">
             Loading customer master directory...
           </div>
         </div>
       ) : customers.length === 0 ? (
-        <div style={{ ...cardContainerStyle, textAlign: 'center', padding: 48 }}>
-          <h3 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px 0', color: '#f8fafc' }}>
+        <div className={`${cardContainerStyle} text-center p-12`}>
+          <h3 className="text-lg font-bold mb-2 text-slate-50">
             No Customers Found
           </h3>
-          <p style={{ color: '#94a3b8', fontSize: 14, margin: '0 0 20px 0', maxWidth: 460, marginInline: 'auto' }}>
+          <p className="text-slate-400 text-sm mb-5 max-w-[460px] mx-auto">
             {missingTinOnly ? 'No customer records are currently missing a Tax Identification Number (TIN).' : 'No customers match your search criteria.'}
           </p>
           {canEdit && (
-            <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
               + Register First Customer
-            </button>
+            </Button>
           )}
         </div>
       ) : (
-        <div style={{ background: '#1e293b', borderRadius: 8, border: '1px solid #334155', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+          <table className="w-full border-collapse text-[13px] text-left">
             <thead>
-              <tr style={{ background: '#0f172a', color: '#94a3b8', borderBottom: '1px solid #334155' }}>
-                <th style={{ padding: '12px 16px' }}>Customer Name</th>
-                <th style={{ padding: '12px 16px' }}>TIN Status</th>
-                <th style={{ padding: '12px 16px' }}>Business Style</th>
-                <th style={{ padding: '12px 16px' }}>Contact & Phone</th>
-                <th style={{ padding: '12px 16px' }}>Registered Address</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+              <tr className="bg-slate-950 text-slate-400 border-b border-slate-700">
+                <th className="px-4 py-3">Customer Name</th>
+                <th className="px-4 py-3">TIN Status</th>
+                <th className="px-4 py-3">Business Style</th>
+                <th className="px-4 py-3">Contact & Phone</th>
+                <th className="px-4 py-3">Registered Address</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -331,51 +332,53 @@ export default function CustomersPage() {
                 const isMissingTin = !item.tin || item.tin.trim() === '';
 
                 return (
-                  <tr key={item.customerId} style={{ borderBottom: '1px solid #334155' }}>
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: 14 }}>
+                  <tr key={item.customerId} className="border-b border-slate-700">
+                    <td className="px-4 py-3.5">
+                      <div className="font-bold text-slate-50 text-sm">
                         {item.customerName}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginTop: 2 }}>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
                         ID: {item.customerId.slice(0, 8)}...
                       </div>
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td className="px-4 py-3.5">
                       {isMissingTin ? (
-                        <span style={missingTinBadgeStyle}>
+                        <span className={missingTinBadgeStyle}>
                           Missing TIN
                         </span>
                       ) : (
-                        <span style={tinBadgeStyle}>
+                        <span className={tinBadgeStyle}>
                           {item.tin}
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#cbd5e1' }}>
+                    <td className="px-4 py-3.5 text-slate-300">
                       {item.businessStyle || '-'}
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ color: '#f8fafc', fontWeight: 600 }}>{item.contactPerson || '-'}</div>
-                      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{item.phone || item.email || ''}</div>
+                    <td className="px-4 py-3.5">
+                      <div className="text-slate-50 font-semibold">{item.contactPerson || '-'}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{item.phone || item.email || ''}</div>
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#94a3b8', maxWidth: 220, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    <td className="px-4 py-3.5 text-slate-400 max-w-[220px] truncate">
                       {item.registeredAddress || '-'}
                     </td>
-                    <td style={{ padding: '14px 16px', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="flex gap-1.5 justify-end">
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setSelectedCustomer(item)}
-                          style={secondaryBtnStyle}
                         >
                           Details
-                        </button>
+                        </Button>
                         {canEdit && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handleOpenEdit(item)}
-                            style={editBtnStyle}
                           >
                             Edit
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -389,67 +392,67 @@ export default function CustomersPage() {
 
       {/* Customer Details Modal */}
       {selectedCustomer && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <div className="flex justify-between items-start mb-4">
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+                <h2 className="text-lg font-bold mb-1 text-slate-50">
                   {selectedCustomer.customerName}
                 </h2>
-                <p style={{ color: '#94a3b8', fontSize: 12, margin: 0, fontFamily: 'monospace' }}>
+                <p className="text-slate-400 text-xs m-0 font-mono">
                   ID: {selectedCustomer.customerId}
                 </p>
               </div>
               {!selectedCustomer.tin || selectedCustomer.tin.trim() === '' ? (
-                <span style={missingTinBadgeStyle}>Missing TIN</span>
+                <span className={missingTinBadgeStyle}>Missing TIN</span>
               ) : (
-                <span style={tinBadgeStyle}>TIN: {selectedCustomer.tin}</span>
+                <span className={tinBadgeStyle}>TIN: {selectedCustomer.tin}</span>
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+            <div className="grid grid-cols-2 gap-3.5 mb-3.5">
               <div>
-                <label style={labelStyle}>Business Style</label>
-                <input type="text" value={selectedCustomer.businessStyle || '-'} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Business Style</label>
+                <input type="text" value={selectedCustomer.businessStyle || '-'} readOnly disabled className={lockedInputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Contact Person</label>
-                <input type="text" value={selectedCustomer.contactPerson || '-'} readOnly disabled style={lockedInputStyle} />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
-              <div>
-                <label style={labelStyle}>Email Address</label>
-                <input type="text" value={selectedCustomer.email || '-'} readOnly disabled style={lockedInputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Phone Number</label>
-                <input type="text" value={selectedCustomer.phone || '-'} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Contact Person</label>
+                <input type="text" value={selectedCustomer.contactPerson || '-'} readOnly disabled className={lockedInputStyle} />
               </div>
             </div>
 
-            <div style={{ marginBottom: 20 }}>
-              <label style={labelStyle}>Registered Business Address</label>
-              <textarea value={selectedCustomer.registeredAddress || '-'} readOnly disabled style={{ ...lockedInputStyle, height: 60, resize: 'none' }} />
+            <div className="grid grid-cols-2 gap-3.5 mb-3.5">
+              <div>
+                <label className={labelStyle}>Email Address</label>
+                <input type="text" value={selectedCustomer.email || '-'} readOnly disabled className={lockedInputStyle} />
+              </div>
+              <div>
+                <label className={labelStyle}>Phone Number</label>
+                <input type="text" value={selectedCustomer.phone || '-'} readOnly disabled className={lockedInputStyle} />
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <div className="mb-5">
+              <label className={labelStyle}>Registered Business Address</label>
+              <textarea value={selectedCustomer.registeredAddress || '-'} readOnly disabled className={`${lockedInputStyle} h-[60px] resize-none`} />
+            </div>
+
+            <div className="flex gap-2.5 justify-end">
               {canEdit && (
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     const c = selectedCustomer;
                     setSelectedCustomer(null);
                     handleOpenEdit(c);
                   }}
-                  style={editBtnStyle}
                 >
                   Edit Customer
-                </button>
+                </Button>
               )}
-              <button onClick={() => setSelectedCustomer(null)} style={primaryBtnStyle}>
+              <Button variant="secondary" onClick={() => setSelectedCustomer(null)}>
                 Close Details
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -457,114 +460,114 @@ export default function CustomersPage() {
 
       {/* Edit Customer Modal */}
       {editingCustomer && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold m-0 text-slate-50">
                 Edit Customer Record
               </h2>
-              <span style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>
+              <span className="text-[11px] text-slate-400 font-mono">
                 v{editingCustomer.version}
               </span>
             </div>
 
             {formError && (
-              <div style={{ background: '#7f1d1d', border: '1px solid #f87171', color: '#fecaca', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-red-900 border border-red-400 text-red-100 px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 <strong>Error:</strong> {formError}
               </div>
             )}
 
             <form onSubmit={handleSaveEdit}>
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>Customer Registered Name <span style={{ color: '#ef4444' }}>*</span></label>
+              <div className="mb-3.5">
+                <label className={labelStyle}>Customer Registered Name <span className="text-red-500">*</span></label>
                 <input
                   type="text"
                   value={editForm.customerName}
                   onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
-                  style={modalInputStyle}
+                  className={modalInputStyle}
                   required
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Tax Identification Number (TIN)</label>
+                  <label className={labelStyle}>Tax Identification Number (TIN)</label>
                   <input
                     type="text"
                     value={editForm.tin}
                     onChange={(e) => setEditForm({ ...editForm, tin: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
-                  <span style={{ fontSize: 10, color: '#64748b', marginTop: 2, display: 'block' }}>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
                     Leave blank to mark as Missing TIN
                   </span>
                 </div>
                 <div>
-                  <label style={labelStyle}>Business Style</label>
+                  <label className={labelStyle}>Business Style</label>
                   <input
                     type="text"
                     value={editForm.businessStyle}
                     onChange={(e) => setEditForm({ ...editForm, businessStyle: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Contact Person</label>
+                  <label className={labelStyle}>Contact Person</label>
                   <input
                     type="text"
                     value={editForm.contactPerson}
                     onChange={(e) => setEditForm({ ...editForm, contactPerson: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Email Address</label>
+                  <label className={labelStyle}>Email Address</label>
                   <input
                     type="email"
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
               </div>
 
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>Phone Number</label>
+              <div className="mb-3.5">
+                <label className={labelStyle}>Phone Number</label>
                 <input
                   type="text"
                   value={editForm.phone}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  style={modalInputStyle}
+                  className={modalInputStyle}
                 />
               </div>
 
-              <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>Registered Address</label>
+              <div className="mb-5">
+                <label className={labelStyle}>Registered Address</label>
                 <textarea
                   value={editForm.registeredAddress}
                   onChange={(e) => setEditForm({ ...editForm, registeredAddress: e.target.value })}
-                  style={{ ...modalInputStyle, height: 60, resize: 'vertical' }}
+                  className={`${modalInputStyle} h-[60px] resize-y`}
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+              <div className="flex gap-2.5 justify-end">
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => setEditingCustomer(null)}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Saving Changes...' : 'Save Changes'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -573,112 +576,112 @@ export default function CustomersPage() {
 
       {/* Create Customer Modal */}
       {showCreateModal && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 16px 0', color: '#f8fafc' }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <h2 className="text-lg font-bold mb-4 text-slate-50">
               Register New Customer
             </h2>
 
             {formError && (
-              <div style={{ background: '#7f1d1d', border: '1px solid #f87171', color: '#fecaca', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-red-900 border border-red-400 text-red-100 px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 <strong>Error:</strong> {formError}
               </div>
             )}
 
             <form onSubmit={handleCreateCustomer}>
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>Customer Registered Name <span style={{ color: '#ef4444' }}>*</span></label>
+              <div className="mb-3.5">
+                <label className={labelStyle}>Customer Registered Name <span className="text-red-500">*</span></label>
                 <input
                   type="text"
                   value={form.customerName}
                   onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                  style={modalInputStyle}
+                  className={modalInputStyle}
                   required
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Tax Identification Number (TIN)</label>
+                  <label className={labelStyle}>Tax Identification Number (TIN)</label>
                   <input
                     type="text"
                     value={form.tin}
                     onChange={(e) => setForm({ ...form, tin: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
-                  <span style={{ fontSize: 10, color: '#64748b', marginTop: 2, display: 'block' }}>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
                     Optional (9-14 digits, e.g. 123-456-789-000)
                   </span>
                 </div>
                 <div>
-                  <label style={labelStyle}>Business Style</label>
+                  <label className={labelStyle}>Business Style</label>
                   <input
                     type="text"
                     value={form.businessStyle}
                     onChange={(e) => setForm({ ...form, businessStyle: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Contact Person</label>
+                  <label className={labelStyle}>Contact Person</label>
                   <input
                     type="text"
                     value={form.contactPerson}
                     onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Email Address</label>
+                  <label className={labelStyle}>Email Address</label>
                   <input
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
               </div>
 
-              <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>Phone Number</label>
+              <div className="mb-3.5">
+                <label className={labelStyle}>Phone Number</label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  style={modalInputStyle}
+                  className={modalInputStyle}
                 />
               </div>
 
-              <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>Registered Address</label>
+              <div className="mb-5">
+                <label className={labelStyle}>Registered Address</label>
                 <textarea
                   value={form.registeredAddress}
                   onChange={(e) => setForm({ ...form, registeredAddress: e.target.value })}
-                  style={{ ...modalInputStyle, height: 60, resize: 'vertical' }}
+                  className={`${modalInputStyle} h-[60px] resize-y`}
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+              <div className="flex gap-2.5 justify-end">
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     setShowCreateModal(false);
                     setFormError(null);
                   }}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Creating Customer...' : 'Create Customer'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -689,147 +692,24 @@ export default function CustomersPage() {
 }
 
 // Styling definitions
-const cardContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  padding: 24,
-};
+const cardContainerStyle = 'bg-slate-900 border border-slate-700 rounded-lg p-6';
 
-const statCardStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  padding: '16px 20px',
-};
+const statCardStyle = 'bg-slate-900 border border-slate-700 rounded-lg px-5 py-4';
 
-const statLabelStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: '#94a3b8',
-  fontWeight: 600,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-};
+const statLabelStyle = 'text-xs text-slate-400 font-semibold uppercase tracking-wide';
 
-const modalOverlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0, 0, 0, 0.75)',
-  backdropFilter: 'blur(4px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-  padding: 16,
-};
+const modalOverlayStyle = 'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[100] p-4';
 
-const modalContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 10,
-  padding: 24,
-  width: '100%',
-  maxWidth: 560,
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-};
+const modalContainerStyle = 'bg-slate-900 border border-slate-700 rounded-[10px] p-6 w-full max-w-[560px] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.5)]';
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const inputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] outline-none box-border';
 
-const modalInputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const modalInputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] outline-none box-border';
 
-const lockedInputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#94a3b8',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  boxSizing: 'border-box',
-  cursor: 'not-allowed',
-};
+const lockedInputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-400 px-3 py-2 rounded-md text-[13px] box-border cursor-not-allowed';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#94a3b8',
-  marginBottom: 4,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-400 mb-1';
 
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
+const missingTinBadgeStyle = 'bg-amber-900 text-yellow-300 border border-amber-600 py-[3px] px-2 rounded text-[11px] font-bold inline-block tracking-[0.04em]';
 
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const editBtnStyle: React.CSSProperties = {
-  background: '#0284c7',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const missingTinBadgeStyle: React.CSSProperties = {
-  background: '#78350f',
-  color: '#fde047',
-  border: '1px solid #d97706',
-  padding: '3px 8px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 700,
-  display: 'inline-block',
-  letterSpacing: '0.04em',
-};
-
-const tinBadgeStyle: React.CSSProperties = {
-  background: '#0f172a',
-  color: '#38bdf8',
-  border: '1px solid #0284c7',
-  padding: '3px 8px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 600,
-  display: 'inline-block',
-  fontFamily: 'monospace',
-};
+const tinBadgeStyle = 'bg-slate-950 text-sky-400 border border-sky-600 py-[3px] px-2 rounded text-[11px] font-semibold inline-block font-mono';

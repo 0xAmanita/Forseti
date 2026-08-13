@@ -122,39 +122,27 @@ export default function FileDropzone(props: FileDropzoneProps) {
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        style={{
-          background: dragOver ? '#1e3a5f' : '#0f172a',
-          border: `2px dashed ${dragOver ? '#38bdf8' : '#334155'}`,
-          borderRadius: 10,
-          padding: '24px 20px',
-          textAlign: 'center',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          transition: 'border-color 0.15s, background 0.15s',
-        }}
+        className={[
+          'rounded-[10px] px-5 py-6 text-center transition-colors duration-150',
+          dragOver ? 'bg-[#0a5c59] border-2 border-dashed border-sky-400' : 'bg-slate-950 border-2 border-dashed border-slate-700',
+          disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+        ].join(' ')}
       >
-        <p style={{ margin: '0 0 6px 0', fontSize: 14, color: '#e2e8f0', fontWeight: 600 }}>
+        <p className="m-0 mb-1.5 text-sm text-slate-200 font-semibold">
           Upload documents
         </p>
-        <p style={{ margin: '0 0 10px 0', fontSize: 12, color: '#94a3b8' }}>
+        <p className="m-0 mb-2.5 text-xs text-slate-400">
           Drag &amp; drop files here, or{' '}
           <button
             type="button"
             disabled={disabled}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#38bdf8',
-              padding: 0,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              textDecoration: 'underline',
-            }}
+            className="bg-transparent border-none text-sky-400 p-0 text-xs font-semibold underline"
+            style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
           >
             Browse files
           </button>
         </p>
-        <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>
+        <p className="m-0 text-[11px] text-slate-500">
           PDF, JPG, PNG · Maximum {formatBytes(maxSizeBytes)}
         </p>
       </div>
@@ -164,7 +152,7 @@ export default function FileDropzone(props: FileDropzoneProps) {
         type="file"
         multiple={multiple}
         accept={accept.join(',')}
-        style={{ display: 'none' }}
+        className="hidden"
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
           if (files.length) handleFiles(files);
@@ -173,29 +161,24 @@ export default function FileDropzone(props: FileDropzoneProps) {
       />
 
       {queue.length > 0 && (
-        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="mt-3 flex flex-col gap-2">
           {queue.map((item) => (
             <div
               key={item.id}
-              style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 8, padding: '10px 12px' }}
+              className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: 12, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div className="flex justify-between items-center mb-1.5">
+                <span className="text-xs text-slate-200 overflow-hidden text-ellipsis whitespace-nowrap">
                   {item.file.name}
                 </span>
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
                   disabled={item.status === 'uploading'}
+                  className="bg-transparent border-none text-lg leading-none px-0.5 ml-2"
                   style={{
-                    background: 'transparent',
-                    border: 'none',
                     color: item.status === 'uploading' ? '#475569' : '#94a3b8',
-                    fontSize: 16,
-                    lineHeight: 1,
-                    padding: '0 2px',
                     cursor: item.status === 'uploading' ? 'not-allowed' : 'pointer',
-                    marginLeft: 8,
                   }}
                   title="Remove"
                 >
@@ -203,43 +186,29 @@ export default function FileDropzone(props: FileDropzoneProps) {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className="flex items-center gap-2.5">
                 {item.status === 'uploading' && (
-                  <div style={{ flex: 1, height: 6, background: '#1e293b', borderRadius: 3, overflow: 'hidden' }}>
+                  <div className="flex-1 h-1.5 bg-slate-900 rounded overflow-hidden">
                     <div
-                      style={{
-                        height: '100%',
-                        width: `${item.progress}%`,
-                        background: '#38bdf8',
-                        borderRadius: 3,
-                        transition: 'width 0.15s ease',
-                      }}
+                      className="h-full bg-sky-400 rounded transition-all duration-150"
+                      style={{ width: `${item.progress}%` }}
                     />
                   </div>
                 )}
 
                 {item.status === 'uploading' && (
-                  <span style={{ fontSize: 11, color: '#94a3b8', minWidth: 30, textAlign: 'right' }}>
+                  <span className="text-[11px] text-slate-400 min-w-[30px] text-right">
                     {item.progress}%
                   </span>
                 )}
 
                 {item.status === 'error' && (
-                  <div style={{ flex: 1 }}>
-                    <p style={{ margin: 0, fontSize: 12, color: '#fca5a5' }}>{item.error}</p>
+                  <div className="flex-1">
+                    <p className="m-0 text-xs text-red-300">{item.error}</p>
                     <button
                       type="button"
                       onClick={() => runUpload(item)}
-                      style={{
-                        marginTop: 4,
-                        background: '#1e293b',
-                        border: '1px solid #475569',
-                        borderRadius: 4,
-                        color: '#94a3b8',
-                        padding: '4px 10px',
-                        fontSize: 11,
-                        cursor: 'pointer',
-                      }}
+                      className="mt-1 bg-slate-900 border border-slate-600 rounded text-slate-400 px-2.5 py-1 text-[11px] cursor-pointer"
                     >
                       Retry
                     </button>
@@ -247,7 +216,7 @@ export default function FileDropzone(props: FileDropzoneProps) {
                 )}
 
                 {item.status === 'success' && (
-                  <span style={{ fontSize: 12, color: '#86efac', minWidth: 60, textAlign: 'right' }}>Uploaded</span>
+                  <span className="text-xs text-green-300 min-w-[60px] text-right">Uploaded</span>
                 )}
               </div>
             </div>
@@ -256,7 +225,7 @@ export default function FileDropzone(props: FileDropzoneProps) {
       )}
 
       {activeCount === 0 && queue.some((it) => it.status === 'success') && (
-        <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0 0' }}>
+        <p className="text-[11px] text-slate-500 mt-2">
           Attached for {queue.filter((it) => it.status === 'success').length} file(s).
         </p>
       )}

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import type { ArAgingReport, ArAgingBucketKey } from '../types';
 import {
   formatCurrency,
@@ -14,7 +15,7 @@ function todayInManila(): string {
 
 const BUCKET_COLORS: Record<ArAgingBucketKey, { bg: string; color: string; border: string }> = {
   current: { bg: '#064e3b', color: '#6ee7b7', border: '#047857' },
-  days1To30: { bg: '#1e3a8a', color: '#93c5fd', border: '#1d4ed8' },
+  days1To30: { bg: '#004b49', color: '#63c4bf', border: '#2b8a87' },
   days31To60: { bg: '#713f12', color: '#fde047', border: '#a16207' },
   days61To90: { bg: '#7c2d12', color: '#fdba74', border: '#c2410c' },
   over90: { bg: '#451a1a', color: '#fca5a5', border: '#dc2626' },
@@ -60,42 +61,42 @@ export default function ArAgingReportPage() {
   });
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px' }}>
+    <div className="mx-auto max-w-[1200px] px-4 py-6">
       {/* Header & Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+          <h1 className="m-0 text-2xl font-bold text-slate-50">
             Accounts Receivable (AR) Aging Report
           </h1>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '4px 0 0 0' }}>
+          <p className="m-0 mt-1 text-[13px] text-slate-400">
             Statutory breakdown of unpaid customer invoices by age buckets
           </p>
         </div>
 
         {/* Date Filter & Export Triggers */}
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#1e293b', padding: '6px 12px', borderRadius: 6, border: '1px solid #334155' }}>
-            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>As-of Date:</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5">
+            <span className="text-xs font-semibold text-slate-400">As-of Date:</span>
             <input
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
-              style={inputStyle}
+              className={inputStyle}
             />
           </div>
 
-          <button onClick={fetchReport} disabled={loading} style={btnSecondaryStyle}>
+          <button onClick={fetchReport} disabled={loading} className={btnSecondaryStyle}>
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
 
           {report && report.invoices.length > 0 && (
             <>
-              <button onClick={() => exportArAgingReportCsv(report)} style={btnExportStyle}>
+              <Button variant="success" onClick={() => exportArAgingReportCsv(report)}>
                 Export CSV
-              </button>
-              <button onClick={() => exportArAgingReportXlsx(report)} style={btnExportStyle}>
+              </Button>
+              <Button variant="success" onClick={() => exportArAgingReportXlsx(report)}>
                 Export Excel
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -103,36 +104,34 @@ export default function ArAgingReportPage() {
 
       {/* Loading Skeleton */}
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 18, height: 85, animation: 'pulse 1.5s infinite' }} />
+            <div key={i} className="h-[85px] animate-pulse rounded-[10px] border border-slate-700 bg-slate-900 p-[18px]" />
           ))}
         </div>
       )}
 
       {/* Error Banner */}
       {!loading && error && (
-        <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 10, padding: 20, marginBottom: 24, color: '#fca5a5' }}>
-          <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Error Loading AR Aging Report</div>
-          <div style={{ fontSize: 13, marginBottom: 12 }}>{error}</div>
-          <button onClick={fetchReport} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>
-            Try Again
-          </button>
+        <div className="mb-6 rounded-[10px] border border-red-500 bg-[#451a1a] p-5 text-red-300">
+          <div className="mb-1 text-[15px] font-bold">Error Loading AR Aging Report</div>
+          <div className="mb-3 text-[13px]">{error}</div>
+          <Button variant="danger" size="sm" onClick={fetchReport}>Try Again</Button>
         </div>
       )}
 
       {!loading && !error && report && (
         <>
           {/* Top KPI Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 24 }}>
-            <div style={{ background: '#0c2433', border: '1px solid #0ea5e9', borderRadius: 10, padding: 16 }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+          <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
+            <div className="rounded-[10px] border border-sky-500 bg-[#043f3d] p-4">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 Total AR Balance
               </div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: '#38bdf8' }}>
+              <div className="text-xl font-bold text-sky-400">
                 {formatCurrency(report.totalOutstanding)}
               </div>
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              <div className="mt-1 text-[11px] text-slate-500">
                 {report.totalInvoiceCount} Unpaid Invoices
               </div>
             </div>
@@ -144,22 +143,19 @@ export default function ArAgingReportPage() {
                 <div
                   key={b.key}
                   onClick={() => setSelectedBucket(isSelected ? 'ALL' : b.key)}
+                  className="cursor-pointer rounded-[10px] p-4 transition-all duration-150"
                   style={{
                     background: isSelected ? colorInfo.bg : '#1e293b',
                     border: `1px solid ${isSelected ? colorInfo.border : '#334155'}`,
-                    borderRadius: 10,
-                    padding: 16,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
                   }}
                 >
-                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                  <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                     {b.label}
                   </div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: colorInfo.color }}>
+                  <div className="text-lg font-bold" style={{ color: colorInfo.color }}>
                     {formatCurrency(b.totalOutstanding)}
                   </div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  <div className="mt-1 text-[11px] text-slate-500">
                     {b.count} {b.count === 1 ? 'invoice' : 'invoices'}
                   </div>
                 </div>
@@ -168,79 +164,70 @@ export default function ArAgingReportPage() {
           </div>
 
           {/* Search & Filter Bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 placeholder="Search customer, invoice #, TIN..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ ...inputStyle, width: 260 }}
+                className={`${inputStyle} w-[260px]`}
               />
               {selectedBucket !== 'ALL' && (
-                <button
-                  onClick={() => setSelectedBucket('ALL')}
-                  style={{ background: '#334155', color: '#cbd5e1', border: 'none', borderRadius: 4, padding: '6px 12px', fontSize: 12, cursor: 'pointer' }}
-                >
-                  Clear Bucket Filter
-                </button>
+                <Button variant="secondary" size="sm" onClick={() => setSelectedBucket('ALL')}>Clear Bucket Filter</Button>
               )}
             </div>
 
-            <div style={{ fontSize: 12, color: '#94a3b8' }}>
+            <div className="text-xs text-slate-400">
               Showing {filteredInvoices.length} of {report.invoices.length} invoices
             </div>
           </div>
 
           {/* Invoice Breakdown Table */}
           {filteredInvoices.length === 0 ? (
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+            <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-8 text-center text-slate-400">
               No accounts receivable invoices found matching current criteria.
             </div>
           ) : (
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+            <div className="overflow-hidden rounded-[10px] border border-slate-700 bg-slate-900">
+              <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
-                  <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    <th style={thStyle}>Invoice Number</th>
-                    <th style={thStyle}>Customer Name</th>
-                    <th style={thStyle}>Customer TIN</th>
-                    <th style={thStyle}>Invoice Date</th>
-                    <th style={thStyle}>Due Date</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>Grand Total</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>Outstanding</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}>Past Due</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}>Aging Category</th>
+                  <tr className="border-b border-slate-700 bg-slate-950 text-[11px] uppercase tracking-[0.5px] text-slate-400">
+                    <th className={thStyle}>Invoice Number</th>
+                    <th className={thStyle}>Customer Name</th>
+                    <th className={thStyle}>Customer TIN</th>
+                    <th className={thStyle}>Invoice Date</th>
+                    <th className={thStyle}>Due Date</th>
+                    <th className={`${thStyle} text-right`}>Grand Total</th>
+                    <th className={`${thStyle} text-right`}>Outstanding</th>
+                    <th className={`${thStyle} text-center`}>Past Due</th>
+                    <th className={`${thStyle} text-center`}>Aging Category</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredInvoices.map((inv) => {
                     const c = BUCKET_COLORS[inv.bucket] || { bg: '#1e293b', color: '#f8fafc', border: '#334155' };
                     return (
-                      <tr key={inv.invoiceId} style={{ borderBottom: '1px solid #334155', color: '#f1f5f9' }}>
-                        <td style={{ ...tdStyle, fontWeight: 600, color: '#38bdf8' }}>{inv.invoiceNumber}</td>
-                        <td style={tdStyle}>{inv.customerName}</td>
-                        <td style={{ ...tdStyle, color: '#94a3b8' }}>{inv.customerTin || '-'}</td>
-                        <td style={tdStyle}>{formatDate(inv.invoiceDate)}</td>
-                        <td style={tdStyle}>{formatDate(inv.dueDate)}</td>
-                        <td style={{ ...tdStyle, textAlign: 'right' }}>{formatCurrency(inv.grandTotal)}</td>
-                        <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#f8fafc' }}>
+                      <tr key={inv.invoiceId} className="border-b border-slate-700 text-slate-100">
+                        <td className={`${tdStyle} font-semibold text-sky-400`}>{inv.invoiceNumber}</td>
+                        <td className={tdStyle}>{inv.customerName}</td>
+                        <td className={`${tdStyle} text-slate-400`}>{inv.customerTin || '-'}</td>
+                        <td className={tdStyle}>{formatDate(inv.invoiceDate)}</td>
+                        <td className={tdStyle}>{formatDate(inv.dueDate)}</td>
+                        <td className={`${tdStyle} text-right`}>{formatCurrency(inv.grandTotal)}</td>
+                        <td className={`${tdStyle} text-right font-bold text-slate-50`}>
                           {formatCurrency(inv.outstandingBalance)}
                         </td>
-                        <td style={{ ...tdStyle, textAlign: 'center', color: inv.daysPastDue > 0 ? '#fca5a5' : '#6ee7b7' }}>
+                        <td className={`${tdStyle} text-center ${inv.daysPastDue > 0 ? 'text-red-300' : 'text-[#6ee7b7]'}`}>
                           {inv.daysPastDue > 0 ? `${inv.daysPastDue} days` : 'Current'}
                         </td>
-                        <td style={{ ...tdStyle, textAlign: 'center' }}>
+                        <td className={`${tdStyle} text-center`}>
                           <span
+                            className="rounded-xl px-2.5 py-0.5 text-[11px] font-semibold capitalize"
                             style={{
                               background: c.bg,
                               color: c.color,
                               border: `1px solid ${c.border}`,
-                              borderRadius: 12,
-                              padding: '2px 10px',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              textTransform: 'capitalize',
                             }}
                           >
                             {inv.bucket}
@@ -259,42 +246,12 @@ export default function ArAgingReportPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '6px 10px',
-  color: '#f1f5f9',
-  fontSize: 12,
-};
+const inputStyle =
+  'rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100';
 
-const btnSecondaryStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const btnSecondaryStyle =
+  'cursor-pointer rounded-md border-none bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-50';
 
-const btnExportStyle: React.CSSProperties = {
-  background: '#0ea5e9',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const thStyle = 'px-3.5 py-3 font-semibold';
 
-const thStyle: React.CSSProperties = {
-  padding: '12px 14px',
-  fontWeight: 600,
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: '12px 14px',
-};
+const tdStyle = 'px-3.5 py-3';

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { validateTIN } from '../utils/validation/tin';
 
 type VatType = 'VATABLE' | 'ZERO_RATED' | 'EXEMPT';
@@ -31,15 +32,13 @@ const vatTypeLabels: Record<VatType, string> = {
 
 const emptyLineItem: LineItemInput = { description: '', quantity: '1', unitPrice: '0', vatType: 'VATABLE' };
 
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a', border: '1px solid #334155', borderRadius: 4, padding: '8px 12px', color: '#f1f5f9', fontSize: 13, width: '100%', boxSizing: 'border-box',
-};
+const inputStyle =
+  'bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 text-[13px] w-full box-border';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: '#94a3b8', marginBottom: 4, fontWeight: 500,
-};
+const labelStyle =
+  'block text-[11px] text-slate-400 mb-1 font-medium';
 
-const selectStyle: React.CSSProperties = { ...inputStyle, background: '#0f172a' };
+const selectStyle = inputStyle;
 
 const formatCurrency = (n: number): string => '₱' + (isNaN(n) ? 0 : n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -207,158 +206,158 @@ export default function PurchaseInvoiceCreatePage() {
   };
 
   return (
-    <div style={{ color: '#f1f5f9', maxWidth: 760, margin: '0 auto' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>New Purchase Invoice</h1>
-        <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>Record a supplier invoice. EWT is computed after creation.</p>
+    <div className="text-slate-100 max-w-[760px] mx-auto">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold m-0 mb-1 text-slate-50">New Purchase Invoice</h1>
+        <p className="text-slate-400 m-0 text-sm">Record a supplier invoice. EWT is computed after creation.</p>
       </div>
 
       {success && (
-        <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{success}</div>
+        <div className="bg-green-900 text-green-300 px-4 py-2.5 rounded-md text-[13px] mb-4">{success}</div>
       )}
       {submitError && (
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{submitError}</div>
+        <div className="bg-red-900 text-red-300 px-4 py-2.5 rounded-md text-[13px] mb-4">{submitError}</div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 20 }}>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-          <h2 style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '0 0 16px 0' }}>Supplier</h2>
-          <div style={{ marginBottom: 12 }}>
-            <label style={labelStyle}>Supplier *</label>
-            <div style={{ position: 'relative' }}>
+      <form onSubmit={handleSubmit} className="grid gap-5">
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+          <h2 className="text-[13px] text-slate-400 uppercase tracking-[0.5px] m-0 mb-4">Supplier</h2>
+          <div className="mb-3">
+            <label className={labelStyle}>Supplier *</label>
+            <div className="relative">
               <input
                 value={supplierQuery}
                 onChange={(e) => { setSupplierQuery(e.target.value); setSuppliersOpen(true); if (selectedSupplier) clearSupplier(); }}
                 onFocus={() => { setSuppliersOpen(true); fetchSuppliers(supplierQuery); }}
                 onBlur={() => setTimeout(() => setSuppliersOpen(false), 150)}
-                style={inputStyle}
+                className={inputStyle}
                 placeholder="Search supplier by name"
               />
               {suppliersOpen && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#0f172a', border: '1px solid #334155', borderRadius: 6, marginTop: 4, maxHeight: 220, overflowY: 'auto', zIndex: 20 }}>
-                  {suppliersLoading && <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: '#64748b' }}>Loading...</p>}
-                  {!suppliersLoading && suppliers.length === 0 && <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: '#64748b' }}>No suppliers found</p>}
+                <div className="absolute top-full left-0 right-0 bg-slate-950 border border-slate-700 rounded-md mt-1 max-h-[220px] overflow-y-auto z-20">
+                  {suppliersLoading && <p className="m-0 px-3 py-2 text-xs text-slate-500">Loading...</p>}
+                  {!suppliersLoading && suppliers.length === 0 && <p className="m-0 px-3 py-2 text-xs text-slate-500">No suppliers found</p>}
                   {suppliers.map((s) => (
                     <button
                       key={s.supplierId}
                       type="button"
                       onMouseDown={() => pickSupplier(s)}
-                      style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 'none', padding: '8px 12px', cursor: 'pointer', color: '#e2e8f0' }}
+                      className="block w-full text-left bg-transparent border-none px-3 py-2 cursor-pointer text-slate-200"
                     >
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{s.registeredName || s.name}</div>
-                      <div style={{ fontSize: 11, color: '#94a3b8' }}>TIN: {s.tin || '\u2014'} {s.defaultAtcCode ? `· Default ATC: ${s.defaultAtcCode}` : ''} {s.defaultEwtRate !== undefined ? `· Default EWT: ${(s.defaultEwtRate * 100).toFixed(1)}%` : ''}</div>
+                      <div className="text-[13px] font-semibold">{s.registeredName || s.name}</div>
+                      <div className="text-[11px] text-slate-400">TIN: {s.tin || '\u2014'} {s.defaultAtcCode ? `· Default ATC: ${s.defaultAtcCode}` : ''} {s.defaultEwtRate !== undefined ? `· Default EWT: ${(s.defaultEwtRate * 100).toFixed(1)}%` : ''}</div>
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            {errors.supplier && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.supplier}</div>}
+            {errors.supplier && <div className="text-red-300 text-xs mt-1">{errors.supplier}</div>}
           </div>
 
           {selectedSupplier && (
-            <div style={{ background: '#0f172a', borderRadius: 6, padding: '10px 14px', marginBottom: 16, border: '1px solid #334155' }}>
-              <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{form.supplierName}</span> · TIN: {form.supplierTin || '\u2014'}
+            <div className="bg-slate-950 rounded-md px-3.5 py-2.5 mb-4 border border-slate-700">
+              <div className="text-xs text-slate-400">
+                <span className="text-slate-200 font-semibold">{form.supplierName}</span> · TIN: {form.supplierTin || '\u2014'}
               </div>
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              <div className="text-[11px] text-slate-500 mt-1">
                 Supplier default ATC: {selectedSupplier.defaultAtcCode || '\u2014'} · Default EWT rate: {selectedSupplier.defaultEwtRate !== undefined ? (selectedSupplier.defaultEwtRate * 100).toFixed(1) + '%' : '\u2014'} (used unless overridden below)
               </div>
             </div>
           )}
         </div>
 
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-          <h2 style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '0 0 16px 0' }}>Invoice Details</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 16 }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+          <h2 className="text-[13px] text-slate-400 uppercase tracking-[0.5px] m-0 mb-4">Invoice Details</h2>
+          <div className="grid grid-cols-3 gap-3 mb-4">
             <div>
-              <label style={labelStyle}>Supplier Invoice # *</label>
-              <input name="supplierInvoiceNumber" value={form.supplierInvoiceNumber} onChange={handleFormChange} style={inputStyle} placeholder="e.g. SI-2026-001" />
-              {errors.supplierInvoiceNumber && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.supplierInvoiceNumber}</div>}
+              <label className={labelStyle}>Supplier Invoice # *</label>
+              <input name="supplierInvoiceNumber" value={form.supplierInvoiceNumber} onChange={handleFormChange} className={inputStyle} placeholder="e.g. SI-2026-001" />
+              {errors.supplierInvoiceNumber && <div className="text-red-300 text-xs mt-1">{errors.supplierInvoiceNumber}</div>}
             </div>
             <div>
-              <label style={labelStyle}>Invoice Date *</label>
-              <input name="invoiceDate" type="date" value={form.invoiceDate} onChange={handleFormChange} style={inputStyle} />
-              {errors.invoiceDate && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.invoiceDate}</div>}
+              <label className={labelStyle}>Invoice Date *</label>
+              <input name="invoiceDate" type="date" value={form.invoiceDate} onChange={handleFormChange} className={inputStyle} />
+              {errors.invoiceDate && <div className="text-red-300 text-xs mt-1">{errors.invoiceDate}</div>}
             </div>
             <div>
-              <label style={labelStyle}>Due Date *</label>
-              <input name="dueDate" type="date" value={form.dueDate} onChange={handleFormChange} style={inputStyle} />
-              {errors.dueDate && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.dueDate}</div>}
+              <label className={labelStyle}>Due Date *</label>
+              <input name="dueDate" type="date" value={form.dueDate} onChange={handleFormChange} className={inputStyle} />
+              {errors.dueDate && <div className="text-red-300 text-xs mt-1">{errors.dueDate}</div>}
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+          <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
-              <label style={labelStyle}>Supplier TIN *</label>
-              <input name="supplierTin" value={form.supplierTin} onChange={handleFormChange} style={inputStyle} placeholder="000-000-000-000" />
-              {errors.supplierTin && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.supplierTin}</div>}
+              <label className={labelStyle}>Supplier TIN *</label>
+              <input name="supplierTin" value={form.supplierTin} onChange={handleFormChange} className={inputStyle} placeholder="000-000-000-000" />
+              {errors.supplierTin && <div className="text-red-300 text-xs mt-1">{errors.supplierTin}</div>}
             </div>
             <div>
-              <label style={labelStyle}>Supplier Address</label>
-              <input name="supplierAddress" value={form.supplierAddress} onChange={handleFormChange} style={inputStyle} placeholder="Full address" />
+              <label className={labelStyle}>Supplier Address</label>
+              <input name="supplierAddress" value={form.supplierAddress} onChange={handleFormChange} className={inputStyle} placeholder="Full address" />
             </div>
           </div>
           <div>
-            <label style={labelStyle}>Notes (optional)</label>
-            <textarea name="notes" value={form.notes} onChange={handleFormChange} style={{ ...inputStyle, resize: 'vertical', minHeight: 50 }} placeholder="Additional notes" />
+            <label className={labelStyle}>Notes (optional)</label>
+            <textarea name="notes" value={form.notes} onChange={handleFormChange} className={`${inputStyle} resize-y min-h-[50px]`} placeholder="Additional notes" />
           </div>
         </div>
 
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>Line Items *</h2>
-            <button type="button" onClick={addLineItem} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>+ Add Line</button>
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="text-[13px] text-slate-400 uppercase tracking-[0.5px] m-0">Line Items *</h2>
+            <Button variant="subtle" size="sm" type="button" onClick={addLineItem}>+ Add Line</Button>
           </div>
           {lineItems.map((li, idx) => (
-            <div key={idx} style={{ border: '1px solid #334155', borderRadius: 6, padding: 12, marginBottom: 8, background: '#0f172a' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '110px 3fr 1fr 1fr 36px', gap: 8, alignItems: 'center' }}>
-                <select value={li.vatType} onChange={(e) => handleLineItemChange(idx, 'vatType', e.target.value as VatType)} style={selectStyle}>
+            <div key={idx} className="border border-slate-700 rounded-md p-3 mb-2 bg-slate-950">
+              <div className="grid grid-cols-[110px_3fr_1fr_1fr_36px] gap-2 items-center">
+                <select value={li.vatType} onChange={(e) => handleLineItemChange(idx, 'vatType', e.target.value as VatType)} className={selectStyle}>
                   {(Object.keys(vatTypeLabels) as VatType[]).map((v) => (
                     <option key={v} value={v}>{vatTypeLabels[v]}</option>
                   ))}
                 </select>
                 <div>
-                  <input value={li.description} onChange={(e) => handleLineItemChange(idx, 'description', e.target.value)} style={inputStyle} placeholder="Description" />
-                  {errors[`description-${idx}`] && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors[`description-${idx}`]}</div>}
+                  <input value={li.description} onChange={(e) => handleLineItemChange(idx, 'description', e.target.value)} className={inputStyle} placeholder="Description" />
+                  {errors[`description-${idx}`] && <div className="text-red-300 text-xs mt-1">{errors[`description-${idx}`]}</div>}
                 </div>
                 <div>
-                  <input type="number" min="1" value={li.quantity} onChange={(e) => handleLineItemChange(idx, 'quantity', e.target.value)} style={inputStyle} placeholder="Qty" />
-                  {errors[`quantity-${idx}`] && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors[`quantity-${idx}`]}</div>}
+                  <input type="number" min="1" value={li.quantity} onChange={(e) => handleLineItemChange(idx, 'quantity', e.target.value)} className={inputStyle} placeholder="Qty" />
+                  {errors[`quantity-${idx}`] && <div className="text-red-300 text-xs mt-1">{errors[`quantity-${idx}`]}</div>}
                 </div>
                 <div>
-                  <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} style={inputStyle} placeholder="Price" />
-                  {errors[`unitPrice-${idx}`] && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors[`unitPrice-${idx}`]}</div>}
+                  <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} className={inputStyle} placeholder="Price" />
+                  {errors[`unitPrice-${idx}`] && <div className="text-red-300 text-xs mt-1">{errors[`unitPrice-${idx}`]}</div>}
                 </div>
-                <button type="button" onClick={() => removeLineItem(idx)} disabled={lineItems.length <= 1} style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: 18, cursor: 'pointer', padding: 0 }}>&times;</button>
+                <button type="button" onClick={() => removeLineItem(idx)} disabled={lineItems.length <= 1} className="bg-transparent border-none text-red-500 text-lg cursor-pointer p-0">&times;</button>
               </div>
             </div>
           ))}
-          {errors.lineItems && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.lineItems}</div>}
+          {errors.lineItems && <div className="text-red-300 text-xs mt-1">{errors.lineItems}</div>}
 
           {lineItems.length > 0 && (
-            <div style={{ background: '#1e293b', borderRadius: 6, padding: 12, marginTop: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>Subtotal</span><span>{formatCurrency(calcSubtotal())}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>VAT ({(activeVatRate * 100).toFixed(0)}%)</span><span>{formatCurrency(calcVat())}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: '#38bdf8' }}><span>Amount Due (before EWT)</span><span>{formatCurrency(calcSubtotal() + calcVat())}</span></div>
-              <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0 0' }}>Withholding tax (EWT) is computed by the system after the invoice is created.</p>
+            <div className="bg-slate-900 rounded-md p-3 mt-3">
+              <div className="flex justify-between text-[13px] text-slate-400 mb-1"><span>Subtotal</span><span>{formatCurrency(calcSubtotal())}</span></div>
+              <div className="flex justify-between text-[13px] text-slate-400 mb-1"><span>VAT ({(activeVatRate * 100).toFixed(0)}%)</span><span>{formatCurrency(calcVat())}</span></div>
+              <div className="flex justify-between text-[15px] font-bold text-sky-400"><span>Amount Due (before EWT)</span><span>{formatCurrency(calcSubtotal() + calcVat())}</span></div>
+              <p className="text-[11px] text-slate-500 m-0 mt-2">Withholding tax (EWT) is computed by the system after the invoice is created.</p>
             </div>
           )}
         </div>
 
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
-          <h2 style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '0 0 12px 0' }}>EWT Configuration</h2>
-          <label style={labelStyle}>Invoice-level ATC override (optional)</label>
-          <input name="atcCode" value={form.atcCode} onChange={handleFormChange} style={{ ...inputStyle, textTransform: 'uppercase' }} placeholder="e.g. WC160" />
-          <p style={{ fontSize: 11, color: '#64748b', margin: '6px 0 0 0' }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-5">
+          <h2 className="text-[13px] text-slate-400 uppercase tracking-[0.5px] m-0 mb-3">EWT Configuration</h2>
+          <label className={labelStyle}>Invoice-level ATC override (optional)</label>
+          <input name="atcCode" value={form.atcCode} onChange={handleFormChange} className={`${inputStyle} uppercase`} placeholder="e.g. WC160" />
+          <p className="text-[11px] text-slate-500 m-0 mt-1.5">
             Overrides the supplier&apos;s default ATC for this invoice only. Leave blank to use the supplier&apos;s default when available.
           </p>
-          {errors.atcCode && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 4 }}>{errors.atcCode}</div>}
+          {errors.atcCode && <div className="text-red-300 text-xs mt-1">{errors.atcCode}</div>}
         </div>
 
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '10px 20px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
-          <button type="submit" disabled={saving} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer' }}>
+        <div className="flex gap-2.5 justify-end">
+          <Button variant="secondary" type="button" onClick={() => navigate('/purchase-invoices')}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={saving}>
             {saving ? 'Creating...' : 'Create Purchase Invoice'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>
