@@ -82,16 +82,16 @@ export default function Bir2307DetailPage() {
   }
 
   if (isLoading) {
-    return <div style={{ color: '#fff', padding: 40, textAlign: 'center' }}>Loading BIR Form 2307 Official Certificate...</div>;
+    return <div className="p-10 text-center text-white">Loading BIR Form 2307 Official Certificate...</div>;
   }
 
   if (error || !cert) {
     return (
-      <div style={{ color: '#fff', padding: 24 }}>
-        <Button variant="secondary" onClick={() => navigate('/withholding-tax/2307')} style={{ marginBottom: 16 }}>
+      <div className="p-6 text-white">
+        <Button variant="secondary" onClick={() => navigate('/withholding-tax/2307')} className="mb-4">
           Back to Certificates
         </Button>
-        <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 16, borderRadius: 6 }}>
+        <div className="rounded-md border border-red-900 bg-[#451a1a] p-4 text-red-300">
           {error || 'Certificate not found'}
         </div>
       </div>
@@ -99,14 +99,14 @@ export default function Bir2307DetailPage() {
   }
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div className="text-slate-100">
       {/* Action Bar */}
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+      <div className="no-print mb-5 flex items-center justify-between">
         <Button variant="secondary" onClick={() => navigate('/withholding-tax/2307')}>
           Back to Certificates
         </Button>
 
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div className="flex gap-3">
           <Button variant="success" onClick={handleDownloadPdf} disabled={downloading}>
             {downloading ? 'Downloading...' : 'Download'}
           </Button>
@@ -118,32 +118,21 @@ export default function Bir2307DetailPage() {
       </div>
 
       {/* Official Filled BIR Form No. 2307 Preview */}
-      <div style={{ background: '#0f172a', padding: 16, borderRadius: 12, border: '1px solid #334155', maxWidth: 960, margin: '0 auto' }}>
+      <div className="mx-auto max-w-[960px] rounded-xl border border-slate-700 bg-slate-950 p-4">
         {pdfBlobUrl ? (
           <object
             data={pdfBlobUrl}
             type="application/pdf"
-            style={{
-              width: '100%',
-              height: '980px',
-              border: 'none',
-              borderRadius: 8,
-              background: '#525659',
-            }}
+            className="h-[980px] w-full rounded-lg border-none bg-[#525659]"
           >
             <embed
               src={pdfBlobUrl}
               type="application/pdf"
-              style={{
-                width: '100%',
-                height: '980px',
-                border: 'none',
-                borderRadius: 8,
-              }}
+              className="h-[980px] w-full rounded-lg border-none"
             />
           </object>
         ) : (
-          <div style={{ color: '#94a3b8', padding: 60, textAlign: 'center', fontSize: 14 }}>
+          <div className="p-15 text-center text-sm text-slate-400">
             Loading filled official BIR 2307 PDF preview...
           </div>
         )}

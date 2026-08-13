@@ -31,7 +31,7 @@ import Layout from './components/Layout';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) return <div style={{ color: '#fff', padding: 40 }}>Loading...</div>;
+  if (isLoading) return <div className="text-white p-10">Loading...</div>;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Layout>{children}</Layout>;
 }

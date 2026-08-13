@@ -153,14 +153,14 @@ export default function Bir2307CertificatesPage() {
   const totalTaxWithheld = certs.reduce((sum, c) => sum + (c.totalTaxWithheld || 0), 0);
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div className="text-slate-100">
       {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+          <h1 className="m-0 mb-1 text-2xl font-bold text-slate-50">
             BIR Form 2307 Certificates
           </h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+          <p className="m-0 text-sm text-slate-400">
             Certificate of Creditable Tax Withheld at Source (Expanded Withholding Tax)
           </p>
         </div>
@@ -170,61 +170,61 @@ export default function Bir2307CertificatesPage() {
       </div>
 
       {/* Summary KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+        <div className="rounded-md border border-slate-700 bg-slate-900 p-4">
+          <div className="text-xs font-semibold uppercase text-slate-400">
             Total Certificates Issued
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', marginTop: 4 }}>
+          <div className="mt-1 text-2xl font-bold text-slate-50">
             {certs.length}
           </div>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="rounded-md border border-slate-700 bg-slate-900 p-4">
+          <div className="text-xs font-semibold uppercase text-slate-400">
             Total EWT Withheld
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>
+          <div className="mt-1 text-2xl font-bold text-[#4ade80]">
             ₱{totalTaxWithheld.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
           </div>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="rounded-md border border-slate-700 bg-slate-900 p-4">
+          <div className="text-xs font-semibold uppercase text-slate-400">
             Eligible Posted Invoices
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#60a5fa', marginTop: 4 }}>
+          <div className="mt-1 text-2xl font-bold text-[#60a5fa]">
             {eligibleInvoices.length}
           </div>
         </div>
       </div>
 
       {/* Filters & Search Bar (WT-02-BE) */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, marginBottom: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, alignItems: 'end' }}>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] items-end gap-4 rounded-md border border-slate-700 bg-slate-900 p-4">
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Search Supplier:</label>
+          <label className="mb-1 block text-xs text-slate-400">Search Supplier:</label>
           <input
             type="text"
             placeholder="Supplier name or TIN..."
             value={searchSupplier}
             onChange={(e) => setSearchSupplier(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Certificate / Inv Ref:</label>
+          <label className="mb-1 block text-xs text-slate-400">Certificate / Inv Ref:</label>
           <input
             type="text"
             placeholder="2307 or Inv Number..."
             value={searchCertNum}
             onChange={(e) => setSearchCertNum(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Quarter:</label>
+          <label className="mb-1 block text-xs text-slate-400">Quarter:</label>
           <select
             value={selectedQuarter}
             onChange={(e) => setSelectedQuarter(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           >
             <option value="all">All Quarters</option>
             <option value="1">Q1 (Jan - Mar)</option>
@@ -234,93 +234,93 @@ export default function Bir2307CertificatesPage() {
           </select>
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Tax Year:</label>
+          <label className="mb-1 block text-xs text-slate-400">Tax Year:</label>
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           >
             <option value={2026}>2026</option>
             <option value={2025}>2025</option>
           </select>
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Date From:</label>
+          <label className="mb-1 block text-xs text-slate-400">Date From:</label>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Date To:</label>
+          <label className="mb-1 block text-xs text-slate-400">Date To:</label>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-[13px] box-border text-white"
           />
         </div>
       </div>
 
       {error && (
-        <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 12, borderRadius: 6, marginBottom: 20 }}>
+        <div className="mb-5 rounded-md border border-red-900 bg-[#451a1a] p-3 text-red-300">
           ⚠️ {error}
         </div>
       )}
 
       {/* Table Container */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+      <div className="overflow-hidden rounded-md border border-slate-700 bg-slate-900">
+        <table className="w-full border-collapse text-left text-[13px]">
           <thead>
-            <tr style={{ background: '#0f172a', color: '#94a3b8', borderBottom: '1px solid #334155' }}>
-              <th style={{ padding: '12px 16px' }}>Certificate No.</th>
-              <th style={{ padding: '12px 16px' }}>Invoice Ref</th>
-              <th style={{ padding: '12px 16px' }}>Supplier / Payee</th>
-              <th style={{ padding: '12px 16px' }}>Quarter / Period</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>Gross Payment</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>EWT Withheld</th>
-              <th style={{ padding: '12px 16px', textAlign: 'center' }}>Actions</th>
+            <tr className="border-b border-slate-700 bg-slate-950 text-slate-400">
+              <th className="px-4 py-3">Certificate No.</th>
+              <th className="px-4 py-3">Invoice Ref</th>
+              <th className="px-4 py-3">Supplier / Payee</th>
+              <th className="px-4 py-3">Quarter / Period</th>
+              <th className="px-4 py-3 text-right">Gross Payment</th>
+              <th className="px-4 py-3 text-right">EWT Withheld</th>
+              <th className="px-4 py-3 text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} className="p-6 text-center text-slate-400">
                   Loading BIR 2307 certificates...
                 </td>
               </tr>
             ) : certs.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} className="p-8 text-center text-slate-400">
                   No BIR Form 2307 certificates generated yet.
                 </td>
               </tr>
             ) : (
               certs.map((c) => (
-                <tr key={c.certificateId} style={{ borderBottom: '1px solid #334155' }}>
-                  <td style={{ padding: '12px 16px', fontWeight: 600, color: '#60a5fa' }}>
+                <tr key={c.certificateId} className="border-b border-slate-700">
+                  <td className="px-4 py-3 font-semibold text-[#60a5fa]">
                     {c.certificateNumber}
                   </td>
-                  <td style={{ padding: '12px 16px', color: '#cbd5e1' }}>
+                  <td className="px-4 py-3 text-slate-300">
                     {c.supplierInvoiceNumber}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <div style={{ fontWeight: 600 }}>{c.payee.name}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>TIN: {c.payee.tin}</div>
+                  <td className="px-4 py-3">
+                    <div className="font-semibold">{c.payee.name}</div>
+                    <div className="text-[11px] text-slate-400">TIN: {c.payee.tin}</div>
                   </td>
-                  <td style={{ padding: '12px 16px', color: '#cbd5e1' }}>
+                  <td className="px-4 py-3 text-slate-300">
                     Q{c.quarter} {c.year} ({c.periodFrom} to {c.periodTo})
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600 }}>
+                  <td className="px-4 py-3 text-right font-semibold">
                     ₱{c.totalGrossPayment?.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700, color: '#4ade80' }}>
+                  <td className="px-4 py-3 text-right font-bold text-[#4ade80]">
                     ₱{c.totalTaxWithheld?.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                    <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+                  <td className="px-4 py-3 text-center">
+                    <div className="flex justify-center gap-1.5">
                       <Button variant="secondary" size="sm" onClick={() => navigate(`/withholding-tax/2307/${c.certificateId}`)}>
                         View
                       </Button>
@@ -338,28 +338,28 @@ export default function Bir2307CertificatesPage() {
 
       {/* Modal: Generate Certificate */}
       {isModalOpen && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 24, width: '100%', maxWidth: 540 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 16px 0', color: '#f8fafc' }}>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70">
+          <div className="w-full max-w-[540px] rounded-[10px] border border-slate-700 bg-slate-900 p-6">
+            <h2 className="m-0 mb-4 text-lg font-bold text-slate-50">
               Generate BIR Form No. 2307
             </h2>
 
             {genError && (
-              <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 10, borderRadius: 6, fontSize: 13, marginBottom: 16 }}>
+              <div className="mb-4 rounded-md border border-red-900 bg-[#451a1a] p-2.5 text-[13px] text-red-300">
                 ⚠️ {genError}
               </div>
             )}
 
             <form onSubmit={handleGenerateCertificate}>
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 6, fontWeight: 600 }}>
+              <div className="mb-4">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-400">
                   Select Posted Purchase Invoice *
                 </label>
                 <select
                   value={selectedInvoiceId}
                   onChange={(e) => setSelectedInvoiceId(e.target.value)}
                   required
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 6, padding: '10px 12px', fontSize: 13 }}
+                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-[13px] text-white"
                 >
                   <option value="">-- Choose Eligible Invoice --</option>
                   {eligibleInvoices.map((inv) => (
@@ -370,8 +370,8 @@ export default function Bir2307CertificatesPage() {
                 </select>
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 6, fontWeight: 600 }}>
+              <div className="mb-4">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-400">
                   Authorized Signatory Name (Optional)
                 </label>
                 <input
@@ -379,12 +379,12 @@ export default function Bir2307CertificatesPage() {
                   placeholder="e.g. JUAN DELA CRUZ"
                   value={signatoryName}
                   onChange={(e) => setSignatoryName(e.target.value)}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 6, padding: '10px 12px', fontSize: 13, boxSizing: 'border-box' }}
+                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-[13px] box-border text-white"
                 />
               </div>
 
-              <div style={{ marginBottom: 24 }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 6, fontWeight: 600 }}>
+              <div className="mb-6">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-400">
                   Signatory Title (Optional)
                 </label>
                 <input
@@ -392,11 +392,11 @@ export default function Bir2307CertificatesPage() {
                   placeholder="e.g. CHIEF FINANCIAL OFFICER"
                   value={signatoryTitle}
                   onChange={(e) => setSignatoryTitle(e.target.value)}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 6, padding: '10px 12px', fontSize: 13, boxSizing: 'border-box' }}
+                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-[13px] box-border text-white"
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+              <div className="flex justify-end gap-3">
                 <Button variant="secondary" type="button" onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </Button>

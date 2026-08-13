@@ -122,26 +122,26 @@ export default function AccountingPeriodsPage() {
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px' }}>
+    <div className="max-w-[1200px] mx-auto px-4 py-6">
       {/* Header Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+          <h1 className="text-2xl font-bold text-slate-50 m-0">
             Accounting Period Locking Management
           </h1>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '4px 0 0 0' }}>
+          <p className="text-[13px] text-slate-400 mt-1">
             EOPT Act anti-backdating period lock controls &amp; statutory compliance audit trail
           </p>
         </div>
 
         {/* Year Selector Bar */}
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#1e293b', padding: '6px 12px', borderRadius: 6, border: '1px solid #334155' }}>
-            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>Calendar Year:</span>
+        <div className="flex gap-3 items-center">
+          <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-md border border-slate-700">
+            <span className="text-xs text-slate-400 font-semibold">Calendar Year:</span>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              style={selectStyle}
+              className={selectStyle}
             >
               {[currentYear - 2, currentYear - 1, currentYear, currentYear + 1].map((y) => (
                 <option key={y} value={y}>
@@ -159,9 +159,9 @@ export default function AccountingPeriodsPage() {
 
       {/* Action Notification Banner */}
       {actionSuccess && (
-        <div style={{ background: '#064e3b', border: '1px solid #059669', borderRadius: 8, padding: '12px 16px', marginBottom: 20, color: '#6ee7b7', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="bg-emerald-900 border border-emerald-600 rounded-lg px-4 py-3 mb-5 text-emerald-300 flex justify-between items-center">
           <span>{actionSuccess}</span>
-          <button onClick={() => setActionSuccess(null)} style={{ background: 'transparent', border: 'none', color: '#6ee7b7', cursor: 'pointer', fontWeight: 700 }}>
+          <button onClick={() => setActionSuccess(null)} className="bg-transparent border-none text-emerald-300 cursor-pointer font-bold">
             ✕
           </button>
         </div>
@@ -169,24 +169,24 @@ export default function AccountingPeriodsPage() {
 
       {/* Error Alert Banner */}
       {!loading && error && !modalType && (
-        <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 8, padding: '14px 18px', marginBottom: 20, color: '#fca5a5' }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>Error Fetching Accounting Periods</div>
-          <div style={{ fontSize: 13, marginTop: 2 }}>{error}</div>
+        <div className="bg-[#451a1a] border border-red-500 rounded-lg px-[18px] py-3.5 mb-5 text-red-300">
+          <div className="font-bold text-sm">Error Fetching Accounting Periods</div>
+          <div className="text-[13px] mt-0.5">{error}</div>
         </div>
       )}
 
       {/* Loading Skeleton Grid */}
       {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
-            <div key={i} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, height: 130, padding: 16, animation: 'pulse 1.5s infinite' }} />
+            <div key={i} className="bg-slate-900 border border-slate-700 rounded-[10px] h-[130px] p-4 animate-pulse" />
           ))}
         </div>
       )}
 
       {/* Period Cards Grid */}
       {!loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
           {periods.map((p) => {
             const monthName = MONTH_NAMES[p.month - 1] || p.period;
             const isLocked = p.status === 'LOCKED';
@@ -194,37 +194,19 @@ export default function AccountingPeriodsPage() {
             return (
               <div
                 key={p.period}
-                style={{
-                  background: isLocked ? '#1a1f2c' : '#1e293b',
-                  border: `1px solid ${isLocked ? '#dc2626' : '#334155'}`,
-                  borderRadius: 10,
-                  padding: 18,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: isLocked ? '0 4px 12px rgba(220, 38, 38, 0.08)' : 'none',
-                }}
+                className={`rounded-[10px] p-[18px] flex flex-col justify-between ${isLocked ? 'bg-[#1a1f2c] border border-red-600 shadow-[0_4px_12px_rgba(220,38,38,0.08)]' : 'bg-slate-900 border border-slate-700'}`}
               >
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div className="flex justify-between items-center mb-2.5">
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
+                      <div className="text-base font-bold text-slate-50">
                         {monthName} {p.year}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>Period Code: {p.period}</div>
+                      <div className="text-[11px] text-slate-500">Period Code: {p.period}</div>
                     </div>
 
                     <span
-                      style={{
-                        background: isLocked ? '#451a1a' : '#064e3b',
-                        color: isLocked ? '#fca5a5' : '#6ee7b7',
-                        border: `1px solid ${isLocked ? '#ef4444' : '#059669'}`,
-                        borderRadius: 12,
-                        padding: '3px 10px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        letterSpacing: '0.5px',
-                      }}
+                      className={`rounded-xl px-2.5 py-[3px] text-[11px] font-bold tracking-[0.5px] ${isLocked ? 'bg-[#451a1a] text-red-300 border border-red-500' : 'bg-emerald-900 text-emerald-300 border border-emerald-600'}`}
                     >
                       {p.status}
                     </span>
@@ -232,20 +214,20 @@ export default function AccountingPeriodsPage() {
 
                   {/* Lock Details / Audit Info */}
                   {isLocked ? (
-                    <div style={{ background: '#0f172a', borderRadius: 6, padding: '10px 12px', fontSize: 11, color: '#94a3b8', marginBottom: 14 }}>
-                      <div><strong style={{ color: '#cbd5e1' }}>Locked At:</strong> {p.lockedAt ? formatDate(p.lockedAt) : '-'}</div>
-                      <div><strong style={{ color: '#cbd5e1' }}>Locked By:</strong> {p.lockedByEmail || p.lockedBy || 'Admin'}</div>
+                    <div className="bg-slate-950 rounded-md px-3 py-2.5 text-[11px] text-slate-400 mb-3.5">
+                      <div><strong className="text-slate-300">Locked At:</strong> {p.lockedAt ? formatDate(p.lockedAt) : '-'}</div>
+                      <div><strong className="text-slate-300">Locked By:</strong> {p.lockedByEmail || p.lockedBy || 'Admin'}</div>
                       {p.lockReason && (
-                        <div style={{ marginTop: 4, fontStyle: 'italic', color: '#fca5a5' }}>
+                        <div className="mt-1 italic text-red-300">
                           "{p.lockReason}"
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div style={{ background: '#0f172a', borderRadius: 6, padding: '10px 12px', fontSize: 11, color: '#64748b', marginBottom: 14 }}>
+                    <div className="bg-slate-950 rounded-md px-3 py-2.5 text-[11px] text-slate-500 mb-3.5">
                       Open for transaction entry &amp; status modifications.
                       {p.unlockedAt && (
-                        <div style={{ marginTop: 4, color: '#94a3b8' }}>
+                        <div className="mt-1 text-slate-400">
                           Last unlocked on {formatDate(p.unlockedAt)} by {p.unlockedByEmail || 'Admin'}
                         </div>
                       )}
@@ -259,7 +241,7 @@ export default function AccountingPeriodsPage() {
                     <Button
                       variant="danger"
                       onClick={() => openLockModal(p)}
-                      style={{ width: '100%' }}
+                      className="w-full"
                     >
                       Lock Period
                     </Button>
@@ -269,14 +251,14 @@ export default function AccountingPeriodsPage() {
                     <Button
                       variant="secondary"
                       onClick={() => openUnlockModal(p)}
-                      style={{ width: '100%' }}
+                      className="w-full"
                     >
                       Unlock Period
                     </Button>
                   )}
 
                   {isLocked && !isRoleAuthorizedToUnlock && (
-                    <div style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', fontStyle: 'italic', padding: 6 }}>
+                    <div className="text-[11px] text-slate-400 text-center italic p-1.5">
                       Only Admins can unlock period
                     </div>
                   )}
@@ -289,36 +271,36 @@ export default function AccountingPeriodsPage() {
 
       {/* Lock / Unlock Modal */}
       {modalType && targetPeriod && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContentStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContentStyle}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold text-slate-50 m-0">
                 {modalType === 'LOCK' ? `Lock Accounting Period (${targetPeriod.period})` : `Unlock Accounting Period (${targetPeriod.period})`}
               </h2>
-              <button onClick={closeModal} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 18 }}>
+              <button onClick={closeModal} className="bg-transparent border-none text-slate-400 cursor-pointer text-lg">
                 ✕
               </button>
             </div>
 
             {error && (
-              <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 6, padding: '10px 12px', marginBottom: 14, color: '#fca5a5', fontSize: 12 }}>
+              <div className="bg-[#451a1a] border border-red-500 rounded-md px-3 py-2.5 mb-3.5 text-red-300 text-xs">
                 {error}
               </div>
             )}
 
             <form onSubmit={modalType === 'LOCK' ? handleLockSubmit : handleUnlockSubmit}>
               {modalType === 'LOCK' ? (
-                <div style={{ fontSize: 13, color: '#cbd5e1', marginBottom: 16 }}>
-                  Locking accounting period <strong style={{ color: '#ef4444' }}>{targetPeriod.period}</strong> will prevent any further backdating, invoice edits, posting, or payment entries for this period.
+                <div className="text-[13px] text-slate-300 mb-4">
+                  Locking accounting period <strong className="text-red-500">{targetPeriod.period}</strong> will prevent any further backdating, invoice edits, posting, or payment entries for this period.
                 </div>
               ) : (
-                <div style={{ fontSize: 13, color: '#cbd5e1', marginBottom: 16 }}>
-                  Unlocking accounting period <strong style={{ color: '#38bdf8' }}>{targetPeriod.period}</strong> requires an explicit audit reason. All unlock events are permanently recorded in the audit log.
+                <div className="text-[13px] text-slate-300 mb-4">
+                  Unlocking accounting period <strong className="text-sky-400">{targetPeriod.period}</strong> requires an explicit audit reason. All unlock events are permanently recorded in the audit log.
                 </div>
               )}
 
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', fontWeight: 600, marginBottom: 6 }}>
+              <div className="mb-5">
+                <label className="block text-xs text-slate-400 font-semibold mb-1.5">
                   {modalType === 'UNLOCK' ? 'Audit Reason for Unlocking *' : 'Locking Notes / Reason (Optional)'}
                 </label>
                 <textarea
@@ -326,12 +308,12 @@ export default function AccountingPeriodsPage() {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder={modalType === 'UNLOCK' ? 'Explain why this closed period requires reopening...' : 'e.g. Month-end tax closing complete'}
-                  style={textareaStyle}
+                  className={textareaStyle}
                   required={modalType === 'UNLOCK'}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+              <div className="flex justify-end gap-3">
                 <Button variant="secondary" type="button" onClick={closeModal} disabled={submitting}>
                   Cancel
                 </Button>
@@ -351,46 +333,10 @@ export default function AccountingPeriodsPage() {
   );
 }
 
-const selectStyle: React.CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 4,
-  padding: '6px 10px',
-  color: '#f1f5f9',
-  fontSize: 12,
-};
+const selectStyle = 'bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100 text-xs';
 
-const textareaStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 6,
-  padding: '10px 12px',
-  color: '#f8fafc',
-  fontSize: 13,
-  boxSizing: 'border-box',
-};
+const textareaStyle = 'w-full bg-slate-950 border border-slate-700 rounded-md px-3 py-2.5 text-slate-50 text-[13px] box-border';
 
-const modalOverlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  background: 'rgba(15, 23, 42, 0.75)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000,
-  padding: 16,
-};
+const modalOverlayStyle = 'fixed inset-0 bg-slate-950/75 flex items-center justify-center z-[1000] p-4';
 
-const modalContentStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 12,
-  padding: 24,
-  width: '100%',
-  maxWidth: 480,
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-};
+const modalContentStyle = 'bg-slate-900 border border-slate-700 rounded-xl p-6 w-full max-w-[480px] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.5)]';

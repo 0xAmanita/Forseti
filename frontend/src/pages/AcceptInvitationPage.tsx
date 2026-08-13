@@ -82,17 +82,17 @@ export default function AcceptInvitationPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a' }}>
-      <div style={{ width: 400, padding: 40, background: '#1e293b', borderRadius: 12, boxShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
-        <h1 style={{ color: '#fff', fontSize: 24, marginBottom: 8 }}>Accept Invitation</h1>
-        <p style={{ color: '#94a3b8', marginBottom: 24, fontSize: 14 }}>
+    <div className="min-h-screen flex items-center justify-center bg-slate-950">
+      <div className="w-[400px] p-10 bg-slate-900 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+        <h1 className="text-white text-2xl mb-2">Accept Invitation</h1>
+        <p className="text-slate-400 mb-6 text-sm">
           {step === 'invite' && 'Set your password to activate your account'}
           {step === 'mfa_setup' && 'Set up authenticator app'}
           {step === 'mfa_verify' && 'Enter authenticator code'}
         </p>
 
         {error && (
-          <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '8px 12px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+          <div className="bg-red-900 text-red-300 px-3 py-2 rounded-md mb-4 text-[13px]">
             {error}
           </div>
         )}
@@ -100,12 +100,12 @@ export default function AcceptInvitationPage() {
         {step === 'invite' && (
           <form onSubmit={handleAccept}>
             <input type="email" placeholder="Email" value={email} required
-              onChange={e => setEmail(e.target.value)} style={inputStyle} />
+              onChange={e => setEmail(e.target.value)} className={inputStyle} />
             <input type="password" placeholder="New password" value={newPassword} required
-              onChange={e => setNewPassword(e.target.value)} style={inputStyle} />
+              onChange={e => setNewPassword(e.target.value)} className={inputStyle} />
             <input type="password" placeholder="Confirm password" value={confirmPassword} required
-              onChange={e => setConfirmPassword(e.target.value)} style={inputStyle} />
-            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
+              onChange={e => setConfirmPassword(e.target.value)} className={inputStyle} />
+            <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
               {loading ? 'Activating...' : 'Activate Account'}
             </Button>
           </form>
@@ -113,14 +113,14 @@ export default function AcceptInvitationPage() {
 
         {step === 'mfa_setup' && (
           <div>
-            <div style={{ background: '#1e293b', padding: 16, borderRadius: 6, marginBottom: 16, textAlign: 'center' }}>
-              <p style={{ color: '#94a3b8', fontSize: 12, marginBottom: 12 }}>Scan this QR code with your authenticator app:</p>
+            <div className="bg-slate-900 p-4 rounded-md mb-4 text-center">
+              <p className="text-slate-400 text-xs mb-3">Scan this QR code with your authenticator app:</p>
               <TOTPQRCode secret={secretCode} email={email} />
             </div>
             <form onSubmit={handleMfaSetupVerify}>
               <input type="text" placeholder="6-digit code" value={mfaCode} required maxLength={6}
-                onChange={e => setMfaCode(e.target.value)} style={inputStyle} />
-              <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
+                onChange={e => setMfaCode(e.target.value)} className={inputStyle} />
+              <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
                 {loading ? 'Verifying...' : 'Verify & Sign In'}
               </Button>
             </form>
@@ -130,8 +130,8 @@ export default function AcceptInvitationPage() {
         {step === 'mfa_verify' && (
           <form onSubmit={handleMfaVerify}>
             <input type="text" placeholder="6-digit code" value={mfaCode} required maxLength={6}
-              onChange={e => setMfaCode(e.target.value)} style={inputStyle} />
-            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
+              onChange={e => setMfaCode(e.target.value)} className={inputStyle} />
+            <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
               {loading ? 'Verifying...' : 'Verify & Sign In'}
             </Button>
           </form>
@@ -141,7 +141,4 @@ export default function AcceptInvitationPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', padding: '10px 14px', marginBottom: 12, borderRadius: 6, border: '1px solid #475569',
-  background: '#0f172a', color: '#fff', fontSize: 14, boxSizing: 'border-box', outline: 'none',
-};
+const inputStyle = 'w-full px-3.5 py-2.5 mb-3 rounded-md border border-slate-600 bg-slate-950 text-white text-sm box-border outline-none';

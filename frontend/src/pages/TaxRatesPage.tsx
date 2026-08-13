@@ -161,7 +161,7 @@ export default function TaxRatesPage() {
 
     if (version.effectiveFrom > today) {
       return (
-        <span style={{ background: '#3b82f6', color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+        <span className="bg-blue-500 text-white text-[11px] px-2 py-0.5 rounded font-semibold">
           FUTURE
         </span>
       );
@@ -169,14 +169,14 @@ export default function TaxRatesPage() {
 
     if (version.effectiveTo && version.effectiveTo <= today) {
       return (
-        <span style={{ background: '#475569', color: '#cbd5e1', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+        <span className="bg-slate-600 text-slate-300 text-[11px] px-2 py-0.5 rounded font-semibold">
           HISTORICAL
         </span>
       );
     }
 
     return (
-      <span style={{ background: '#16a34a', color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+      <span className="bg-green-600 text-white text-[11px] px-2 py-0.5 rounded font-semibold">
         ACTIVE
       </span>
     );
@@ -184,10 +184,10 @@ export default function TaxRatesPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#fff', margin: 0 }}>Tax Rates Management</h1>
-          <p style={{ color: '#94a3b8', fontSize: 14, marginTop: 4, margin: 0 }}>
+          <h1 className="text-2xl font-bold text-white m-0">Tax Rates Management</h1>
+          <p className="text-slate-400 text-sm m-0">
             Overview of all active tax rates and historical effective-dated versions
           </p>
         </div>
@@ -208,93 +208,90 @@ export default function TaxRatesPage() {
       </div>
 
       {error && (
-        <div style={{ background: '#451a1a', color: '#fca5a5', padding: '12px 16px', borderRadius: 8, marginBottom: 20, fontSize: 14 }}>
+        <div className="bg-[#451a1a] text-red-300 px-4 py-3 rounded-lg mb-5 text-sm">
           {error}
         </div>
       )}
 
       {/* Overview Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 32 }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 mb-8">
         {/* VAT Active Card */}
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 12, padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12, fontWeight: 700, textTransform: 'uppercase' }}>VAT (Value-Added Tax)</span>
-            <span style={{ background: '#1e3a8a', color: '#93c5fd', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>Standard</span>
+        <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-slate-400 text-xs font-bold uppercase">VAT (Value-Added Tax)</span>
+            <span className="bg-blue-900 text-blue-300 text-[11px] px-2 py-0.5 rounded font-semibold">Standard</span>
           </div>
-          <div style={{ fontSize: 32, fontWeight: 700, color: vatActive ? '#4ade80' : '#ef4444' }}>
+          <div className={`text-[32px] font-bold ${vatActive ? 'text-green-400' : 'text-red-500'}`}>
             {vatActive ? `${(vatActive.rate * 100).toFixed(2)}%` : 'No Rate'}
           </div>
-          <p style={{ color: '#94a3b8', fontSize: 12, margin: '6px 0 0 0' }}>
+          <p className="text-slate-400 text-xs mt-1.5">
             {vatActive ? `Effective since ${vatActive.effectiveFrom}` : 'Configure VAT rate'}
           </p>
         </div>
 
         {/* Percentage Tax Active Card */}
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 12, padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12, fontWeight: 700, textTransform: 'uppercase' }}>Percentage Tax</span>
-            <span style={{ background: '#1e3a8a', color: '#93c5fd', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>Non-VAT</span>
+        <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-slate-400 text-xs font-bold uppercase">Percentage Tax</span>
+            <span className="bg-blue-900 text-blue-300 text-[11px] px-2 py-0.5 rounded font-semibold">Non-VAT</span>
           </div>
-          <div style={{ fontSize: 32, fontWeight: 700, color: percentageTaxActive ? '#4ade80' : '#ef4444' }}>
+          <div className={`text-[32px] font-bold ${percentageTaxActive ? 'text-green-400' : 'text-red-500'}`}>
             {percentageTaxActive ? `${(percentageTaxActive.rate * 100).toFixed(2)}%` : 'No Rate'}
           </div>
-          <p style={{ color: '#94a3b8', fontSize: 12, margin: '6px 0 0 0' }}>
+          <p className="text-slate-400 text-xs mt-1.5">
             {percentageTaxActive ? `Effective since ${percentageTaxActive.effectiveFrom}` : 'Configure Percentage tax rate'}
           </p>
         </div>
 
         {/* EWT Overview Card */}
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 12, padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12, fontWeight: 700, textTransform: 'uppercase' }}>EWT (Withholding Tax)</span>
-            <span style={{ background: '#1e3a8a', color: '#93c5fd', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>{atcList.length} ATC Codes</span>
+        <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-slate-400 text-xs font-bold uppercase">EWT (Withholding Tax)</span>
+            <span className="bg-blue-900 text-blue-300 text-[11px] px-2 py-0.5 rounded font-semibold">{atcList.length} ATC Codes</span>
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#38bdf8' }}>
+          <div className="text-2xl font-bold text-sky-400">
             Tracked ATCs
           </div>
-          <p style={{ color: '#94a3b8', fontSize: 12, margin: '6px 0 0 0' }}>
+          <p className="text-slate-400 text-xs mt-1.5">
             {atcList.join(', ')}
           </p>
         </div>
       </div>
 
       {loading ? (
-        <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8', background: '#1e293b', borderRadius: 12 }}>
+        <div className="p-12 text-center text-slate-400 bg-slate-900 rounded-xl">
           Loading all tax rates and historical versions...
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+        <div className="flex flex-col gap-8">
           {/* 1. Value-Added Tax (VAT) Section */}
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: 0 }}>Value-Added Tax (VAT) Rate History</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-lg font-bold text-white m-0">Value-Added Tax (VAT) Rate History</h2>
             </div>
             <RateTable versions={vatHistory} getStatusBadge={getStatusBadge} />
           </section>
 
           {/* 2. Percentage Tax Section */}
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: 0 }}>Percentage Tax Rate History</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-lg font-bold text-white m-0">Percentage Tax Rate History</h2>
             </div>
             <RateTable versions={percentageTaxHistory} getStatusBadge={getStatusBadge} />
           </section>
 
           {/* 3. Expanded Withholding Tax (EWT) Section */}
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: 0 }}>Expanded Withholding Tax (EWT) Rate History</h2>
+            <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+              <h2 className="text-lg font-bold text-white m-0">Expanded Withholding Tax (EWT) Rate History</h2>
               
-              <form onSubmit={handleAddCustomAtc} style={{ display: 'flex', gap: 8 }}>
+              <form onSubmit={handleAddCustomAtc} className="flex gap-2">
                 <input
                   type="text"
                   value={customAtc}
                   onChange={(e) => setCustomAtc(e.target.value.toUpperCase())}
                   placeholder="Add ATC Code (e.g. WI160)"
-                  style={{
-                    background: '#0f172a', color: '#fff', border: '1px solid #334155',
-                    borderRadius: 6, padding: '6px 12px', fontSize: 13, width: 200,
-                  }}
+                  className="bg-slate-950 text-white border border-slate-700 rounded-md px-3 py-1.5 text-[13px] w-[200px]"
                 />
                 <Button
                   variant="secondary"
@@ -305,21 +302,21 @@ export default function TaxRatesPage() {
               </form>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div className="flex flex-col gap-5">
               {atcList.map((atc) => {
                 const versions = ewtHistories[atc] || [];
                 const active = ewtActives[atc];
 
                 return (
-                  <div key={atc} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 12, overflow: 'hidden' }}>
-                    <div style={{ padding: '14px 20px', background: '#0f172a', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <span style={{ color: '#fbbf24', fontWeight: 700, fontSize: 15 }}>ATC: {atc}</span>
-                        <span style={{ color: '#94a3b8', fontSize: 13 }}>
-                          Active Rate: <strong style={{ color: active ? '#4ade80' : '#ef4444' }}>{active ? `${(active.rate * 100).toFixed(2)}%` : 'None'}</strong>
+                  <div key={atc} className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                    <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-700 flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                        <span className="text-amber-400 font-bold text-[15px]">ATC: {atc}</span>
+                        <span className="text-slate-400 text-[13px]">
+                          Active Rate: <strong className={active ? 'text-green-400' : 'text-red-500'}>{active ? `${(active.rate * 100).toFixed(2)}%` : 'None'}</strong>
                         </span>
                       </div>
-                      <span style={{ color: '#64748b', fontSize: 12 }}>RateKey: EWT#{atc}</span>
+                      <span className="text-slate-500 text-xs">RateKey: EWT#{atc}</span>
                     </div>
 
                     <RateTable versions={versions} getStatusBadge={getStatusBadge} />
@@ -333,28 +330,25 @@ export default function TaxRatesPage() {
 
       {/* Create Version Modal */}
       {showCreateModal && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 16,
-        }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 12, width: '100%', maxWidth: 480, padding: 24 }}>
-            <h2 style={{ color: '#fff', fontSize: 18, margin: '0 0 16px 0' }}>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100] p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-[480px] p-6">
+            <h2 className="text-white text-lg mb-4">
               Create New Tax Rate Version
             </h2>
 
             {modalError && (
-              <div style={{ background: '#451a1a', color: '#fca5a5', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-[#451a1a] text-red-300 px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 {modalError}
               </div>
             )}
 
             <form onSubmit={handleCreateSubmit}>
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Tax Type *</label>
+              <div className="mb-4">
+                <label className={labelStyle}>Tax Type *</label>
                 <select
                   value={createType}
                   onChange={(e) => setCreateType(e.target.value as 'VAT' | 'PERCENTAGE_TAX' | 'EWT')}
-                  style={inputStyle}
+                  className={inputStyle}
                 >
                   <option value="VAT">VAT (Value-Added Tax)</option>
                   <option value="PERCENTAGE_TAX">Percentage Tax</option>
@@ -363,21 +357,21 @@ export default function TaxRatesPage() {
               </div>
 
               {createType === 'EWT' && (
-                <div style={{ marginBottom: 16 }}>
-                  <label style={labelStyle}>ATC Code (Required for EWT) *</label>
+                <div className="mb-4">
+                  <label className={labelStyle}>ATC Code (Required for EWT) *</label>
                   <input
                     type="text"
                     required
                     value={createAtcCode}
                     onChange={(e) => setCreateAtcCode(e.target.value.toUpperCase())}
                     placeholder="e.g. WC160, WI100"
-                    style={inputStyle}
+                    className={inputStyle}
                   />
                 </div>
               )}
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Tax Rate (%) *</label>
+              <div className="mb-4">
+                <label className={labelStyle}>Tax Rate (%) *</label>
                 <input
                   type="number"
                   step="0.01"
@@ -386,43 +380,43 @@ export default function TaxRatesPage() {
                   value={form.ratePercentage}
                   onChange={(e) => setForm({ ...form, ratePercentage: e.target.value })}
                   placeholder="e.g. 12 for 12%"
-                  style={inputStyle}
+                  className={inputStyle}
                 />
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Effective From (YYYY-MM-DD) *</label>
+              <div className="mb-4">
+                <label className={labelStyle}>Effective From (YYYY-MM-DD) *</label>
                 <input
                   type="date"
                   required
                   value={form.effectiveFrom}
                   onChange={(e) => setForm({ ...form, effectiveFrom: e.target.value })}
-                  style={inputStyle}
+                  className={inputStyle}
                 />
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Effective To (Optional - leave blank for open-ended)</label>
+              <div className="mb-4">
+                <label className={labelStyle}>Effective To (Optional - leave blank for open-ended)</label>
                 <input
                   type="date"
                   value={form.effectiveTo}
                   onChange={(e) => setForm({ ...form, effectiveTo: e.target.value })}
-                  style={inputStyle}
+                  className={inputStyle}
                 />
               </div>
 
-              <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>Description (Optional)</label>
+              <div className="mb-5">
+                <label className={labelStyle}>Description (Optional)</label>
                 <input
                   type="text"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="e.g. BIR Revenue Regulation tax adjustment"
-                  style={inputStyle}
+                  className={inputStyle}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+              <div className="flex justify-end gap-3">
                 <Button
                   variant="secondary"
                   type="button"
@@ -455,39 +449,39 @@ function RateTable({
 }) {
   if (versions.length === 0) {
     return (
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 24, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-6 text-center text-slate-400 text-[13px]">
         No rate versions configured yet
       </div>
     );
   }
 
   return (
-    <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+    <div className="bg-slate-900 border border-slate-700 rounded-[10px] overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-[13px]">
           <thead>
-            <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155' }}>
-              <th style={thStyle}>Status</th>
-              <th style={thStyle}>Rate Key</th>
-              <th style={thStyle}>Tax Rate</th>
-              <th style={thStyle}>Effective From</th>
-              <th style={thStyle}>Effective To</th>
-              <th style={thStyle}>Description</th>
-              <th style={thStyle}>Created At</th>
+            <tr className="bg-slate-950 border-b border-slate-700">
+              <th className={thStyle}>Status</th>
+              <th className={thStyle}>Rate Key</th>
+              <th className={thStyle}>Tax Rate</th>
+              <th className={thStyle}>Effective From</th>
+              <th className={thStyle}>Effective To</th>
+              <th className={thStyle}>Description</th>
+              <th className={thStyle}>Created At</th>
             </tr>
           </thead>
           <tbody>
             {versions.map((v) => (
-              <tr key={`${v.rateKey}-${v.effectiveFrom}`} style={{ borderBottom: '1px solid #334155' }}>
-                <td style={tdStyle}>{getStatusBadge(v)}</td>
-                <td style={{ ...tdStyle, color: '#e2e8f0', fontWeight: 600 }}>{v.rateKey}</td>
-                <td style={{ ...tdStyle, color: '#4ade80', fontWeight: 700, fontSize: 14 }}>
+              <tr key={`${v.rateKey}-${v.effectiveFrom}`} className="border-b border-slate-700">
+                <td className={tdStyle}>{getStatusBadge(v)}</td>
+                <td className={`${tdStyle} text-slate-200 font-semibold`}>{v.rateKey}</td>
+                <td className={`${tdStyle} text-green-400 font-bold text-sm`}>
                   {(v.rate * 100).toFixed(2)}%
                 </td>
-                <td style={{ ...tdStyle, color: '#e2e8f0' }}>{v.effectiveFrom}</td>
-                <td style={{ ...tdStyle, color: '#94a3b8' }}>{v.effectiveTo || 'Present (Open-ended)'}</td>
-                <td style={{ ...tdStyle, color: '#cbd5e1' }}>{v.description || 'None'}</td>
-                <td style={{ ...tdStyle, color: '#94a3b8' }}>
+                <td className={`${tdStyle} text-slate-200`}>{v.effectiveFrom}</td>
+                <td className={`${tdStyle} text-slate-400`}>{v.effectiveTo || 'Present (Open-ended)'}</td>
+                <td className={`${tdStyle} text-slate-300`}>{v.description || 'None'}</td>
+                <td className={`${tdStyle} text-slate-400`}>
                   {new Date(v.createdAt).toLocaleDateString()}
                 </td>
               </tr>
@@ -499,20 +493,10 @@ function RateTable({
   );
 }
 
-const thStyle: React.CSSProperties = {
-  textAlign: 'left', padding: '12px 16px', fontWeight: 600, fontSize: 11,
-  textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8',
-};
+const thStyle = 'text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400';
 
-const tdStyle: React.CSSProperties = {
-  padding: '12px 16px', fontSize: 13,
-};
+const tdStyle = 'px-4 py-3 text-[13px]';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block', color: '#94a3b8', fontSize: 12, marginBottom: 6, fontWeight: 600,
-};
+const labelStyle = 'block text-slate-400 text-xs mb-1.5 font-semibold';
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', background: '#0f172a', color: '#fff', border: '1px solid #334155',
-  borderRadius: 6, padding: '8px 12px', fontSize: 14, boxSizing: 'border-box',
-};
+const inputStyle = 'w-full bg-slate-950 text-white border border-slate-700 rounded-md px-3 py-2 text-sm box-border';

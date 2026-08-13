@@ -364,26 +364,26 @@ export default function InvoiceSeriesPage() {
   const totalRemaining = seriesList.reduce((acc, s) => acc + (s.remaining_count || 0), 0);
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', color: '#f8fafc', paddingBottom: 40 }}>
+    <div className="max-w-[1100px] mx-auto text-slate-50 pb-10">
       {/* Header Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, gap: 16, flexWrap: 'wrap' }}>
+      <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: '#f8fafc', letterSpacing: '-0.02em' }}>
+          <div className="flex items-center gap-2.5 mb-1">
+            <h1 className="text-2xl font-bold m-0 text-slate-50 tracking-[-0.02em]">
               BIR Invoice Series Register
             </h1>
           </div>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+          <p className="text-slate-400 m-0 text-sm">
             Manage official BIR Authority to Print (ATP) / PTU / CAS invoice sequence registers with atomic lock counters.
           </p>
           {companyName && (
-            <div style={{ color: '#38bdf8', fontSize: 13, fontWeight: 600, marginTop: 6 }}>
+            <div className="text-sky-400 text-[13px] font-semibold mt-1.5">
               Company: {companyName}
             </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <div className="flex gap-3 items-center">
           <Button variant="secondary" onClick={fetchSeries}>
             Refresh
           </Button>
@@ -396,30 +396,30 @@ export default function InvoiceSeriesPage() {
       </div>
 
       {/* Analytics KPI Stat Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={statCardStyle}>
-          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 mb-6">
+        <div className={statCardStyle}>
+          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
             Active Registers
           </span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#34d399', marginTop: 4 }}>
-            {activeCount} <span style={{ fontSize: 13, color: '#64748b', fontWeight: 400 }}>/ {seriesList.length} total</span>
+          <div className="text-[26px] font-bold text-emerald-400 mt-1">
+            {activeCount} <span className="text-[13px] text-slate-500 font-normal">/ {seriesList.length} total</span>
           </div>
         </div>
 
-        <div style={statCardStyle}>
-          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className={statCardStyle}>
+          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
             Total Invoices Issued
           </span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#38bdf8', marginTop: 4 }}>
+          <div className="text-[26px] font-bold text-sky-400 mt-1">
             {totalIssued.toLocaleString()}
           </div>
         </div>
 
-        <div style={statCardStyle}>
-          <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className={statCardStyle}>
+          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
             Total Remaining Capacity
           </span>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#fbbf24', marginTop: 4 }}>
+          <div className="text-[26px] font-bold text-amber-400 mt-1">
             {totalRemaining.toLocaleString()}
           </div>
         </div>
@@ -427,30 +427,30 @@ export default function InvoiceSeriesPage() {
 
       {/* Alert Notifications */}
       {error && (
-        <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#451a03] border border-amber-500 text-amber-100 px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Error:</strong> {error}
         </div>
       )}
 
       {successMsg && (
-        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-emerald-900 border border-emerald-400 text-emerald-200 px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Success:</strong> {successMsg}
         </div>
       )}
 
       {/* Main Table Container */}
       {loading ? (
-        <div style={cardContainerStyle}>
-          <div style={{ color: '#94a3b8', padding: '40px 0', textAlign: 'center', fontSize: 14 }}>
+        <div className={cardContainerStyle}>
+          <div className="text-slate-400 py-10 text-center text-sm">
             Loading invoice series registers...
           </div>
         </div>
       ) : seriesList.length === 0 ? (
-        <div style={{ ...cardContainerStyle, textAlign: 'center', padding: 48 }}>
-          <h3 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px 0', color: '#f8fafc' }}>
+        <div className={`${cardContainerStyle} text-center p-12`}>
+          <h3 className="text-lg font-bold mb-2 text-slate-50">
             No Invoice Series Registers Found
           </h3>
-          <p style={{ color: '#94a3b8', fontSize: 14, margin: '0 0 20px 0', maxWidth: 460, marginInline: 'auto' }}>
+          <p className="text-slate-400 text-sm mb-5 max-w-[460px] mx-auto">
             There are no active or draft invoice sequence registers configured for Company ID: <strong>{companyId}</strong>.
           </p>
           {canEdit && (
@@ -460,17 +460,17 @@ export default function InvoiceSeriesPage() {
           )}
         </div>
       ) : (
-        <div style={{ background: '#1e293b', borderRadius: 8, border: '1px solid #334155', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+          <table className="w-full border-collapse text-[13px] text-left">
             <thead>
-              <tr style={{ background: '#0f172a', color: '#94a3b8', borderBottom: '1px solid #334155' }}>
-                <th style={{ padding: '12px 16px' }}>Series / Document Type</th>
-                <th style={{ padding: '12px 16px' }}>Permit Reference</th>
-                <th style={{ padding: '12px 16px' }}>Branch</th>
-                <th style={{ padding: '12px 16px' }}>Sequence Range</th>
-                <th style={{ padding: '12px 16px' }}>Usage Progress</th>
-                <th style={{ padding: '12px 16px' }}>Status</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+              <tr className="bg-slate-950 text-slate-400 border-b border-slate-700">
+                <th className="px-4 py-3">Series / Document Type</th>
+                <th className="px-4 py-3">Permit Reference</th>
+                <th className="px-4 py-3">Branch</th>
+                <th className="px-4 py-3">Sequence Range</th>
+                <th className="px-4 py-3">Usage Progress</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -480,64 +480,60 @@ export default function InvoiceSeriesPage() {
                 const isFirstIssued = item.issued_count > 0 || item.next_number > item.range_start || item.status !== 'DRAFT';
 
                 return (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #334155' }}>
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: 14 }}>
+                  <tr key={item.id} className="border-b border-slate-700">
+                    <td className="px-4 py-3.5">
+                      <div className="font-bold text-slate-50 text-sm">
                         {item.series_prefix ? `${item.series_prefix} - ` : ''}{item.document_type}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginTop: 2 }}>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
                         ID: {item.id.slice(0, 8)}...
                       </div>
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#cbd5e1' }}>
-                      <span style={{ fontSize: 11, background: '#334155', color: '#93c5fd', padding: '2px 6px', borderRadius: 4, marginRight: 6, fontWeight: 600 }}>
+                    <td className="px-4 py-3.5 text-slate-300">
+                      <span className="text-[11px] bg-slate-700 text-blue-300 px-1.5 py-0.5 rounded mr-1.5 font-semibold">
                         {item.permit_type}
                       </span>
                       {item.permit_reference}
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#cbd5e1', fontWeight: 600 }}>
+                    <td className="px-4 py-3.5 text-slate-300 font-semibold">
                       {item.branch_code}
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ fontWeight: 600, color: '#f8fafc' }}>
+                    <td className="px-4 py-3.5">
+                      <div className="font-semibold text-slate-50">
                         {item.range_start.toLocaleString()} – {item.range_end.toLocaleString()}
                       </div>
                       {isFirstIssued ? (
-                        <div style={{ fontSize: 11, color: '#f59e0b', fontWeight: 600, marginTop: 2 }}>
+                        <div className="text-[11px] text-amber-500 font-semibold mt-0.5">
                           Range Locked
                         </div>
                       ) : (
-                        <div style={{ fontSize: 11, color: '#34d399', fontWeight: 600, marginTop: 2 }}>
+                        <div className="text-[11px] text-emerald-400 font-semibold mt-0.5">
                           Editable Range (Draft)
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-                        <span style={{ color: '#38bdf8', fontWeight: 700 }}>Next: #{item.next_number}</span>
-                        <span style={{ color: '#94a3b8' }}>{usagePercent}% used</span>
+                    <td className="px-4 py-3.5">
+                      <div className="flex justify-between text-[11px] mb-1">
+                        <span className="text-sky-400 font-bold">Next: #{item.next_number}</span>
+                        <span className="text-slate-400">{usagePercent}% used</span>
                       </div>
-                      <div style={{ width: '100%', background: '#0f172a', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                      <div className="w-full bg-slate-950 rounded h-1.5 overflow-hidden">
                         <div
-                          style={{
-                            width: `${usagePercent}%`,
-                            background: usagePercent > 90 ? '#ef4444' : usagePercent > 50 ? '#f59e0b' : '#38bdf8',
-                            height: '100%',
-                            transition: 'width 0.3s ease',
-                          }}
+                          style={{ width: `${usagePercent}%` }}
+                          className={`h-full transition-[width] duration-300 ${usagePercent > 90 ? 'bg-red-500' : usagePercent > 50 ? 'bg-amber-500' : 'bg-sky-400'}`}
                         />
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                      <div className="text-[11px] text-slate-500 mt-1">
                         Issued: {item.issued_count} | Remaining: {item.remaining_count}
                       </div>
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
-                      <span style={getStatusBadgeStyle(item.status)}>
+                    <td className="px-4 py-3.5">
+                      <span className={getStatusBadgeStyle(item.status)}>
                         {item.status}
                       </span>
                     </td>
-                    <td style={{ padding: '14px 16px', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="flex gap-1.5 justify-end flex-wrap">
                         <Button
                           variant="secondary"
                           size="sm"
@@ -617,83 +613,83 @@ export default function InvoiceSeriesPage() {
 
       {/* Series Details Modal */}
       {selectedSeries && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <div className="flex justify-between items-start mb-4">
               <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+                <h2 className="text-lg font-bold mb-1 text-slate-50">
                   Series Details & BIR Range Lock Status
                 </h2>
-                <p style={{ color: '#94a3b8', fontSize: 12, margin: 0, fontFamily: 'monospace' }}>
+                <p className="text-slate-400 text-xs m-0 font-mono">
                   ID: {selectedSeries.id}
                 </p>
               </div>
-              <span style={getStatusBadgeStyle(selectedSeries.status)}>
+              <span className={getStatusBadgeStyle(selectedSeries.status)}>
                 {selectedSeries.status}
               </span>
             </div>
 
             {(selectedSeries.issued_count > 0 || selectedSeries.next_number > selectedSeries.range_start || selectedSeries.status !== 'DRAFT') ? (
-              <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 14px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+              <div className="bg-[#451a03] border border-amber-500 text-amber-100 px-3.5 py-3 rounded-md mb-5 text-[13px]">
                 <strong>Range Fields Locked (BIR Regulations):</strong> This invoice series has issued {selectedSeries.issued_count} invoice(s). Sequence range start, range end, branch code, and permit references are locked against modification.
               </div>
             ) : (
-              <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 14px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+              <div className="bg-emerald-900 border border-emerald-400 text-emerald-200 px-3.5 py-3 rounded-md mb-5 text-[13px]">
                 <strong>Editable Register (DRAFT Status):</strong> Range Start, Range End, Series Prefix, and Permit Reference can be edited prior to activation.
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+            <div className="grid grid-cols-2 gap-3.5 mb-3.5">
               <div>
-                <label style={labelStyle}>Branch Code (Locked)</label>
-                <input type="text" value={selectedSeries.branch_code} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Branch Code (Locked)</label>
+                <input type="text" value={selectedSeries.branch_code} readOnly disabled className={lockedInputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Document Type (Locked)</label>
-                <input type="text" value={selectedSeries.document_type} readOnly disabled style={lockedInputStyle} />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 14, marginBottom: 14 }}>
-              <div>
-                <label style={labelStyle}>Permit Type (Locked)</label>
-                <input type="text" value={selectedSeries.permit_type} readOnly disabled style={lockedInputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Permit Reference (Locked)</label>
-                <input type="text" value={selectedSeries.permit_reference} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Document Type (Locked)</label>
+                <input type="text" value={selectedSeries.document_type} readOnly disabled className={lockedInputStyle} />
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 20 }}>
+            <div className="grid grid-cols-[1fr_2fr] gap-3.5 mb-3.5">
               <div>
-                <label style={labelStyle}>Series Prefix</label>
-                <input type="text" value={selectedSeries.series_prefix || '-'} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Permit Type (Locked)</label>
+                <input type="text" value={selectedSeries.permit_type} readOnly disabled className={lockedInputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Range Start (Locked)</label>
-                <input type="text" value={selectedSeries.range_start} readOnly disabled style={lockedInputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Range End (Locked)</label>
-                <input type="text" value={selectedSeries.range_end} readOnly disabled style={lockedInputStyle} />
+                <label className={labelStyle}>Permit Reference (Locked)</label>
+                <input type="text" value={selectedSeries.permit_reference} readOnly disabled className={lockedInputStyle} />
               </div>
             </div>
 
-            <div style={{ background: '#0f172a', border: '1px solid #334155', padding: 14, borderRadius: 6, marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="grid grid-cols-3 gap-3.5 mb-5">
               <div>
-                <span style={{ fontSize: 11, color: '#94a3b8', display: 'block', fontWeight: 600 }}>Next Available Number</span>
-                <span style={{ fontSize: 20, fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace' }}>#{selectedSeries.next_number}</span>
+                <label className={labelStyle}>Series Prefix</label>
+                <input type="text" value={selectedSeries.series_prefix || '-'} readOnly disabled className={lockedInputStyle} />
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: 11, color: '#94a3b8', display: 'block', fontWeight: 600 }}>Total Issued / Remaining</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>
+              <div>
+                <label className={labelStyle}>Range Start (Locked)</label>
+                <input type="text" value={selectedSeries.range_start} readOnly disabled className={lockedInputStyle} />
+              </div>
+              <div>
+                <label className={labelStyle}>Range End (Locked)</label>
+                <input type="text" value={selectedSeries.range_end} readOnly disabled className={lockedInputStyle} />
+              </div>
+            </div>
+
+            <div className="bg-slate-950 border border-slate-700 p-3.5 rounded-md mb-5 flex justify-between items-center">
+              <div>
+                <span className="text-[11px] text-slate-400 block font-semibold">Next Available Number</span>
+                <span className="text-xl font-bold text-sky-400 font-mono">#{selectedSeries.next_number}</span>
+              </div>
+              <div className="text-right">
+                <span className="text-[11px] text-slate-400 block font-semibold">Total Issued / Remaining</span>
+                <span className="text-[13px] font-semibold text-slate-300">
                   {selectedSeries.issued_count} issued / {selectedSeries.remaining_count} remaining
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <div className="flex gap-2.5 justify-end">
               {canEdit && (selectedSeries.status === 'DRAFT' || selectedSeries.status === 'ACTIVE') && (
                 <Button
                   variant="secondary"
@@ -716,109 +712,109 @@ export default function InvoiceSeriesPage() {
 
       {/* Edit Series Modal */}
       {editingSeries && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold m-0 text-slate-50">
                 Edit {editingSeries.status} Invoice Series
               </h2>
-              <span style={getStatusBadgeStyle(editingSeries.status)}>
+              <span className={getStatusBadgeStyle(editingSeries.status)}>
                 {editingSeries.status}
               </span>
             </div>
 
             {formError && (
-              <div style={{ background: '#7f1d1d', border: '1px solid #f87171', color: '#fecaca', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-red-900 border border-red-400 text-red-100 px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 <strong>Error:</strong> {formError}
               </div>
             )}
 
             <form onSubmit={handleSaveEdit}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>
+                  <label className={labelStyle}>
                     Branch Code {editingSeries.status !== 'DRAFT' && '(Locked)'}
                   </label>
                   <input
                     type="text"
                     value={editForm.branchCode}
                     onChange={(e) => setEditForm({ ...editForm, branchCode: e.target.value })}
-                    style={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
+                    className={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
                     disabled={editingSeries.status !== 'DRAFT'}
                     required
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Document Type (Locked)</label>
+                  <label className={labelStyle}>Document Type (Locked)</label>
                   <input
                     type="text"
                     value={editForm.documentType}
                     readOnly
                     disabled
-                    style={lockedInputStyle}
+                    className={lockedInputStyle}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-[1fr_2fr] gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Permit Type (Locked)</label>
+                  <label className={labelStyle}>Permit Type (Locked)</label>
                   <input
                     type="text"
                     value={editForm.permitType}
                     readOnly
                     disabled
-                    style={lockedInputStyle}
+                    className={lockedInputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>
+                  <label className={labelStyle}>
                     Permit Reference {editingSeries.status !== 'DRAFT' && '(Locked)'}
                   </label>
                   <input
                     type="text"
                     value={editForm.permitReference}
                     onChange={(e) => setEditForm({ ...editForm, permitReference: e.target.value })}
-                    style={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
+                    className={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
                     disabled={editingSeries.status !== 'DRAFT'}
                     required
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 20 }}>
+              <div className="grid grid-cols-3 gap-3.5 mb-5">
                 <div>
-                  <label style={labelStyle}>Series Prefix</label>
+                  <label className={labelStyle}>Series Prefix</label>
                   <input
                     type="text"
                     value={editForm.seriesPrefix}
                     onChange={(e) => setEditForm({ ...editForm, seriesPrefix: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>
+                  <label className={labelStyle}>
                     Range Start {editingSeries.status !== 'DRAFT' && '(Locked)'}
                   </label>
                   <input
                     type="number"
                     value={editForm.rangeStart}
                     onChange={(e) => setEditForm({ ...editForm, rangeStart: e.target.value === '' ? '' : Number(e.target.value) })}
-                    style={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
+                    className={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
                     disabled={editingSeries.status !== 'DRAFT'}
                     required
                     min={1}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>
+                  <label className={labelStyle}>
                     Range End {editingSeries.status !== 'DRAFT' && '(Locked)'}
                   </label>
                   <input
                     type="number"
                     value={editForm.rangeEnd}
                     onChange={(e) => setEditForm({ ...editForm, rangeEnd: e.target.value === '' ? '' : Number(e.target.value) })}
-                    style={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
+                    className={editingSeries.status === 'DRAFT' ? modalInputStyle : lockedInputStyle}
                     disabled={editingSeries.status !== 'DRAFT'}
                     required
                     min={editForm.rangeStart !== '' ? Number(editForm.rangeStart) + 1 : 1}
@@ -826,7 +822,7 @@ export default function InvoiceSeriesPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <div className="flex gap-2.5 justify-end">
                 <Button
                   variant="secondary"
                   type="button"
@@ -849,39 +845,39 @@ export default function InvoiceSeriesPage() {
 
       {/* Modal for Creating New Series */}
       {showCreateModal && (
-        <div style={modalOverlayStyle}>
-          <div style={modalContainerStyle}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px 0', color: '#f8fafc' }}>
+        <div className={modalOverlayStyle}>
+          <div className={modalContainerStyle}>
+            <h2 className="text-xl font-bold mb-1.5 text-slate-50">
               Configure New Invoice Series
             </h2>
-            <p style={{ color: '#94a3b8', fontSize: 13, margin: '0 0 20px 0', lineHeight: 1.4 }}>
+            <p className="text-slate-400 text-[13px] mb-5 leading-[1.4]">
               <strong>BIR Compliance Rule:</strong> Sequence ranges for the same Branch & Document Type must not overlap.
             </p>
 
             {formError && (
-              <div style={{ background: '#7f1d1d', border: '1px solid #f87171', color: '#fecaca', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-red-900 border border-red-400 text-red-100 px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 <strong>Error:</strong> {formError}
               </div>
             )}
 
             <form onSubmit={handleCreateSeries}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Branch Code <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Branch Code <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={form.branchCode}
                     onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                     required
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Document Type <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Document Type <span className="text-red-500">*</span></label>
                   <select
                     value={form.documentType}
                     onChange={(e) => setForm({ ...form, documentType: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   >
                     <option value="SALES_INVOICE">SALES_INVOICE (Sales Invoice)</option>
                     <option value="SERVICE_INVOICE">SERVICE_INVOICE (Service Invoice)</option>
@@ -893,13 +889,13 @@ export default function InvoiceSeriesPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 14, marginBottom: 14 }}>
+              <div className="grid grid-cols-[1fr_2fr] gap-3.5 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Permit Type <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Permit Type <span className="text-red-500">*</span></label>
                   <select
                     value={form.permitType}
                     onChange={(e) => setForm({ ...form, permitType: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   >
                     <option value="ATP">ATP (Authority To Print)</option>
                     <option value="PTU">PTU (Permit To Use)</option>
@@ -907,45 +903,45 @@ export default function InvoiceSeriesPage() {
                   </select>
                 </div>
                 <div>
-                  <label style={labelStyle}>Permit Reference Number <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Permit Reference Number <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={form.permitReference}
                     onChange={(e) => setForm({ ...form, permitReference: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                     required
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 20 }}>
+              <div className="grid grid-cols-3 gap-3.5 mb-5">
                 <div>
-                  <label style={labelStyle}>Series Prefix</label>
+                  <label className={labelStyle}>Series Prefix</label>
                   <input
                     type="text"
                     value={form.seriesPrefix}
                     onChange={(e) => setForm({ ...form, seriesPrefix: e.target.value })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Range Start <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Range Start <span className="text-red-500">*</span></label>
                   <input
                     type="number"
                     value={form.rangeStart}
                     onChange={(e) => setForm({ ...form, rangeStart: e.target.value === '' ? '' : Number(e.target.value) })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                     required
                     min={1}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Range End <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className={labelStyle}>Range End <span className="text-red-500">*</span></label>
                   <input
                     type="number"
                     value={form.rangeEnd}
                     onChange={(e) => setForm({ ...form, rangeEnd: e.target.value === '' ? '' : Number(e.target.value) })}
-                    style={modalInputStyle}
+                    className={modalInputStyle}
                     required
                     min={form.rangeStart !== '' ? Number(form.rangeStart) + 1 : 1}
                   />
@@ -953,16 +949,16 @@ export default function InvoiceSeriesPage() {
               </div>
 
               {/* Range Capacity Preview */}
-              <div style={{ background: '#0f172a', padding: '10px 14px', borderRadius: 6, marginBottom: 20, fontSize: 13, color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+              <div className="bg-slate-950 px-3.5 py-2.5 rounded-md mb-5 text-[13px] text-slate-400 flex justify-between">
                 <span>Total Register Capacity:</span>
-                <strong style={{ color: '#38bdf8' }}>
+                <strong className="text-sky-400">
                   {form.rangeStart !== '' && form.rangeEnd !== '' && (Number(form.rangeEnd) - Number(form.rangeStart) + 1) > 0
                     ? (Number(form.rangeEnd) - Number(form.rangeStart) + 1).toLocaleString()
                     : 0} sequence numbers
                 </strong>
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <div className="flex gap-2.5 justify-end">
                 <Button
                   variant="secondary"
                   type="button"
@@ -990,94 +986,33 @@ export default function InvoiceSeriesPage() {
 }
 
 // Styled Utilities & Components
-const cardContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  padding: 24,
-};
+const cardContainerStyle = 'bg-slate-900 border border-slate-700 rounded-lg p-6';
 
-const statCardStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  padding: '16px 20px',
-};
+const statCardStyle = 'bg-slate-900 border border-slate-700 rounded-lg px-5 py-4';
 
-const modalOverlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0, 0, 0, 0.75)',
-  backdropFilter: 'blur(4px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-  padding: 16,
-};
+const modalOverlayStyle = 'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[100] p-4';
 
-const modalContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 10,
-  padding: 24,
-  width: '100%',
-  maxWidth: 580,
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-};
+const modalContainerStyle = 'bg-slate-900 border border-slate-700 rounded-[10px] p-6 w-full max-w-[580px] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.5)]';
 
-const modalInputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  boxSizing: 'border-box',
-  outline: 'none',
-};
+const modalInputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] box-border outline-none';
 
-const lockedInputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#94a3b8',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  boxSizing: 'border-box',
-  cursor: 'not-allowed',
-};
+const lockedInputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-400 px-3 py-2 rounded-md text-[13px] box-border cursor-not-allowed';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#94a3b8',
-  marginBottom: 4,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-400 mb-1';
 
-function getStatusBadgeStyle(status: string): React.CSSProperties {
-  const base: React.CSSProperties = {
-    padding: '3px 8px',
-    borderRadius: 4,
-    fontSize: 11,
-    fontWeight: 700,
-    display: 'inline-block',
-    letterSpacing: '0.05em',
-  };
+function getStatusBadgeStyle(status: string): string {
+  const base = 'py-[3px] px-2 rounded text-[11px] font-bold inline-block tracking-wider';
   switch (status) {
     case 'ACTIVE':
-      return { ...base, background: '#064e3b', color: '#34d399', border: '1px solid #059669' };
+      return `${base} bg-emerald-900 text-emerald-400 border border-emerald-600`;
     case 'DRAFT':
-      return { ...base, background: '#1e293b', color: '#94a3b8', border: '1px solid #475569' };
+      return `${base} bg-slate-900 text-slate-400 border border-slate-600`;
     case 'LOCKED':
-      return { ...base, background: '#7f1d1d', color: '#fca5a5', border: '1px solid #dc2626' };
+      return `${base} bg-red-900 text-red-300 border border-red-600`;
     case 'EXHAUSTED':
-      return { ...base, background: '#78350f', color: '#fde047', border: '1px solid #d97706' };
+      return `${base} bg-amber-900 text-yellow-300 border border-amber-600`;
     case 'CANCELLED':
-      return { ...base, background: '#334155', color: '#94a3b8' };
+      return `${base} bg-slate-700 text-slate-400`;
     default:
       return base;
   }

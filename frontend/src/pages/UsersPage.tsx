@@ -79,8 +79,8 @@ export default function UsersPage() {
 
   if (user?.role !== 'Admin') {
     return (
-      <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>
-        <h2 style={{ color: '#fff', marginBottom: 8 }}>Access Denied</h2>
+      <div className="text-center p-[60px] text-slate-400">
+        <h2 className="text-white mb-2">Access Denied</h2>
         <p>Only Admin users can manage users.</p>
       </div>
     );
@@ -88,75 +88,71 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>User Management</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">User Management</h1>
         <Button variant="primary" onClick={() => setShowCreate(!showCreate)}>
           {showCreate ? 'Cancel' : '+ Create User'}
         </Button>
       </div>
 
       {error && (
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '8px 12px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+        <div className="bg-red-900 text-red-300 px-3 py-2 rounded-md mb-4 text-[13px]">
           {error}
         </div>
       )}
 
       {showCreate && (
-        <form onSubmit={handleCreate} style={{ background: '#1e293b', padding: 24, borderRadius: 12, marginBottom: 24 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+        <form onSubmit={handleCreate} className="bg-slate-900 p-6 rounded-xl mb-6">
+          <div className="grid grid-cols-2 gap-3 mb-3">
             <input placeholder="Email" value={form.email} required
-              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} style={inputStyle} />
-            <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as UserRole }))} style={inputStyle}>
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} className={inputStyle} />
+            <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as UserRole }))} className={inputStyle}>
               <option value="Encoder">Encoder</option>
               <option value="Accountant">Accountant</option>
               <option value="Admin">Admin</option>
               <option value="ReadOnly">ReadOnly</option>
             </select>
             <input placeholder="First name" value={form.firstName} required
-              onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} className={inputStyle} />
             <input placeholder="Last name" value={form.lastName} required
-              onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} className={inputStyle} />
             <input placeholder="Department (optional)" value={form.department}
-              onChange={e => setForm(f => ({ ...f, department: e.target.value }))} style={inputStyle} />
+              onChange={e => setForm(f => ({ ...f, department: e.target.value }))} className={inputStyle} />
           </div>
           <Button variant="primary" type="submit">Create User</Button>
         </form>
       )}
 
       {loading ? (
-        <p style={{ color: '#94a3b8' }}>Loading users...</p>
+        <p className="text-slate-400">Loading users...</p>
       ) : (
-        <div style={{ background: '#1e293b', borderRadius: 12, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div className="bg-slate-900 rounded-xl overflow-hidden">
+          <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
                 {['Name', 'Email', 'Role', 'Status', 'MFA', 'Actions'].map(h => (
-                  <th key={h} style={thStyle}>{h}</th>
+                  <th key={h} className={thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {users.map(u => (
-                <tr key={u.userId} style={{ borderTop: '1px solid #334155' }}>
-                  <td style={tdStyle}>{u.firstName} {u.lastName}</td>
-                  <td style={tdStyle}>{u.email}</td>
-                  <td style={tdStyle}>
-                    <span style={{
-                      background: u.role === 'Admin' ? '#3b0764' : u.role === 'Accountant' ? '#1c1917' : '#1e3a5f',
-                      color: u.role === 'Admin' ? '#d8b4fe' : u.role === 'Accountant' ? '#fdba74' : '#93c5fd',
-                      padding: '2px 10px', borderRadius: 12, fontSize: 11,
-                    }}>
+                <tr key={u.userId} className="border-t border-slate-700">
+                  <td className={tdStyle}>{u.firstName} {u.lastName}</td>
+                  <td className={tdStyle}>{u.email}</td>
+                  <td className={tdStyle}>
+                    <span className={`px-2.5 py-0.5 rounded-xl text-[11px] ${u.role === 'Admin' ? 'bg-purple-950 text-purple-300' : u.role === 'Accountant' ? 'bg-stone-900 text-orange-300' : 'bg-sky-950 text-blue-300'}`}>
                       {u.role}
                     </span>
                   </td>
-                  <td style={tdStyle}>
-                    <span style={{ color: u.status === 'CONFIRMED' ? '#4ade80' : '#f87171' }}>
+                  <td className={tdStyle}>
+                    <span className={u.status === 'CONFIRMED' ? 'text-green-400' : 'text-red-400'}>
                       {u.status}
                     </span>
                   </td>
-                  <td style={tdStyle}>{u.mfaEnabled ? '✅' : '❌'}</td>
-                  <td style={tdStyle}>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                  <td className={tdStyle}>{u.mfaEnabled ? '✅' : '❌'}</td>
+                  <td className={tdStyle}>
+                    <div className="flex gap-1.5">
                       {u.status === 'CONFIRMED' ? (
                         <Button variant="danger" size="sm" onClick={() => handleDeactivate(u.userId)}>Deactivate</Button>
                       ) : (
@@ -177,18 +173,10 @@ export default function UsersPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  padding: '10px 14px', borderRadius: 6, border: '1px solid #475569', background: '#0f172a',
-  color: '#fff', fontSize: 13, boxSizing: 'border-box', outline: 'none', width: '100%',
-};
+const inputStyle = 'px-3.5 py-2.5 rounded-md border border-slate-600 bg-slate-950 text-white text-[13px] box-border outline-none w-full';
 
-const thStyle: React.CSSProperties = {
-  textAlign: 'left', padding: '12px 16px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase',
-  letterSpacing: '0.05em', color: '#94a3b8', borderBottom: '2px solid #334155',
-};
+const thStyle = 'text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400 border-b-2 border-slate-700';
 
-const tdStyle: React.CSSProperties = {
-  padding: '12px 16px', color: '#cbd5e1',
-};
+const tdStyle = 'px-4 py-3 text-slate-300';
 
 

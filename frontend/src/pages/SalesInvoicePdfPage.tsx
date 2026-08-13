@@ -98,7 +98,7 @@ export default function SalesInvoicePdfPage() {
 
   if (isLoading) {
     return (
-      <div style={{ color: '#fff', padding: 40, textAlign: 'center' }}>
+      <div className="p-10 text-center text-white">
         Generating invoice PDF...
       </div>
     );
@@ -106,11 +106,11 @@ export default function SalesInvoicePdfPage() {
 
   if (error || !pdfBlobUrl) {
     return (
-      <div style={{ color: '#fff', padding: 24, maxWidth: 960, margin: '0 auto' }}>
-        <Button variant="secondary" onClick={() => navigate('/invoices')} style={{ marginBottom: 16 }}>
+      <div className="mx-auto max-w-[960px] p-6 text-white">
+        <Button variant="secondary" onClick={() => navigate('/invoices')} className="mb-4">
           Back to Sales Invoices
         </Button>
-        <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: 16, borderRadius: 6 }}>
+        <div className="rounded-md border border-[#991b1b] bg-[#450a0a] p-4 text-red-300">
           {error || 'Invoice PDF is not available'}
         </div>
       </div>
@@ -118,14 +118,14 @@ export default function SalesInvoicePdfPage() {
   }
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div className="text-slate-100">
       {/* Action Bar */}
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
         <Button variant="secondary" onClick={() => navigate('/invoices')}>
           Back to Sales Invoices
         </Button>
 
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div className="flex gap-3">
           <Button variant="success" onClick={handleDownload} disabled={downloading}>
             {downloading ? 'Downloading...' : 'Download'}
           </Button>
@@ -137,27 +137,16 @@ export default function SalesInvoicePdfPage() {
       </div>
 
       {/* Official Sales Invoice PDF Preview */}
-      <div style={{ background: '#0f172a', padding: 16, borderRadius: 12, border: '1px solid #334155', maxWidth: 960, margin: '0 auto' }}>
+      <div className="mx-auto max-w-[960px] rounded-xl border border-slate-700 bg-slate-950 p-4">
         <object
           data={pdfBlobUrl}
           type="application/pdf"
-          style={{
-            width: '100%',
-            height: '980px',
-            border: 'none',
-            borderRadius: 8,
-            background: '#525659',
-          }}
+          className="h-[980px] w-full rounded-lg border-none bg-[#525659]"
         >
           <embed
             src={pdfBlobUrl}
             type="application/pdf"
-            style={{
-              width: '100%',
-              height: '980px',
-              border: 'none',
-              borderRadius: 8,
-            }}
+            className="h-[980px] w-full rounded-lg border-none"
           />
         </object>
       </div>

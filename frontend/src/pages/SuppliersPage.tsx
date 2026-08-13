@@ -230,14 +230,14 @@ export default function SuppliersPage() {
   const missingTinCount = suppliers.filter((s) => s.missingTin).length;
 
   return (
-    <div style={{ color: '#f1f5f9' }}>
+    <div className="text-slate-100">
       {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+          <h1 className="text-2xl font-bold mb-1 text-slate-50">
             Supplier Master Data
           </h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+          <p className="text-slate-400 m-0 text-sm">
             Manage supplier records, TIN validations, VAT classification, and default EWT rates
           </p>
         </div>
@@ -252,36 +252,36 @@ export default function SuppliersPage() {
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 mb-6">
+        <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+          <div className="text-xs text-slate-400 uppercase font-semibold">
             Total Suppliers
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc', marginTop: 4 }}>
+          <div className="text-2xl font-bold text-slate-50 mt-1">
             {suppliers.length}
           </div>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+          <div className="text-xs text-slate-400 uppercase font-semibold">
             Active Suppliers
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>
+          <div className="text-2xl font-bold text-green-400 mt-1">
             {activeCount}
           </div>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+          <div className="text-xs text-slate-400 uppercase font-semibold">
             VAT Registered
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#60a5fa', marginTop: 4 }}>
+          <div className="text-2xl font-bold text-blue-400 mt-1">
             {vatCount}
           </div>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+          <div className="text-xs text-slate-400 uppercase font-semibold">
             Missing TIN
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: missingTinCount > 0 ? '#f87171' : '#94a3b8', marginTop: 4 }}>
+          <div className={`text-2xl font-bold mt-1 ${missingTinCount > 0 ? 'text-red-400' : 'text-slate-400'}`}>
             {missingTinCount}
           </div>
         </div>
@@ -289,46 +289,46 @@ export default function SuppliersPage() {
 
       {/* Success Notification */}
       {successMsg && (
-        <div style={{ background: '#064e3b', border: '1px solid #059669', color: '#6ee7b7', padding: 12, borderRadius: 6, marginBottom: 20 }}>
+        <div className="bg-emerald-900 border border-emerald-600 text-emerald-300 p-3 rounded-md mb-5">
           ✅ {successMsg}
         </div>
       )}
 
       {/* Error Notification */}
       {error && (
-        <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 12, borderRadius: 6, marginBottom: 20 }}>
+        <div className="bg-[#451a1a] border border-red-900 text-red-300 p-3 rounded-md mb-5">
           ⚠️ {error}
         </div>
       )}
 
       {/* Filters Bar */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16, marginBottom: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, alignItems: 'end' }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-lg p-4 mb-6 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 items-end">
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Search Name:</label>
+          <label className="block text-xs text-slate-400 mb-1">Search Name:</label>
           <input
             type="text"
             placeholder="Supplier name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 text-[13px] box-border"
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Search TIN:</label>
+          <label className="block text-xs text-slate-400 mb-1">Search TIN:</label>
           <input
             type="text"
             placeholder="TIN number..."
             value={searchTin}
             onChange={(e) => setSearchTin(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 text-[13px] box-border"
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Status Filter:</label>
+          <label className="block text-xs text-slate-400 mb-1">Status Filter:</label>
           <select
             value={statusFilter}
             onChange={(e: any) => setStatusFilter(e.target.value)}
-            style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 13, boxSizing: 'border-box' }}
+            className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 text-[13px] box-border"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
@@ -338,82 +338,68 @@ export default function SuppliersPage() {
       </div>
 
       {/* Data Table */}
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
+        <table className="w-full border-collapse text-[13px] text-left">
           <thead>
-            <tr style={{ background: '#0f172a', color: '#94a3b8', borderBottom: '1px solid #334155' }}>
-              <th style={{ padding: '12px 16px' }}>Supplier Name</th>
-              <th style={{ padding: '12px 16px' }}>TIN</th>
-              <th style={{ padding: '12px 16px' }}>VAT Status</th>
-              <th style={{ padding: '12px 16px' }}>Default ATC / EWT</th>
-              <th style={{ padding: '12px 16px' }}>Contact Person</th>
-              <th style={{ padding: '12px 16px' }}>Status</th>
-              <th style={{ padding: '12px 16px', textAlign: 'center' }}>Actions</th>
+            <tr className="bg-slate-950 text-slate-400 border-b border-slate-700">
+              <th className="px-4 py-3">Supplier Name</th>
+              <th className="px-4 py-3">TIN</th>
+              <th className="px-4 py-3">VAT Status</th>
+              <th className="px-4 py-3">Default ATC / EWT</th>
+              <th className="px-4 py-3">Contact Person</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} className="p-6 text-center text-slate-400">
                   Loading supplier master records...
                 </td>
               </tr>
             ) : suppliers.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={7} className="p-6 text-center text-slate-400">
                   No supplier records found.
                 </td>
               </tr>
             ) : (
               suppliers.map((s) => (
-                <tr key={s.supplierId} style={{ borderBottom: '1px solid #334155' }}>
-                  <td style={{ padding: '12px 16px' }}>
-                    <div style={{ fontWeight: 600, color: '#f8fafc' }}>{s.name}</div>
+                <tr key={s.supplierId} className="border-b border-slate-700">
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-slate-50">{s.name}</div>
                     {s.registeredName && s.registeredName !== s.name && (
-                      <div style={{ fontSize: 11, color: '#94a3b8' }}>{s.registeredName}</div>
+                      <div className="text-[11px] text-slate-400">{s.registeredName}</div>
                     )}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
+                  <td className="px-4 py-3">
                     {s.missingTin ? (
-                      <span style={{ background: '#7f1d1d', color: '#fca5a5', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                      <span className="bg-red-900 text-red-300 text-[11px] px-2 py-0.5 rounded font-semibold">
                         MISSING TIN
                       </span>
                     ) : (
-                      <span style={{ fontFamily: 'monospace', color: '#e2e8f0' }}>{s.tin || 'N/A'}</span>
+                      <span className="font-mono text-slate-200">{s.tin || 'N/A'}</span>
                     )}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <span style={{
-                      background: s.vatStatus === 'VAT_REGISTERED' ? '#1e3a8a' : '#334155',
-                      color: s.vatStatus === 'VAT_REGISTERED' ? '#93c5fd' : '#cbd5e1',
-                      fontSize: 11,
-                      padding: '2px 8px',
-                      borderRadius: 4,
-                      fontWeight: 600
-                    }}>
+                  <td className="px-4 py-3">
+                    <span className={`text-[11px] px-2 py-0.5 rounded font-semibold ${s.vatStatus === 'VAT_REGISTERED' ? 'bg-blue-900 text-blue-300' : 'bg-slate-700 text-slate-300'}`}>
                       {s.vatStatus || 'VAT_REGISTERED'}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px', color: '#e2e8f0' }}>
+                  <td className="px-4 py-3 text-slate-200">
                     {s.defaultAtcCode || 'WC160'} ({(Number(s.defaultEwtRate || 0.02) * 100).toFixed(0)}%)
                   </td>
-                  <td style={{ padding: '12px 16px', color: '#94a3b8' }}>
+                  <td className="px-4 py-3 text-slate-400">
                     {s.contactPerson || s.email || '—'}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <span style={{
-                      background: s.isActive !== false ? '#065f46' : '#451a1a',
-                      color: s.isActive !== false ? '#6ee7b7' : '#fca5a5',
-                      fontSize: 11,
-                      padding: '2px 8px',
-                      borderRadius: 4,
-                      fontWeight: 600
-                    }}>
+                  <td className="px-4 py-3">
+                    <span className={`text-[11px] px-2 py-0.5 rounded font-semibold ${s.isActive !== false ? 'bg-emerald-900 text-emerald-300' : 'bg-[#451a1a] text-red-300'}`}>
                       {s.isActive !== false ? 'ACTIVE' : 'INACTIVE'}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                    <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                  <td className="px-4 py-3 text-center">
+                    <div className="flex gap-2 justify-center">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -441,25 +427,25 @@ export default function SuppliersPage() {
 
       {/* Details Drawer Modal */}
       {selectedSupplier && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 24, maxWidth: 500, width: '100%', color: '#f8fafc' }}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, borderBottom: '1px solid #334155', paddingBottom: 12 }}>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-6 max-w-[500px] w-full text-slate-50">
+            <h3 className="mb-4 text-lg border-b border-slate-700 pb-3">
               Supplier Details
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 13, marginBottom: 20 }}>
-              <div><strong style={{ color: '#94a3b8' }}>Name:</strong> {selectedSupplier.name}</div>
-              <div><strong style={{ color: '#94a3b8' }}>TIN:</strong> {selectedSupplier.missingTin ? 'MISSING TIN' : selectedSupplier.tin}</div>
-              <div><strong style={{ color: '#94a3b8' }}>VAT Status:</strong> {selectedSupplier.vatStatus}</div>
-              <div><strong style={{ color: '#94a3b8' }}>RDO Code:</strong> {selectedSupplier.rdoCode || 'N/A'}</div>
-              <div><strong style={{ color: '#94a3b8' }}>Default ATC:</strong> {selectedSupplier.defaultAtcCode}</div>
-              <div><strong style={{ color: '#94a3b8' }}>Default EWT:</strong> {(Number(selectedSupplier.defaultEwtRate || 0) * 100).toFixed(0)}%</div>
-              <div><strong style={{ color: '#94a3b8' }}>Contact Person:</strong> {selectedSupplier.contactPerson || 'N/A'}</div>
-              <div><strong style={{ color: '#94a3b8' }}>Email:</strong> {selectedSupplier.email || 'N/A'}</div>
-              <div><strong style={{ color: '#94a3b8' }}>Phone:</strong> {selectedSupplier.phone || 'N/A'}</div>
-              <div><strong style={{ color: '#94a3b8' }}>Status:</strong> {selectedSupplier.isActive !== false ? 'Active' : 'Inactive'}</div>
-              <div style={{ gridColumn: 'span 2' }}><strong style={{ color: '#94a3b8' }}>Registered Address:</strong> {selectedSupplier.address || 'N/A'}</div>
+            <div className="grid grid-cols-2 gap-3 text-[13px] mb-5">
+              <div><strong className="text-slate-400">Name:</strong> {selectedSupplier.name}</div>
+              <div><strong className="text-slate-400">TIN:</strong> {selectedSupplier.missingTin ? 'MISSING TIN' : selectedSupplier.tin}</div>
+              <div><strong className="text-slate-400">VAT Status:</strong> {selectedSupplier.vatStatus}</div>
+              <div><strong className="text-slate-400">RDO Code:</strong> {selectedSupplier.rdoCode || 'N/A'}</div>
+              <div><strong className="text-slate-400">Default ATC:</strong> {selectedSupplier.defaultAtcCode}</div>
+              <div><strong className="text-slate-400">Default EWT:</strong> {(Number(selectedSupplier.defaultEwtRate || 0) * 100).toFixed(0)}%</div>
+              <div><strong className="text-slate-400">Contact Person:</strong> {selectedSupplier.contactPerson || 'N/A'}</div>
+              <div><strong className="text-slate-400">Email:</strong> {selectedSupplier.email || 'N/A'}</div>
+              <div><strong className="text-slate-400">Phone:</strong> {selectedSupplier.phone || 'N/A'}</div>
+              <div><strong className="text-slate-400">Status:</strong> {selectedSupplier.isActive !== false ? 'Active' : 'Inactive'}</div>
+              <div className="col-span-2"><strong className="text-slate-400">Registered Address:</strong> {selectedSupplier.address || 'N/A'}</div>
             </div>
-            <div style={{ textAlign: 'right' }}>
+            <div className="text-right">
               <Button
                 variant="secondary"
                 onClick={() => setSelectedSupplier(null)}
@@ -473,53 +459,53 @@ export default function SuppliersPage() {
 
       {/* Create Supplier Modal */}
       {showCreateModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <form onSubmit={handleCreate} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 24, maxWidth: 550, width: '100%', color: '#f8fafc', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18 }}>Add New Supplier</h3>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
+          <form onSubmit={handleCreate} className="bg-slate-900 border border-slate-700 rounded-lg p-6 max-w-[550px] w-full text-slate-50 max-h-[90vh] overflow-y-auto">
+            <h3 className="mb-4 text-lg">Add New Supplier</h3>
             {formError && (
-              <div style={{ background: '#451a1a', color: '#fca5a5', padding: 8, borderRadius: 4, marginBottom: 12, fontSize: 13 }}>
+              <div className="bg-[#451a1a] text-red-300 p-2 rounded mb-3 text-[13px]">
                 ⚠️ {formError}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Supplier Name *</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className="block text-xs text-slate-400 mb-1">Supplier Name *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>TIN Number</label>
+                <label className="block text-xs text-slate-400 mb-1">TIN Number</label>
                 <input
                   type="text"
                   placeholder="123-456-789-000"
                   disabled={form.missingTin}
                   value={form.tin}
                   onChange={(e) => setForm({ ...form, tin: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 20 }}>
+              <div className="flex items-center gap-2 pt-5">
                 <input
                   type="checkbox"
                   id="missingTin"
                   checked={form.missingTin}
                   onChange={(e) => setForm({ ...form, missingTin: e.target.checked })}
                 />
-                <label htmlFor="missingTin" style={{ fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
+                <label htmlFor="missingTin" className="text-xs text-slate-300 cursor-pointer">
                   Missing TIN
                 </label>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>VAT Status</label>
+                <label className="block text-xs text-slate-400 mb-1">VAT Status</label>
                 <select
                   value={form.vatStatus}
                   onChange={(e: any) => setForm({ ...form, vatStatus: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 >
                   <option value="VAT_REGISTERED">VAT Registered</option>
                   <option value="NON_VAT">Non-VAT</option>
@@ -527,31 +513,31 @@ export default function SuppliersPage() {
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>RDO Code</label>
+                <label className="block text-xs text-slate-400 mb-1">RDO Code</label>
                 <input
                   type="text"
                   placeholder="044"
                   value={form.rdoCode}
                   onChange={(e) => setForm({ ...form, rdoCode: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Default ATC Code</label>
+                <label className="block text-xs text-slate-400 mb-1">Default ATC Code</label>
                 <input
                   type="text"
                   placeholder="WC160"
                   value={form.defaultAtcCode}
                   onChange={(e) => setForm({ ...form, defaultAtcCode: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Default EWT Rate</label>
+                <label className="block text-xs text-slate-400 mb-1">Default EWT Rate</label>
                 <select
                   value={form.defaultEwtRate}
                   onChange={(e) => setForm({ ...form, defaultEwtRate: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 >
                   <option value="0.01">1% (Goods / Suppliers)</option>
                   <option value="0.02">2% (Services / Professionals)</option>
@@ -560,34 +546,34 @@ export default function SuppliersPage() {
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Contact Person</label>
+                <label className="block text-xs text-slate-400 mb-1">Contact Person</label>
                 <input
                   type="text"
                   value={form.contactPerson}
                   onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Email</label>
+                <label className="block text-xs text-slate-400 mb-1">Email</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Registered Address</label>
+              <div className="col-span-2">
+                <label className="block text-xs text-slate-400 mb-1">Registered Address</label>
                 <input
                   type="text"
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
+            <div className="flex justify-end gap-2 mt-5">
               <Button
                 variant="secondary"
                 type="button"
@@ -609,52 +595,52 @@ export default function SuppliersPage() {
 
       {/* Edit Supplier Modal */}
       {editingSupplier && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <form onSubmit={handleUpdate} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 24, maxWidth: 550, width: '100%', color: '#f8fafc', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18 }}>Edit Supplier Record</h3>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]">
+          <form onSubmit={handleUpdate} className="bg-slate-900 border border-slate-700 rounded-lg p-6 max-w-[550px] w-full text-slate-50 max-h-[90vh] overflow-y-auto">
+            <h3 className="mb-4 text-lg">Edit Supplier Record</h3>
             {formError && (
-              <div style={{ background: '#451a1a', color: '#fca5a5', padding: 8, borderRadius: 4, marginBottom: 12, fontSize: 13 }}>
+              <div className="bg-[#451a1a] text-red-300 p-2 rounded mb-3 text-[13px]">
                 ⚠️ {formError}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Supplier Name *</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className="block text-xs text-slate-400 mb-1">Supplier Name *</label>
                 <input
                   type="text"
                   required
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>TIN Number</label>
+                <label className="block text-xs text-slate-400 mb-1">TIN Number</label>
                 <input
                   type="text"
                   disabled={editForm.missingTin}
                   value={editForm.tin}
                   onChange={(e) => setEditForm({ ...editForm, tin: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 20 }}>
+              <div className="flex items-center gap-2 pt-5">
                 <input
                   type="checkbox"
                   id="editMissingTin"
                   checked={editForm.missingTin}
                   onChange={(e) => setEditForm({ ...editForm, missingTin: e.target.checked })}
                 />
-                <label htmlFor="editMissingTin" style={{ fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
+                <label htmlFor="editMissingTin" className="text-xs text-slate-300 cursor-pointer">
                   Missing TIN
                 </label>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>VAT Status</label>
+                <label className="block text-xs text-slate-400 mb-1">VAT Status</label>
                 <select
                   value={editForm.vatStatus}
                   onChange={(e: any) => setEditForm({ ...editForm, vatStatus: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 >
                   <option value="VAT_REGISTERED">VAT Registered</option>
                   <option value="NON_VAT">Non-VAT</option>
@@ -662,31 +648,31 @@ export default function SuppliersPage() {
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Status</label>
+                <label className="block text-xs text-slate-400 mb-1">Status</label>
                 <select
                   value={editForm.isActive ? 'active' : 'inactive'}
                   onChange={(e) => setEditForm({ ...editForm, isActive: e.target.value === 'active' })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 >
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Default ATC Code</label>
+                <label className="block text-xs text-slate-400 mb-1">Default ATC Code</label>
                 <input
                   type="text"
                   value={editForm.defaultAtcCode}
                   onChange={(e) => setEditForm({ ...editForm, defaultAtcCode: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Default EWT Rate</label>
+                <label className="block text-xs text-slate-400 mb-1">Default EWT Rate</label>
                 <select
                   value={editForm.defaultEwtRate}
                   onChange={(e) => setEditForm({ ...editForm, defaultEwtRate: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 >
                   <option value="0.01">1% (Goods / Suppliers)</option>
                   <option value="0.02">2% (Services / Professionals)</option>
@@ -694,17 +680,17 @@ export default function SuppliersPage() {
                   <option value="0.10">10% (High Professional)</option>
                 </select>
               </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Registered Address</label>
+              <div className="col-span-2">
+                <label className="block text-xs text-slate-400 mb-1">Registered Address</label>
                 <input
                   type="text"
                   value={editForm.address}
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                  style={{ width: '100%', background: '#0f172a', border: '1px solid #334155', color: '#fff', borderRadius: 4, padding: '6px 12px', boxSizing: 'border-box' }}
+                  className="w-full bg-slate-950 border border-slate-700 text-white rounded px-3 py-1.5 box-border"
                 />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
+            <div className="flex justify-end gap-2 mt-5">
               <Button
                 variant="secondary"
                 type="button"

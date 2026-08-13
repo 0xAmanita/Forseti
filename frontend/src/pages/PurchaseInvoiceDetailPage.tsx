@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import SparkMD5 from 'spark-md5';
 import { api } from '../services/api';
@@ -79,13 +79,11 @@ const atcSourceLabels: Record<EwtAtcSource, string> = {
   NONE: 'None',
 };
 
-const inputStyle: React.CSSProperties = {
-  background: '#0f172a', border: '1px solid #334155', borderRadius: 4, padding: '8px 12px', color: '#f1f5f9', fontSize: 13, width: '100%', boxSizing: 'border-box',
-};
+const inputStyle =
+  'bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 text-[13px] w-full box-border';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: '#94a3b8', marginBottom: 4, fontWeight: 500,
-};
+const labelStyle =
+  'block text-[11px] text-slate-400 mb-1 font-medium';
 
 const formatCurrency = (n: number): string => '₱' + (isNaN(n) ? 0 : n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -333,14 +331,14 @@ export default function PurchaseInvoiceDetailPage() {
   };
 
   if (loading) {
-    return <p style={{ color: '#94a3b8' }}>Loading purchase invoice...</p>;
+    return <p className="text-slate-400">Loading purchase invoice...</p>;
   }
 
   if (error || !invoice) {
     return (
       <div>
-        <Button variant="secondary" onClick={() => navigate('/purchase-invoices')} style={{ marginBottom: 16 }}>&larr; Back to Purchase Invoices</Button>
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{error || 'Purchase invoice not found'}</div>
+        <Button variant="secondary" onClick={() => navigate('/purchase-invoices')} className="mb-4">&larr; Back to Purchase Invoices</Button>
+        <div className="bg-red-900 text-red-300 px-4 py-2.5 rounded-md text-[13px] mb-4">{error || 'Purchase invoice not found'}</div>
       </div>
     );
   }
@@ -349,8 +347,8 @@ export default function PurchaseInvoiceDetailPage() {
   const ewtComputed = invoice.ewtAtcSource !== undefined;
 
   return (
-    <div style={{ color: '#f1f5f9', maxWidth: 860, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+    <div className="text-slate-100 max-w-[860px] mx-auto">
+      <div className="flex justify-between items-center mb-4">
         <Button variant="secondary" onClick={() => navigate('/purchase-invoices')}>&larr; Back to Purchase Invoices</Button>
         
         {invoice.status === 'DRAFT' && canPostPurchaseInvoice && (
@@ -364,84 +362,84 @@ export default function PurchaseInvoiceDetailPage() {
         )}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+      <div className="flex justify-between items-start mb-5">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>{invoice.supplierInvoiceNumber}</h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>{invoice.supplierName} · TIN: {invoice.supplierTin || '\u2014'}</p>
+          <h1 className="text-2xl font-bold m-0 mb-1 text-slate-50">{invoice.supplierInvoiceNumber}</h1>
+          <p className="text-slate-400 m-0 text-sm">{invoice.supplierName} · TIN: {invoice.supplierTin || '\u2014'}</p>
         </div>
-        <span style={{ background: statusColors[invoice.status], color: '#fff', fontSize: 12, padding: '3px 10px', borderRadius: 4, fontWeight: 600 }}>{invoice.status}</span>
+        <span className="text-white text-xs px-2.5 py-[3px] rounded font-semibold" style={{ background: statusColors[invoice.status] }}>{invoice.status}</span>
       </div>
 
       {actionSuccess && (
-        <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{actionSuccess}</div>
+        <div className="bg-green-900 text-green-300 px-4 py-2.5 rounded-md text-[13px] mb-4">{actionSuccess}</div>
       )}
       {actionError && (
-        <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{actionError}</div>
+        <div className="bg-red-900 text-red-300 px-4 py-2.5 rounded-md text-[13px] mb-4">{actionError}</div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: '0 0 8px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Supplier</h4>
-          <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0' }}>{invoice.supplierName}</p>
-          {invoice.supplierAddress && <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>{invoice.supplierAddress}</p>}
-          <p style={{ margin: 0, fontSize: 12, color: '#94a3b8', fontFamily: 'monospace' }}>TIN: {invoice.supplierTin || '\u2014'}</p>
+      <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4">
+          <h4 className="m-0 mb-2 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Supplier</h4>
+          <p className="m-0 text-[13px] text-slate-200">{invoice.supplierName}</p>
+          {invoice.supplierAddress && <p className="my-0.5 text-xs text-slate-400">{invoice.supplierAddress}</p>}
+          <p className="m-0 text-xs text-slate-400 font-mono">TIN: {invoice.supplierTin || '\u2014'}</p>
         </div>
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: '0 0 8px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Details</h4>
-          <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>Invoice date: <span style={{ color: '#e2e8f0' }}>{formatDate(invoice.invoiceDate)}</span></p>
-          <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>Due date: <span style={{ color: '#e2e8f0' }}>{formatDate(invoice.dueDate)}</span></p>
-          <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>Version: {invoice.version}</p>
-          {invoice.notes && <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>Notes: {invoice.notes}</p>}
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4">
+          <h4 className="m-0 mb-2 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Details</h4>
+          <p className="m-0 text-xs text-slate-400">Invoice date: <span className="text-slate-200">{formatDate(invoice.invoiceDate)}</span></p>
+          <p className="my-0.5 text-xs text-slate-400">Due date: <span className="text-slate-200">{formatDate(invoice.dueDate)}</span></p>
+          <p className="my-0.5 text-xs text-slate-400">Version: {invoice.version}</p>
+          {invoice.notes && <p className="my-0.5 text-xs text-slate-400">Notes: {invoice.notes}</p>}
         </div>
       </div>
 
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-        <h4 style={{ margin: '0 0 12px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Line Items</h4>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4 mb-5">
+        <h4 className="m-0 mb-3 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Line Items</h4>
+        <table className="w-full border-collapse text-xs">
           <thead>
-            <tr style={{ color: '#64748b', borderBottom: '1px solid #334155' }}>
-              <th style={{ textAlign: 'left', padding: '6px 8px' }}>VAT Type</th>
-              <th style={{ textAlign: 'left', padding: '6px 8px' }}>Description</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }}>Qty</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }}>Price</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }}>VAT</th>
-              <th style={{ textAlign: 'right', padding: '6px 8px' }}>Amount</th>
+            <tr className="text-slate-500 border-b border-slate-700">
+              <th className="text-left px-2 py-1.5">VAT Type</th>
+              <th className="text-left px-2 py-1.5">Description</th>
+              <th className="text-right px-2 py-1.5">Qty</th>
+              <th className="text-right px-2 py-1.5">Price</th>
+              <th className="text-right px-2 py-1.5">VAT</th>
+              <th className="text-right px-2 py-1.5">Amount</th>
             </tr>
           </thead>
           <tbody>
             {invoice.lineItems.map((li, idx) => (
-              <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
-                <td style={{ padding: '6px 8px' }}>
-                  <span style={{ background: vatTypeBadgeColors[li.vatType], color: '#fff', fontSize: 10, padding: '1px 6px', borderRadius: 3, fontWeight: 600 }}>{vatTypeLabels[li.vatType]}</span>
+              <tr key={idx} className="border-b border-slate-900">
+                <td className="px-2 py-1.5">
+                  <span className="text-white text-[10px] px-1.5 py-px rounded-[3px] font-semibold" style={{ background: vatTypeBadgeColors[li.vatType] }}>{vatTypeLabels[li.vatType]}</span>
                 </td>
-                <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{li.description}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{li.quantity}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{formatCurrency(li.unitPrice)}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{li.vatAmount > 0 ? formatCurrency(li.vatAmount) : '\u2014'}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(li.amount)}</td>
+                <td className="px-2 py-1.5 text-slate-200">{li.description}</td>
+                <td className="px-2 py-1.5 text-right text-slate-400">{li.quantity}</td>
+                <td className="px-2 py-1.5 text-right text-slate-400">{formatCurrency(li.unitPrice)}</td>
+                <td className="px-2 py-1.5 text-right text-slate-400">{li.vatAmount > 0 ? formatCurrency(li.vatAmount) : '\u2014'}</td>
+                <td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(li.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-        <h4 style={{ margin: '0 0 12px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amounts</h4>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>Subtotal</span><span style={{ color: '#e2e8f0' }}>{formatCurrency(invoice.subtotal)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}><span>Total VAT</span><span style={{ color: '#e2e8f0' }}>{formatCurrency(invoice.totalVatAmount)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+      <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4 mb-5">
+        <h4 className="m-0 mb-3 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Amounts</h4>
+        <div className="flex justify-between text-[13px] text-slate-400 mb-1"><span>Subtotal</span><span className="text-slate-200">{formatCurrency(invoice.subtotal)}</span></div>
+        <div className="flex justify-between text-[13px] text-slate-400 mb-1"><span>Total VAT</span><span className="text-slate-200">{formatCurrency(invoice.totalVatAmount)}</span></div>
+        <div className="flex justify-between text-[13px] text-slate-400 mb-1">
           <span>Total Withholding (EWT)</span>
-          <span style={{ color: (invoice.totalWithholdingTax || 0) > 0 ? '#fbbf24' : '#e2e8f0' }}>{(invoice.totalWithholdingTax || 0) > 0 ? formatCurrency(invoice.totalWithholdingTax) : formatCurrency(0)}</span>
+          <span className={(invoice.totalWithholdingTax || 0) > 0 ? 'text-amber-400' : 'text-slate-200'}>{(invoice.totalWithholdingTax || 0) > 0 ? formatCurrency(invoice.totalWithholdingTax) : formatCurrency(0)}</span>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: '#38bdf8' }}>
+        <div className="flex justify-between text-[15px] font-bold text-sky-400">
           <span>Amount Due</span>
           <span>{formatCurrency(invoice.totalAmountDue)}</span>
         </div>
       </div>
 
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h4 style={{ margin: 0, fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>EWT (Withholding Tax)</h4>
+      <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4 mb-5">
+        <div className="flex justify-between items-center mb-3">
+          <h4 className="m-0 text-[11px] text-slate-500 uppercase tracking-[0.5px]">EWT (Withholding Tax)</h4>
           {invoice.status === 'DRAFT' && canComputeEwt && (
             <Button
               variant="success"
@@ -455,13 +453,13 @@ export default function PurchaseInvoiceDetailPage() {
         </div>
 
         {invoice.status === 'DRAFT' && (
-          <div style={{ background: '#0f172a', borderRadius: 6, padding: 12, marginBottom: 12, border: '1px solid #334155' }}>
-            <label style={labelStyle}>Invoice-level ATC override (optional)</label>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="bg-slate-950 rounded-md p-3 mb-3 border border-slate-700">
+            <label className={labelStyle}>Invoice-level ATC override (optional)</label>
+            <div className="flex gap-2 items-center">
               <input
                 value={atcOverride}
                 onChange={(e) => setAtcOverride(e.target.value)}
-                style={{ ...inputStyle, textTransform: 'uppercase', maxWidth: 220 }}
+                className={`${inputStyle} uppercase max-w-[220px]`}
                 placeholder="e.g. WC160"
               />
               <Button
@@ -473,104 +471,104 @@ export default function PurchaseInvoiceDetailPage() {
                 {savingAtc ? 'Saving...' : 'Save ATC'}
               </Button>
             </div>
-            <p style={{ fontSize: 11, color: '#64748b', margin: '6px 0 0 0' }}>
+            <p className="text-[11px] text-slate-500 m-0 mt-1.5">
               Overrides the supplier&apos;s default ATC for this invoice only. Leave blank to use the supplier&apos;s default.
             </p>
           </div>
         )}
 
         {ewtComputed ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+              <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                 <span>Status</span>
                 <span>
                   {computed ? (
-                    <span style={{ background: '#065f46', color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>EWT APPLICABLE</span>
+                    <span className="bg-emerald-900 text-white text-[11px] px-2 py-0.5 rounded font-semibold">EWT APPLICABLE</span>
                   ) : (
-                    <span style={{ background: '#475569', color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>NOT APPLICABLE</span>
+                    <span className="bg-slate-600 text-white text-[11px] px-2 py-0.5 rounded font-semibold">NOT APPLICABLE</span>
                   )}
                 </span>
               </div>
               {computed && invoice.ewtAtcCode && (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+                  <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                     <span>ATC Code</span>
-                    <span style={{ color: '#e2e8f0', fontFamily: 'monospace', fontWeight: 600 }}>{invoice.ewtAtcCode}</span>
+                    <span className="text-slate-200 font-mono font-semibold">{invoice.ewtAtcCode}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+                  <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                     <span>ATC Source</span>
-                    <span style={{ color: '#e2e8f0' }}>{invoice.ewtAtcSource ? atcSourceLabels[invoice.ewtAtcSource] : '\u2014'}</span>
+                    <span className="text-slate-200">{invoice.ewtAtcSource ? atcSourceLabels[invoice.ewtAtcSource] : '\u2014'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+                  <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                     <span>Rate</span>
-                    <span style={{ color: '#e2e8f0' }}>{invoice.ewtRate !== undefined && invoice.ewtRate !== null ? (invoice.ewtRate * 100).toFixed(2) + '%' : '\u2014'}</span>
+                    <span className="text-slate-200">{invoice.ewtRate !== undefined && invoice.ewtRate !== null ? (invoice.ewtRate * 100).toFixed(2) + '%' : '\u2014'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+                  <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                     <span>Tax Base</span>
-                    <span style={{ color: '#e2e8f0' }}>{invoice.ewtTaxBase !== undefined ? formatCurrency(invoice.ewtTaxBase) : '\u2014'}</span>
+                    <span className="text-slate-200">{invoice.ewtTaxBase !== undefined ? formatCurrency(invoice.ewtTaxBase) : '\u2014'}</span>
                   </div>
                 </>
               )}
             </div>
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8', marginBottom: 4 }}>
+              <div className="flex justify-between text-[13px] text-slate-400 mb-1">
                 <span>Withholding Amount</span>
-                <span style={{ color: computed ? '#fbbf24' : '#e2e8f0', fontWeight: computed ? 700 : 400 }}>{formatCurrency(invoice.totalWithholdingTax || 0)}</span>
+                <span className={computed ? 'text-amber-400 font-bold' : 'text-slate-200 font-normal'}>{formatCurrency(invoice.totalWithholdingTax || 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: '#38bdf8' }}>
+              <div className="flex justify-between text-[15px] font-bold text-sky-400">
                 <span>Supplier Net Payable</span>
                 <span>{invoice.supplierNetPayable !== undefined ? formatCurrency(invoice.supplierNetPayable) : formatCurrency(invoice.totalAmountDue)}</span>
               </div>
               {invoice.ewtComputedAt && (
-                <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0 0' }}>Computed on {formatDate(invoice.ewtComputedAt)}</p>
+                <p className="text-[11px] text-slate-500 m-0 mt-2">Computed on {formatDate(invoice.ewtComputedAt)}</p>
               )}
             </div>
           </div>
         ) : (
-          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
+          <p className="text-slate-500 text-[13px] m-0">
             EWT has not been computed yet. {invoice.status === 'DRAFT' ? 'Set an ATC override above or use the supplier default, then click Compute EWT.' : ''}
           </p>
         )}
       </div>
 
-      <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-        <h4 style={{ margin: '0 0 12px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Supporting Documents</h4>
+      <div className="bg-slate-900 border border-slate-700 rounded-[10px] p-4 mb-5">
+        <h4 className="m-0 mb-3 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Supporting Documents</h4>
 
         {invoice.status === 'DRAFT' && (
-          <div style={{ marginBottom: 16 }}>
+          <div className="mb-4">
             <FileDropzone onUpload={handleUploadAttachment} />
           </div>
         )}
 
         {attachmentError && (
-          <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 12 }}>{attachmentError}</div>
+          <div className="bg-red-900 text-red-300 px-4 py-2.5 rounded-md text-[13px] mb-3">{attachmentError}</div>
         )}
 
         {attachmentsLoading ? (
-          <p style={{ color: '#94a3b8', fontSize: 13, margin: 0 }}>Loading supporting documents...</p>
+          <p className="text-slate-400 text-[13px] m-0">Loading supporting documents...</p>
         ) : attachments.length === 0 ? (
-          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
+          <p className="text-slate-500 text-[13px] m-0">
             {invoice.status === 'DRAFT'
               ? 'No supporting documents attached yet. Drag files above or click Browse to add scanned receipts, vendor bills, or BIR Form 2307 documents.'
               : 'No supporting documents attached.'}
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {attachments.map((att) => (
-              <div key={att.attachmentId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#0f172a', border: '1px solid #334155', borderRadius: 8, padding: '10px 12px', gap: 12 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>{isImageType(att.contentType) ? '🖼' : '📄'}</span>
-                    <span style={{ fontSize: 13, color: '#f1f5f9', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div key={att.attachmentId} className="flex items-center justify-between bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm">{isImageType(att.contentType) ? '🖼' : '📄'}</span>
+                    <span className="text-[13px] text-slate-100 overflow-hidden text-ellipsis whitespace-nowrap">
                       {att.fileName}
                     </span>
                   </div>
-                  <p style={{ margin: '2px 0 0 0', fontSize: 11, color: '#64748b' }}>
+                  <p className="text-[11px] text-slate-500 m-0 mt-0.5">
                     {attachTypeLabel(att.contentType)} · {formatAttachBytes(att.fileSizeBytes)} · {formatDate(att.createdAt)} · by {att.uploadedByEmail}
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <div className="flex gap-2 shrink-0">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -582,7 +580,7 @@ export default function PurchaseInvoiceDetailPage() {
                   <a
                     href={att.url}
                     download={att.fileName}
-                    style={{ background: '#1e293b', border: '1px solid #475569', borderRadius: 4, color: '#94a3b8', padding: '6px 12px', fontSize: 12, textDecoration: 'none', cursor: 'pointer' }}
+                    className="bg-slate-900 border border-slate-600 rounded text-slate-400 px-3 py-1.5 text-xs no-underline cursor-pointer"
                   >
                     Download
                   </a>
@@ -594,16 +592,16 @@ export default function PurchaseInvoiceDetailPage() {
       </div>
 
       {previewing && (
-        <div onClick={() => setPreviewing(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(2,6,23,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 10, padding: 16, maxWidth: 900, width: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <span style={{ fontSize: 13, color: '#f1f5f9', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewing.fileName}</span>
-              <button onClick={() => setPreviewing(null)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        <div onClick={() => setPreviewing(null)} className="fixed inset-0 bg-slate-950/85 flex items-center justify-center z-[1000] p-6">
+          <div onClick={(e) => e.stopPropagation()} className="bg-slate-950 border border-slate-700 rounded-[10px] p-4 max-w-[900px] w-full max-h-[90vh] flex flex-col">
+            <div className="flex justify-between items-center mb-3">
+              <span className="text-[13px] text-slate-100 overflow-hidden text-ellipsis whitespace-nowrap">{previewing.fileName}</span>
+              <button onClick={() => setPreviewing(null)} className="bg-transparent border-none text-slate-400 text-lg cursor-pointer leading-none">×</button>
             </div>
             {isImageType(previewing.contentType) ? (
-              <img src={previewing.url} alt={previewing.fileName} style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }} />
+              <img src={previewing.url} alt={previewing.fileName} className="max-w-full max-h-[75vh] object-contain rounded-md" />
             ) : (
-              <iframe title={previewing.fileName} src={previewing.url} style={{ width: '100%', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }} />
+              <iframe title={previewing.fileName} src={previewing.url} className="w-full h-[75vh] border-none rounded-md bg-white" />
             )}
           </div>
         </div>

@@ -102,14 +102,10 @@ const paymentMethodLabels: Record<PaymentMethod, string> = {
   ONLINE_TRANSFER: 'Online Transfer',
 };
 
-const thStyle: React.CSSProperties = {
-  textAlign: 'left', padding: '10px 12px', fontSize: 11, fontWeight: 600, color: '#64748b',
-  textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid #334155',
-};
+const thStyle =
+  'text-left px-3 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.5px] border-b border-slate-700';
 
-const tdStyle: React.CSSProperties = {
-  padding: '12px', fontSize: 13, borderBottom: '1px solid #1e293b', verticalAlign: 'middle',
-};
+const tdStyle = 'p-3 text-[13px] border-b border-slate-800 align-middle';
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
@@ -812,14 +808,14 @@ export default function InvoicesPage() {
   const canEdit = user?.role === 'Admin' || user?.role === 'Accountant' || user?.role === 'Encoder' || !user?.role;
 
   return (
-    <div style={{ color: '#f1f5f9', maxWidth: 1100, margin: '0 auto', paddingBottom: 40 }}>
+    <div className="text-slate-100 max-w-[1100px] mx-auto pb-10">
       {/* Header Banner */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+      <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>
+          <h1 className="text-2xl font-bold m-0 mb-1 text-slate-50">
             Sales Invoices
           </h1>
-          <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>
+          <p className="text-slate-400 m-0 text-sm">
             Create draft sales invoices, auto-fill B2B customer TINs, and issue official BIR sequence numbers.
           </p>
         </div>
@@ -832,75 +828,72 @@ export default function InvoicesPage() {
 
       {/* Alert Messages */}
       {error && (
-        <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#450a0a] border border-[#991b1b] text-red-300 px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Error:</strong> {error}
         </div>
       )}
 
       {successMsg && (
-        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#064e3b] border border-emerald-400 text-[#a7f3d0] px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Success:</strong> {successMsg}
         </div>
       )}
 
       {paymentSuccess && (
-        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#064e3b] border border-emerald-400 text-[#a7f3d0] px-4 py-3 rounded-md mb-5 text-[13px]">
           {paymentSuccess}
         </div>
       )}
 
       {memoSuccess && (
-        <div style={{ background: '#064e3b', border: '1px solid #34d399', color: '#a7f3d0', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div className="bg-[#064e3b] border border-emerald-400 text-[#a7f3d0] px-4 py-3 rounded-md mb-5 text-[13px]">
           <strong>Success:</strong> {memoSuccess}
         </div>
       )}
 
       {validatedSuccess === false && validationErrors.length > 0 && (
-        <div style={{ background: '#450a0a', border: '1px solid #991b1b', borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
-          <h4 style={{ margin: '0 0 8px 0', fontSize: 12, color: '#fca5a5' }}>Validation Failed</h4>
-          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12, color: '#fca5a5' }}>
+        <div className="bg-[#450a0a] border border-[#991b1b] rounded-md px-4 py-3 mb-4">
+          <h4 className="m-0 mb-2 text-xs text-red-300">Validation Failed</h4>
+          <ul className="m-0 pl-4 text-xs text-red-300">
             {validationErrors.map((ve, idx) => <li key={idx}><strong>{ve.field}:</strong> {ve.message}</li>)}
           </ul>
         </div>
       )}
 
       {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div className="flex gap-2 mb-5">
         {(['ALL', 'DRAFT', 'ISSUED', 'VOID'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setStatusFilter(tab)}
-            style={{
-              background: statusFilter === tab ? '#3b82f6' : '#1e293b',
-              color: '#fff', border: '1px solid #334155', borderRadius: 6, padding: '6px 16px', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-            }}
+            className={statusFilter === tab
+              ? 'bg-blue-500 text-white border border-slate-700 rounded-md px-4 py-1.5 text-[13px] font-medium cursor-pointer'
+              : 'bg-slate-900 text-white border border-slate-700 rounded-md px-4 py-1.5 text-[13px] font-medium cursor-pointer'}
           >
             {tab === 'ALL' ? 'All Invoices' : tab}
-            {tab !== 'ALL' && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.7 }}>({invoices.filter((i) => i.status === tab).length})</span>}
+            {tab !== 'ALL' && <span className="ml-1.5 text-[11px] opacity-70">({invoices.filter((i) => i.status === tab).length})</span>}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] overflow-hidden">
+          <table className="w-full border-collapse">
             <thead>
-              <tr style={{ background: '#0f172a' }}>
+              <tr className="bg-slate-950">
                 {['Invoice #', 'Customer Name', 'TIN Status', 'Date', 'Due Date', 'Status', 'Payment', 'Grand Total', 'Actions'].map((h) => (
-                  <th key={h} style={thStyle}>{h}</th>
+                  <th key={h} className={thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {[0, 1, 2, 3, 4].map((r) => (
-                <tr key={r} style={{ borderBottom: '1px solid #1e293b' }}>
+                <tr key={r} className="border-b border-slate-800">
                   {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => (
-                    <td key={c} style={{ padding: '16px 12px' }}>
+                    <td key={c} className="px-3 py-4">
                       <div
-                        className="skeleton"
+                        className="skeleton h-3 bg-slate-700"
                         style={{
-                          height: 12,
-                          background: '#334155',
                           width: c === 1 ? '70%' : c === 7 ? '45%' : c === 8 ? '80%' : '55%',
                         }}
                       />
@@ -912,11 +905,11 @@ export default function InvoicesPage() {
           </table>
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 60, background: '#1e293b', borderRadius: 12, border: '1px solid #334155' }}>
-          <p style={{ color: '#94a3b8', fontSize: 17, fontWeight: 700, margin: '0 0 8px 0' }}>
+        <div className="text-center p-[60px] bg-slate-900 rounded-xl border border-slate-700">
+          <p className="text-slate-400 text-[17px] font-bold m-0 mb-2">
             {statusFilter !== 'ALL' ? 'No sales invoices match this filter' : 'No sales invoices yet'}
           </p>
-          <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 20px 0' }}>
+          <p className="text-slate-500 text-[13px] m-0 mb-5">
             {statusFilter !== 'ALL'
               ? 'There are no invoices with the selected status.'
               : 'Create your first sales invoice draft to get started.'}
@@ -934,12 +927,12 @@ export default function InvoicesPage() {
           )}
         </div>
       ) : (
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div className="bg-slate-900 border border-slate-700 rounded-[10px] overflow-hidden">
+          <table className="w-full border-collapse">
             <thead>
-              <tr style={{ background: '#0f172a' }}>
+              <tr className="bg-slate-950">
                 {['Invoice #', 'Customer Name', 'TIN Status', 'Date', 'Due Date', 'Status', 'Payment', 'Grand Total', 'Actions'].map((h, i) => (
-                  <th key={h} style={i === 7 ? { ...thStyle, textAlign: 'right' } : i === 8 ? { ...thStyle, textAlign: 'right' } : thStyle}>{h}</th>
+                  <th key={h} className={i === 7 ? `${thStyle} text-right` : i === 8 ? `${thStyle} text-right` : thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -951,30 +944,30 @@ export default function InvoicesPage() {
                   <React.Fragment key={inv.invoiceId}>
                     <tr
                       onClick={() => setSelectedId(selectedId === inv.invoiceId ? null : inv.invoiceId)}
-                      style={{ cursor: 'pointer', background: selectedId === inv.invoiceId ? '#334155' : 'transparent', transition: 'background 0.15s' }}
+                      className={selectedId === inv.invoiceId ? 'cursor-pointer bg-slate-700 transition-colors' : 'cursor-pointer bg-transparent transition-colors'}
                     >
-                      <td style={{ ...tdStyle, fontWeight: 700, color: '#e2e8f0' }}>{inv.invoiceNumber}</td>
-                      <td style={{ ...tdStyle, fontWeight: 600 }}>{inv.customerName}</td>
-                      <td style={tdStyle}>
+                      <td className={`${tdStyle} font-bold text-slate-200`}>{inv.invoiceNumber}</td>
+                      <td className={`${tdStyle} font-semibold`}>{inv.customerName}</td>
+                      <td className={tdStyle}>
                         {isMissingTin ? (
-                          <span style={missingTinBadgeStyle}>Missing TIN</span>
+                          <span className={missingTinBadgeStyle}>Missing TIN</span>
                         ) : (
-                          <span style={tinBadgeStyle}>{inv.customerTin}</span>
+                          <span className={tinBadgeStyle}>{inv.customerTin}</span>
                         )}
                       </td>
-                      <td style={{ ...tdStyle, color: '#94a3b8' }}>{formatDate(inv.invoiceDate)}</td>
-                      <td style={{ ...tdStyle, color: '#94a3b8' }}>{formatDate(inv.dueDate)}</td>
-                      <td style={tdStyle}>
-                        <span style={{ background: statusColors[inv.status], color: '#fff', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>{inv.status}</span>
+                      <td className={`${tdStyle} text-slate-400`}>{formatDate(inv.invoiceDate)}</td>
+                      <td className={`${tdStyle} text-slate-400`}>{formatDate(inv.dueDate)}</td>
+                      <td className={tdStyle}>
+                        <span className="text-white text-[11px] px-2 py-[3px] rounded font-semibold" style={{ background: statusColors[inv.status] }}>{inv.status}</span>
                       </td>
-                      <td style={tdStyle}>
-                        <span style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'], color: '#fff', fontSize: 10, padding: '3px 8px', borderRadius: 4, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                      <td className={tdStyle}>
+                        <span className="text-white text-[10px] px-2 py-[3px] rounded font-semibold whitespace-nowrap" style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'] }}>
                           {inv.paymentStatus || 'UNPAID'}
                         </span>
                       </td>
-                      <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>{formatCurrency(inv.grandTotal)}</td>
-                      <td style={{ ...tdStyle, textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                      <td className={`${tdStyle} text-right font-bold text-sky-400`}>{formatCurrency(inv.grandTotal)}</td>
+                      <td className={`${tdStyle} text-right`} onClick={(e) => e.stopPropagation()}>
+                        <div className="flex gap-1.5 justify-end flex-wrap">
                           {inv.status === 'DRAFT' && (
                             <>
                               {canIssueSalesInvoice && (
@@ -1037,76 +1030,76 @@ export default function InvoicesPage() {
                     {/* Detailed Invoice Panel */}
                     {selectedId === inv.invoiceId && (
                       <tr>
-                        <td colSpan={9} style={{ padding: 0, borderBottom: '1px solid #334155' }}>
-                          <div style={{ padding: '16px 24px', background: '#0f172a' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+                        <td colSpan={9} className="p-0 border-b border-slate-700">
+                          <div className="px-6 py-4 bg-slate-950">
+                            <div className="grid grid-cols-2 gap-4 mb-4">
                               <div>
-                                <h4 style={{ margin: '0 0 8px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>B2B Customer Buyer</h4>
-                                <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0', fontWeight: 700 }}>{inv.customerName}</p>
-                                <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>{inv.customerAddress}</p>
+                                <h4 className="m-0 mb-2 text-[11px] text-slate-500 uppercase tracking-[0.5px]">B2B Customer Buyer</h4>
+                                <p className="m-0 text-[13px] text-slate-200 font-bold">{inv.customerName}</p>
+                                <p className="my-0.5 text-xs text-slate-400">{inv.customerAddress}</p>
                                 {isMissingTin ? (
-                                  <span style={{ ...missingTinBadgeStyle, marginTop: 4 }}>Missing TIN</span>
+                                  <span className={`${missingTinBadgeStyle} mt-1`}>Missing TIN</span>
                                 ) : (
-                                  <p style={{ margin: '4px 0 0 0', fontSize: 12, color: '#38bdf8', fontFamily: 'monospace' }}>TIN: {inv.customerTin}</p>
+                                  <p className="m-0 mt-1 text-xs text-sky-400 font-mono">TIN: {inv.customerTin}</p>
                                 )}
                               </div>
                               <div>
-                                <h4 style={{ margin: '0 0 8px 0', fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Invoice Metadata</h4>
-                                <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>Invoice ID: <span style={{ color: '#38bdf8', fontFamily: 'monospace' }}>{inv.invoiceId}</span></p>
-                                <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>Version Lock: {inv.version}</p>
-                                {inv.notes && <p style={{ margin: '2px 0', fontSize: 12, color: '#94a3b8' }}>Notes: {inv.notes}</p>}
+                                <h4 className="m-0 mb-2 text-[11px] text-slate-500 uppercase tracking-[0.5px]">Invoice Metadata</h4>
+                                <p className="m-0 text-xs text-slate-400">Invoice ID: <span className="text-sky-400 font-mono">{inv.invoiceId}</span></p>
+                                <p className="my-0.5 text-xs text-slate-400">Version Lock: {inv.version}</p>
+                                {inv.notes && <p className="my-0.5 text-xs text-slate-400">Notes: {inv.notes}</p>}
                               </div>
                             </div>
 
                             {/* Line Items Table */}
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginBottom: 16 }}>
+                            <table className="w-full border-collapse text-xs mb-4">
                               <thead>
-                                <tr style={{ color: '#64748b', borderBottom: '1px solid #334155' }}>
-                                  <th style={{ textAlign: 'left', padding: '6px 8px' }}>Description</th>
-                                  <th style={{ textAlign: 'center', padding: '6px 8px' }}>Type</th>
-                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Qty</th>
-                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Unit Price</th>
-                                  <th style={{ textAlign: 'right', padding: '6px 8px' }}>Amount</th>
+                                <tr className="text-slate-500 border-b border-slate-700">
+                                  <th className="text-left px-2 py-1.5">Description</th>
+                                  <th className="text-center px-2 py-1.5">Type</th>
+                                  <th className="text-right px-2 py-1.5">Qty</th>
+                                  <th className="text-right px-2 py-1.5">Unit Price</th>
+                                  <th className="text-right px-2 py-1.5">Amount</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {inv.lineItems.map((li, idx) => (
-                                  <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
-                                    <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{li.description}</td>
-                                    <td style={{ padding: '6px 8px', textAlign: 'center', color: '#94a3b8' }}>Item</td>
-                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{li.quantity}</td>
-                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{formatCurrency(li.unitPrice)}</td>
-                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(li.amount || li.quantity * li.unitPrice)}</td>
+                                  <tr key={idx} className="border-b border-slate-800">
+                                    <td className="px-2 py-1.5 text-slate-200">{li.description}</td>
+                                    <td className="px-2 py-1.5 text-center text-slate-400">Item</td>
+                                    <td className="px-2 py-1.5 text-right text-slate-400">{li.quantity}</td>
+                                    <td className="px-2 py-1.5 text-right text-slate-400">{formatCurrency(li.unitPrice)}</td>
+                                    <td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(li.amount || li.quantity * li.unitPrice)}</td>
                                   </tr>
                                 ))}
                               </tbody>
                               <tfoot>
-                                <tr><td colSpan={4} style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>Subtotal</td><td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(inv.subtotal)}</td></tr>
-                                <tr><td colSpan={4} style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>Output VAT ({(inv.vatRate * 100).toFixed(0)}%)</td><td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(inv.vatAmount)}</td></tr>
-                                <tr><td colSpan={4} style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 700, fontSize: 13 }}>Grand Total</td><td style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 700 }}>{formatCurrency(inv.grandTotal)}</td></tr>
+                                <tr><td colSpan={4} className="px-2 py-1.5 text-right text-slate-400">Subtotal</td><td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(inv.subtotal)}</td></tr>
+                                <tr><td colSpan={4} className="px-2 py-1.5 text-right text-slate-400">Output VAT ({(inv.vatRate * 100).toFixed(0)}%)</td><td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(inv.vatAmount)}</td></tr>
+                                <tr><td colSpan={4} className="px-2 py-1.5 text-right text-sky-400 font-bold text-[13px]">Grand Total</td><td className="px-2 py-1.5 text-right text-sky-400 font-bold">{formatCurrency(inv.grandTotal)}</td></tr>
                               </tfoot>
                             </table>
 
                             {/* Outstanding & Applied Amounts */}
                             {(inv.outstandingAmount !== undefined || inv.paymentStatus) && (
-                              <div style={{ display: 'flex', gap: 24, alignItems: 'center', marginTop: 16, padding: '12px 16px', background: '#1e293b', borderRadius: 8, border: '1px solid #334155' }}>
+                              <div className="flex gap-6 items-center mt-4 px-4 py-3 bg-slate-900 rounded-lg border border-slate-700">
                                 <div>
-                                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Payment Status</div>
-                                  <span style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'], color: '#fff', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600, marginTop: 4 }}>
+                                  <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Payment Status</div>
+                                  <span className="text-white text-[11px] px-2 py-0.5 rounded font-semibold mt-1" style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'] }}>
                                     {inv.paymentStatus || 'UNPAID'}
                                   </span>
                                 </div>
                                 <div>
-                                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Applied Cash + EWT</div>
-                                  <div style={{ fontSize: 14, fontWeight: 600, color: '#e2e8f0', marginTop: 4 }}>{formatCurrency(inv.appliedAmount || 0)}</div>
+                                  <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Applied Cash + EWT</div>
+                                  <div className="text-sm font-semibold text-slate-200 mt-1">{formatCurrency(inv.appliedAmount || 0)}</div>
                                 </div>
                                 <div>
-                                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Outstanding Balance</div>
-                                  <div style={{ fontSize: 14, fontWeight: 700, color: (inv.outstandingAmount || 0) > 0 ? '#fbbf24' : '#4ade80', marginTop: 4 }}>{formatCurrency(inv.outstandingAmount || 0)}</div>
+                                  <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Outstanding Balance</div>
+                                  <div className={(inv.outstandingAmount || 0) > 0 ? 'text-sm font-bold text-[#fbbf24] mt-1' : 'text-sm font-bold text-[#4ade80] mt-1'}>{formatCurrency(inv.outstandingAmount || 0)}</div>
                                 </div>
                                 <div>
-                                  <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Credit Balance / Excess Payment</div>
-                                  <div style={{ fontSize: 14, fontWeight: 700, color: Math.max(0, (inv.appliedAmount || 0) - invoiceMemoTotals(inv).netAdjusted) > 0 ? '#38bdf8' : '#64748b', marginTop: 4 }}>
+                                  <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Credit Balance / Excess Payment</div>
+                                  <div className={Math.max(0, (inv.appliedAmount || 0) - invoiceMemoTotals(inv).netAdjusted) > 0 ? 'text-sm font-bold text-sky-400 mt-1' : 'text-sm font-bold text-slate-500 mt-1'}>
                                     {formatCurrency(Math.max(0, (inv.appliedAmount || 0) - invoiceMemoTotals(inv).netAdjusted))}
                                   </div>
                                 </div>
@@ -1114,9 +1107,9 @@ export default function InvoicesPage() {
                             )}
 
                             {/* Collections / Payments History */}
-                            <div style={{ marginTop: 20 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                                <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Collections / Payments</h4>
+                            <div className="mt-5">
+                              <div className="flex justify-between items-center mb-2.5">
+                                <h4 className="m-0 text-xs text-slate-400 uppercase tracking-[0.5px]">Collections / Payments</h4>
                                 {canRecordPayments && (
                                   <Button
                                     variant="success"
@@ -1130,34 +1123,34 @@ export default function InvoicesPage() {
                               </div>
 
                               {paymentsLoading === inv.invoiceId ? (
-                                <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>Loading payments...</p>
+                                <p className="text-slate-400 text-xs m-0">Loading payments...</p>
                               ) : (paymentsByInvoice[inv.invoiceId] || []).length === 0 ? (
-                                <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>No payments recorded for this invoice.</p>
+                                <p className="text-slate-500 text-xs m-0">No payments recorded for this invoice.</p>
                               ) : (
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                                <table className="w-full border-collapse text-xs">
                                   <thead>
-                                    <tr style={{ color: '#64748b', borderBottom: '1px solid #334155' }}>
-                                      <th style={{ textAlign: 'left', padding: '6px 8px' }}>Date</th>
-                                      <th style={{ textAlign: 'left', padding: '6px 8px' }}>Method</th>
-                                      <th style={{ textAlign: 'left', padding: '6px 8px' }}>Reference</th>
-                                      <th style={{ textAlign: 'right', padding: '6px 8px' }}>Cash</th>
-                                      <th style={{ textAlign: 'right', padding: '6px 8px' }}>EWT</th>
-                                      <th style={{ textAlign: 'right', padding: '6px 8px' }}>Applied</th>
-                                      <th style={{ textAlign: 'left', padding: '6px 8px' }}>BIR 2307 Status</th>
+                                    <tr className="text-slate-500 border-b border-slate-700">
+                                      <th className="text-left px-2 py-1.5">Date</th>
+                                      <th className="text-left px-2 py-1.5">Method</th>
+                                      <th className="text-left px-2 py-1.5">Reference</th>
+                                      <th className="text-right px-2 py-1.5">Cash</th>
+                                      <th className="text-right px-2 py-1.5">EWT</th>
+                                      <th className="text-right px-2 py-1.5">Applied</th>
+                                      <th className="text-left px-2 py-1.5">BIR 2307 Status</th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {(paymentsByInvoice[inv.invoiceId] || []).map((p) => (
-                                      <tr key={p.paymentId} style={{ borderBottom: '1px solid #1e293b' }}>
-                                        <td style={{ padding: '6px 8px', color: '#94a3b8' }}>{formatDate(p.paymentDate)}</td>
-                                        <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{paymentMethodLabels[p.paymentMethod]}</td>
-                                        <td style={{ padding: '6px 8px', color: '#94a3b8', fontFamily: 'monospace', fontSize: 11 }}>{p.referenceNumber || '-'}</td>
-                                        <td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(p.amount)}</td>
-                                        <td style={{ padding: '6px 8px', textAlign: 'right', color: p.ewtAmount > 0 ? '#fbbf24' : '#64748b' }}>{p.ewtAmount > 0 ? formatCurrency(p.ewtAmount) : '-'}</td>
-                                        <td style={{ padding: '6px 8px', textAlign: 'right', color: '#38bdf8', fontWeight: 600 }}>{formatCurrency(p.appliedAmount)}</td>
-                                        <td style={{ padding: '6px 8px', color: '#94a3b8' }}>
+                                      <tr key={p.paymentId} className="border-b border-slate-800">
+                                        <td className="px-2 py-1.5 text-slate-400">{formatDate(p.paymentDate)}</td>
+                                        <td className="px-2 py-1.5 text-slate-200">{paymentMethodLabels[p.paymentMethod]}</td>
+                                        <td className="px-2 py-1.5 text-slate-400 font-mono text-[11px]">{p.referenceNumber || '-'}</td>
+                                        <td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(p.amount)}</td>
+                                        <td className={p.ewtAmount > 0 ? 'px-2 py-1.5 text-right text-[#fbbf24]' : 'px-2 py-1.5 text-right text-slate-500'}>{p.ewtAmount > 0 ? formatCurrency(p.ewtAmount) : '-'}</td>
+                                        <td className="px-2 py-1.5 text-right text-sky-400 font-semibold">{formatCurrency(p.appliedAmount)}</td>
+                                        <td className="px-2 py-1.5 text-slate-400">
                                           {p.bir2307 ? (
-                                            <span style={{ background: p.bir2307.status === 'RECEIVED' ? '#065f46' : '#b45309', color: '#fff', fontSize: 10, padding: '1px 6px', borderRadius: 3, fontWeight: 600 }}>
+                                            <span className={p.bir2307.status === 'RECEIVED' ? 'bg-emerald-900 text-white text-[10px] px-1.5 py-[1px] rounded-[3px] font-semibold' : 'bg-[#b45309] text-white text-[10px] px-1.5 py-[1px] rounded-[3px] font-semibold'}>
                                               {p.bir2307.status === 'RECEIVED' ? `2307: ${p.bir2307.referenceNumber || 'RECEIVED'}` : '2307: EXPECTED'}
                                             </span>
                                           ) : '-'}
@@ -1170,10 +1163,10 @@ export default function InvoicesPage() {
                             </div>
 
                             {/* Credit / Debit Memos */}
-                            <div style={{ marginTop: 20 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                                <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Credit / Debit Memos</h4>
-                                <div style={{ display: 'flex', gap: 6 }}>
+                            <div className="mt-5">
+                              <div className="flex justify-between items-center mb-2.5">
+                                <h4 className="m-0 text-xs text-slate-400 uppercase tracking-[0.5px]">Credit / Debit Memos</h4>
+                                <div className="flex gap-1.5">
                                   {canIssueMemos && (
                                     <>
                                       <Button variant="danger" size="sm" onClick={() => openMemoModal(inv, 'CREDIT')}>Issue Credit Memo</Button>
@@ -1184,50 +1177,50 @@ export default function InvoicesPage() {
                               </div>
 
                               {memosError && (
-                                <p style={{ color: '#fca5a5', fontSize: 12, margin: '0 0 8px 0' }}>{memosError}</p>
+                                <p className="text-red-300 text-xs m-0 mb-2">{memosError}</p>
                               )}
 
                               {memosLoading === inv.invoiceId ? (
-                                <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>Loading memo history...</p>
+                                <p className="text-slate-400 text-xs m-0">Loading memo history...</p>
                               ) : (memosByInvoice[inv.invoiceId] || []).length === 0 ? (
-                                <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
+                                <p className="text-slate-500 text-xs m-0">
                                   No credit or debit memos issued for this invoice.
                                 </p>
                               ) : (
                                 <>
-                                  <div style={{ display: 'flex', gap: 24, alignItems: 'center', padding: '12px 16px', background: '#1e293b', borderRadius: 8, border: '1px solid #334155', marginBottom: 12 }}>
+                                  <div className="flex gap-6 items-center px-4 py-3 bg-slate-900 rounded-lg border border-slate-700 mb-3">
                                     <div>
-                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Credit Memos</div>
-                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#f87171', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).credits)}</div>
+                                      <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Total Credit Memos</div>
+                                      <div className="text-sm font-bold text-[#f87171] mt-1">{formatCurrency(invoiceMemoTotals(inv).credits)}</div>
                                     </div>
                                     <div>
-                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Debit Memos</div>
-                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).debits)}</div>
+                                      <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Total Debit Memos</div>
+                                      <div className="text-sm font-bold text-[#4ade80] mt-1">{formatCurrency(invoiceMemoTotals(inv).debits)}</div>
                                     </div>
                                     <div>
-                                      <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Net Adjusted Invoice Total</div>
-                                      <div style={{ fontSize: 14, fontWeight: 700, color: '#38bdf8', marginTop: 4 }}>{formatCurrency(invoiceMemoTotals(inv).netAdjusted)}</div>
+                                      <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px]">Net Adjusted Invoice Total</div>
+                                      <div className="text-sm font-bold text-sky-400 mt-1">{formatCurrency(invoiceMemoTotals(inv).netAdjusted)}</div>
                                     </div>
                                   </div>
-                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                  <div className="flex flex-col gap-2.5">
                                     {memoHistoryCards(inv).map(({ memo: m, netTotal }) => (
-                                      <div key={m.memoId} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 12 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                                          <strong style={{ color: '#f8fafc', fontSize: 13, fontFamily: 'monospace' }}>{m.memoNumber}</strong>
-                                          <span style={m.type === 'CREDIT' ? creditMemoBadgeStyle : debitMemoBadgeStyle}>
+                                      <div key={m.memoId} className="bg-slate-900 border border-slate-700 rounded-lg p-3">
+                                        <div className="flex justify-between items-center mb-1.5">
+                                          <strong className="text-slate-50 text-[13px] font-mono">{m.memoNumber}</strong>
+                                          <span className={m.type === 'CREDIT' ? creditMemoBadgeStyle : debitMemoBadgeStyle}>
                                             {m.type === 'CREDIT' ? 'Credit Memo' : 'Debit Memo'}
                                           </span>
                                         </div>
-                                        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>
+                                        <div className="text-xs text-slate-400 mb-1">
                                           {formatDate(m.issuedDate)} · Reason: {m.reasonDescription}
                                         </div>
-                                        <div style={{ display: 'flex', gap: 20, fontSize: 12, flexWrap: 'wrap' }}>
-                                          <span>Base: <strong style={{ color: '#e2e8f0' }}>{formatCurrency(m.adjustedBaseAmount)}</strong></span>
-                                          <span>VAT: <strong style={{ color: '#e2e8f0' }}>{formatCurrency(m.adjustedVatAmount)}</strong></span>
-                                          <span>Adjustment: <strong style={{ color: m.type === 'CREDIT' ? '#f87171' : '#4ade80' }}>{formatCurrency(m.totalAdjustmentAmount)}</strong></span>
-                                          <span>Net Invoice Total: <strong style={{ color: '#38bdf8' }}>{formatCurrency(netTotal)}</strong></span>
+                                        <div className="flex gap-5 text-xs flex-wrap">
+                                          <span>Base: <strong className="text-slate-200">{formatCurrency(m.adjustedBaseAmount)}</strong></span>
+                                          <span>VAT: <strong className="text-slate-200">{formatCurrency(m.adjustedVatAmount)}</strong></span>
+                                          <span>Adjustment: <strong className={m.type === 'CREDIT' ? 'text-[#f87171]' : 'text-[#4ade80]'}>{formatCurrency(m.totalAdjustmentAmount)}</strong></span>
+                                          <span>Net Invoice Total: <strong className="text-sky-400">{formatCurrency(netTotal)}</strong></span>
                                         </div>
-                                        {m.notes && <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>Notes: {m.notes}</div>}
+                                        {m.notes && <div className="text-[11px] text-slate-500 mt-1.5">Notes: {m.notes}</div>}
                                       </div>
                                     ))}
                                   </div>
@@ -1248,20 +1241,20 @@ export default function InvoicesPage() {
 
       {/* Sales Invoice Create / Edit Modal */}
       {showForm && (
-        <div style={modalOverlayStyle} onClick={resetForm}>
-          <div style={modalContainerStyle} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 20px 0', color: '#f8fafc' }}>
+        <div className={modalOverlayStyle} onClick={resetForm}>
+          <div className={modalContainerStyle} onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold m-0 mb-5 text-slate-50">
               {editingId ? 'Edit Draft Invoice' : 'Create Sales Invoice Draft'}
             </h2>
 
             {formError && (
-              <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: '10px 14px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>
+              <div className="bg-[#450a0a] border border-[#991b1b] text-red-300 px-3.5 py-2.5 rounded-md text-[13px] mb-4">
                 {formError}
               </div>
             )}
 
             <form onSubmit={editingId ? handleEdit : handleCreate}>
-              <div style={{ marginBottom: 16 }}>
+              <div className="mb-4">
                 <CustomerAutocomplete
                   value={form.customerName}
                   onSelectCustomer={(cust: CustomerItem) => {
@@ -1277,28 +1270,28 @@ export default function InvoicesPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+              <div className="grid grid-cols-2 gap-3 mb-4">
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <label style={labelStyle}>Customer TIN *</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className={labelStyle}>Customer TIN *</label>
                     {(!form.customerTin || form.customerTin.trim() === '') ? (
-                      <span style={missingTinBadgeStyle}>Required for BIR Compliance</span>
+                      <span className={missingTinBadgeStyle}>Required for BIR Compliance</span>
                     ) : (
-                      <span style={{ fontSize: 10, color: '#34d399', fontWeight: 600 }}>Master Data Auto-Filled</span>
+                      <span className="text-[10px] text-emerald-400 font-semibold">Master Data Auto-Filled</span>
                     )}
                   </div>
                   <input
                     name="customerTin"
                     value={form.customerTin}
                     onChange={handleFormChange}
-                    style={form.customerTin ? lockedInputStyle : inputStyle}
+                    className={form.customerTin ? lockedInputStyle : inputStyle}
                     placeholder="000-000-000-000"
                     title={form.customerTin ? 'TIN auto-populated from customer master data' : 'Enter customer TIN'}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Output VAT Classification *</label>
-                  <select name="vatRate" value={form.vatRate} onChange={handleFormChange as any} style={inputStyle}>
+                  <label className={labelStyle}>Output VAT Classification *</label>
+                  <select name="vatRate" value={form.vatRate} onChange={handleFormChange as any} className={inputStyle}>
                     <option value={form.vatRate}>
                       {(parseFloat(form.vatRate) * 100).toFixed(0)}% Active Output VAT
                     </option>
@@ -1307,14 +1300,14 @@ export default function InvoicesPage() {
                 </div>
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Registered Business Address *</label>
-                <input name="customerAddress" value={form.customerAddress} onChange={handleFormChange} style={inputStyle} placeholder="Full tax registered address" />
+              <div className="mb-4">
+                <label className={labelStyle}>Registered Business Address *</label>
+                <input name="customerAddress" value={form.customerAddress} onChange={handleFormChange} className={inputStyle} placeholder="Full tax registered address" />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+              <div className="grid grid-cols-2 gap-3 mb-4">
                 <div>
-                  <label style={labelStyle}>Invoice Date *</label>
+                  <label className={labelStyle}>Invoice Date *</label>
                   <input
                     name="invoiceDate"
                     type="date"
@@ -1327,25 +1320,25 @@ export default function InvoicesPage() {
                         ...(isPaidUpfront ? { dueDate: newDate } : {}),
                       }));
                     }}
-                    style={inputStyle}
+                    className={inputStyle}
                   />
                 </div>
                 <div>
-                  <label style={labelStyle}>Due Date {isPaidUpfront ? '(Paid Upfront)' : '*'}</label>
+                  <label className={labelStyle}>Due Date {isPaidUpfront ? '(Paid Upfront)' : '*'}</label>
                   <input
                     name="dueDate"
                     type="date"
                     value={form.dueDate}
                     onChange={handleFormChange}
-                    style={isPaidUpfront ? lockedInputStyle : inputStyle}
+                    className={isPaidUpfront ? lockedInputStyle : inputStyle}
                     disabled={isPaidUpfront}
                   />
                 </div>
               </div>
 
               {!editingId && (
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#38bdf8', cursor: 'pointer', userSelect: 'none', background: '#0f172a', padding: '10px 12px', borderRadius: 6, border: '1px solid #334155' }}>
+                <div className="mb-4">
+                  <label className="flex items-center gap-2 text-[13px] text-sky-400 cursor-pointer select-none bg-slate-950 px-3 py-2.5 rounded-md border border-slate-700">
                     <input
                       type="checkbox"
                       checked={isPaidUpfront}
@@ -1356,24 +1349,24 @@ export default function InvoicesPage() {
                           setForm((prev) => ({ ...prev, dueDate: prev.invoiceDate }));
                         }
                       }}
-                      style={{ cursor: 'pointer' }}
+                      className="cursor-pointer"
                     />
                     <strong>Paid Upfront (Immediate Full Cash Collection)</strong>
                   </label>
                 </div>
               )}
 
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <label style={{ ...labelStyle, margin: 0 }}>Line Items *</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
+              <div className="mb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <label className={`${labelStyle} m-0`}>Line Items *</label>
+                  <div className="flex gap-1.5">
                     <Button variant="subtle" size="sm" type="button" onClick={() => addLineItem('item')}>+ Item</Button>
                     <Button variant="subtle" size="sm" type="button" onClick={() => addLineItem('service')}>+ Service</Button>
                   </div>
                 </div>
 
                 {/* Line Items Table Column Header Labels */}
-                <div style={{ display: 'grid', gridTemplateColumns: '70px 3fr 1fr 1fr 36px', gap: 8, marginBottom: 6, fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase' }}>
+                <div className="grid grid-cols-[70px_3fr_1fr_1fr_36px] gap-2 mb-1.5 text-[11px] font-semibold text-slate-400 uppercase">
                   <span>Type</span>
                   <span>Description</span>
                   <span>Quantity</span>
@@ -1382,44 +1375,46 @@ export default function InvoicesPage() {
                 </div>
 
                 {lineItems.map((li, idx) => (
-                  <div key={idx} style={{ display: 'grid', gridTemplateColumns: li.type === 'item' ? '70px 3fr 1fr 1fr 36px' : '70px 3fr 1fr 36px', gap: 8, marginBottom: 6, alignItems: 'center' }}>
+                  <div key={idx} className={li.type === 'item' ? 'grid grid-cols-[70px_3fr_1fr_1fr_36px] gap-2 mb-1.5 items-center' : 'grid grid-cols-[70px_3fr_1fr_36px] gap-2 mb-1.5 items-center'}>
                     <span
                       onClick={() => setLineItems((prev) => { const n = [...prev]; n[idx] = { ...n[idx], type: n[idx].type === 'item' ? 'service' : 'item', quantity: '1' }; return n; })}
-                      style={{ background: li.type === 'item' ? '#3b82f6' : '#8b5cf6', color: '#fff', fontSize: 10, padding: '6px 8px', borderRadius: 4, fontWeight: 600, cursor: 'pointer', textAlign: 'center', textTransform: 'uppercase' }}
+                      className={li.type === 'item'
+                        ? 'bg-blue-500 text-white text-[10px] px-2 py-1.5 rounded font-semibold cursor-pointer text-center uppercase'
+                        : 'bg-violet-500 text-white text-[10px] px-2 py-1.5 rounded font-semibold cursor-pointer text-center uppercase'}
                     >
                       {li.type}
                     </span>
-                    <input value={li.description} onChange={(e) => handleLineItemChange(idx, 'description', e.target.value)} style={inputStyle} placeholder="Item or service description" />
+                    <input value={li.description} onChange={(e) => handleLineItemChange(idx, 'description', e.target.value)} className={inputStyle} placeholder="Item or service description" />
                     {li.type === 'item' ? (
                       <>
-                        <input type="number" min="1" value={li.quantity} onChange={(e) => handleLineItemChange(idx, 'quantity', e.target.value)} style={inputStyle} placeholder="Qty" />
-                        <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} style={inputStyle} placeholder="Price (₱)" />
+                        <input type="number" min="1" value={li.quantity} onChange={(e) => handleLineItemChange(idx, 'quantity', e.target.value)} className={inputStyle} placeholder="Qty" />
+                        <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} className={inputStyle} placeholder="Price (₱)" />
                       </>
                     ) : (
-                      <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} style={inputStyle} placeholder="Fee (₱)" />
+                      <input type="number" min="0" step="0.01" value={li.unitPrice} onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value)} className={inputStyle} placeholder="Fee (₱)" />
                     )}
-                    <button type="button" onClick={() => removeLineItem(idx)} disabled={lineItems.length <= 1} style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: 18, cursor: 'pointer', padding: 0 }}>&times;</button>
+                    <button type="button" onClick={() => removeLineItem(idx)} disabled={lineItems.length <= 1} className="bg-transparent border-none text-red-500 text-lg cursor-pointer p-0">&times;</button>
                   </div>
                 ))}
               </div>
 
               {/* Subtotal & Output VAT Preview */}
-              <div style={{ background: '#0f172a', padding: 12, borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', marginBottom: 4 }}>
+              <div className="bg-slate-950 p-3 rounded-md mb-5 text-[13px]">
+                <div className="flex justify-between text-slate-400 mb-1">
                   <span>Subtotal:</span>
-                  <strong style={{ color: '#f8fafc' }}>{formatCurrency(calcSubtotal())}</strong>
+                  <strong className="text-slate-50">{formatCurrency(calcSubtotal())}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', marginBottom: 4 }}>
+                <div className="flex justify-between text-slate-400 mb-1">
                   <span>Output VAT ({(parseFloat(form.vatRate) * 100).toFixed(0)}%):</span>
-                  <strong style={{ color: '#f8fafc' }}>{formatCurrency(calcVat())}</strong>
+                  <strong className="text-slate-50">{formatCurrency(calcVat())}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#38bdf8', fontWeight: 700, fontSize: 14, borderTop: '1px solid #334155', paddingTop: 6, marginTop: 6 }}>
+                <div className="flex justify-between text-sky-400 font-bold text-sm border-t border-slate-700 pt-1.5 mt-1.5">
                   <span>Grand Total:</span>
                   <span>{formatCurrency(calcGrandTotal())}</span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <div className="flex gap-2.5 justify-end">
                 <Button variant="secondary" type="button" onClick={resetForm}>Cancel</Button>
                 <Button variant="primary" type="submit" disabled={saving}>
                   {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Invoice Draft'}
@@ -1432,27 +1427,27 @@ export default function InvoicesPage() {
 
       {/* Record Payment & BIR 2307 Modal */}
       {showPaymentForm && (
-        <div style={modalOverlayStyle} onClick={closePaymentForm}>
-          <div style={modalContainerStyle} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 16px 0', color: '#f8fafc' }}>
+        <div className={modalOverlayStyle} onClick={closePaymentForm}>
+          <div className={modalContainerStyle} onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold m-0 mb-4 text-slate-50">
               Record Payment Collection & BIR Form 2307 EWT
             </h2>
 
             {paymentsError && (
-              <div style={{ background: '#7f1d1d', border: '1px solid #f87171', color: '#fecaca', padding: '10px 14px', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+              <div className="bg-red-900 border border-[#f87171] text-[#fecaca] px-3.5 py-2.5 rounded-md mb-4 text-[13px]">
                 <strong>Error:</strong> {paymentsError}
               </div>
             )}
 
             <form onSubmit={handleRecordPayment}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Payment Date *</label>
-                  <input name="paymentDate" type="date" value={paymentForm.paymentDate} onChange={handlePaymentFormChange} style={inputStyle} required />
+                  <label className={labelStyle}>Payment Date *</label>
+                  <input name="paymentDate" type="date" value={paymentForm.paymentDate} onChange={handlePaymentFormChange} className={inputStyle} required />
                 </div>
                 <div>
-                  <label style={labelStyle}>Payment Method *</label>
-                  <select name="paymentMethod" value={paymentForm.paymentMethod} onChange={handlePaymentFormChange} style={inputStyle}>
+                  <label className={labelStyle}>Payment Method *</label>
+                  <select name="paymentMethod" value={paymentForm.paymentMethod} onChange={handlePaymentFormChange} className={inputStyle}>
                     <option value="CASH">Cash</option>
                     <option value="BANK_TRANSFER">Bank Transfer</option>
                     <option value="CHECK">Check</option>
@@ -1461,37 +1456,37 @@ export default function InvoicesPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+              <div className="grid grid-cols-2 gap-3 mb-3.5">
                 <div>
-                  <label style={labelStyle}>Cash Payment Amount (₱) *</label>
-                  <input name="amount" type="number" step="0.01" value={paymentForm.amount} onChange={handlePaymentFormChange} style={inputStyle} required />
+                  <label className={labelStyle}>Cash Payment Amount (₱) *</label>
+                  <input name="amount" type="number" step="0.01" value={paymentForm.amount} onChange={handlePaymentFormChange} className={inputStyle} required />
                 </div>
                 <div>
-                  <label style={labelStyle}>Reference Number</label>
-                  <input name="referenceNumber" value={paymentForm.referenceNumber} onChange={handlePaymentFormChange} style={inputStyle} placeholder="Bank ref / Check #" />
+                  <label className={labelStyle}>Reference Number</label>
+                  <input name="referenceNumber" value={paymentForm.referenceNumber} onChange={handlePaymentFormChange} className={inputStyle} placeholder="Bank ref / Check #" />
                 </div>
               </div>
 
               {/* BIR EWT 2307 Section */}
-              <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 6, padding: 14, marginBottom: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <label style={{ ...labelStyle, margin: 0, color: '#38bdf8', fontWeight: 700 }}>
+              <div className="bg-slate-950 border border-slate-700 rounded-md p-3.5 mb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <label className={`${labelStyle} m-0 text-sky-400 font-bold`}>
                     Creditable EWT Withholding (BIR Form 2307)
                   </label>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="flex gap-1.5">
                     <Button variant="subtle" size="sm" type="button" onClick={() => applyEwtRate(1)}>1% Goods</Button>
                     <Button variant="subtle" size="sm" type="button" onClick={() => applyEwtRate(2)}>2% Services</Button>
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 10 }}>
+                <div className="grid grid-cols-2 gap-3 mb-2.5">
                   <div>
-                    <label style={labelStyle}>EWT Withholding Amount (₱)</label>
-                    <input name="ewtAmount" type="number" step="0.01" value={paymentForm.ewtAmount} onChange={handlePaymentFormChange} style={inputStyle} placeholder="0.00" />
+                    <label className={labelStyle}>EWT Withholding Amount (₱)</label>
+                    <input name="ewtAmount" type="number" step="0.01" value={paymentForm.ewtAmount} onChange={handlePaymentFormChange} className={inputStyle} placeholder="0.00" />
                   </div>
                   <div>
-                    <label style={labelStyle}>BIR 2307 Status</label>
-                    <select name="bir2307Status" value={paymentForm.bir2307Status} onChange={handlePaymentFormChange} style={inputStyle}>
+                    <label className={labelStyle}>BIR 2307 Status</label>
+                    <select name="bir2307Status" value={paymentForm.bir2307Status} onChange={handlePaymentFormChange} className={inputStyle}>
                       <option value="">No EWT Withheld</option>
                       <option value="EXPECTED">2307 EXPECTED</option>
                       <option value="RECEIVED">2307 RECEIVED</option>
@@ -1500,25 +1495,25 @@ export default function InvoicesPage() {
                 </div>
 
                 {paymentForm.bir2307Status === 'RECEIVED' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label style={labelStyle}>2307 Certificate Ref # *</label>
-                      <input name="bir2307ReferenceNumber" value={paymentForm.bir2307ReferenceNumber} onChange={handlePaymentFormChange} style={inputStyle} placeholder="Cert Ref #" />
+                      <label className={labelStyle}>2307 Certificate Ref # *</label>
+                      <input name="bir2307ReferenceNumber" value={paymentForm.bir2307ReferenceNumber} onChange={handlePaymentFormChange} className={inputStyle} placeholder="Cert Ref #" />
                     </div>
                     <div>
-                      <label style={labelStyle}>Tax Period (e.g. Q3 2026)</label>
-                      <input name="bir2307TaxPeriod" value={paymentForm.bir2307TaxPeriod} onChange={handlePaymentFormChange} style={inputStyle} placeholder="YYYY-Q#" />
+                      <label className={labelStyle}>Tax Period (e.g. Q3 2026)</label>
+                      <input name="bir2307TaxPeriod" value={paymentForm.bir2307TaxPeriod} onChange={handlePaymentFormChange} className={inputStyle} placeholder="YYYY-Q#" />
                     </div>
                   </div>
                 )}
               </div>
 
-              <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>Notes</label>
-                <textarea name="notes" value={paymentForm.notes} onChange={handlePaymentFormChange} style={{ ...inputStyle, height: 50, resize: 'none' }} />
+              <div className="mb-5">
+                <label className={labelStyle}>Notes</label>
+                <textarea name="notes" value={paymentForm.notes} onChange={handlePaymentFormChange} className={`${inputStyle} h-[50px] resize-none`} />
               </div>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <div className="flex gap-2.5 justify-end">
                 <Button variant="secondary" type="button" onClick={closePaymentForm}>Cancel</Button>
                 <Button variant="primary" type="submit" disabled={recordingPayment}>
                   {recordingPayment ? 'Recording...' : 'Record Payment'}
@@ -1543,104 +1538,28 @@ export default function InvoicesPage() {
 }
 
 // Styling Definitions
-const modalOverlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0, 0, 0, 0.75)',
-  backdropFilter: 'blur(4px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-  padding: 16,
-};
+const modalOverlayStyle =
+  'fixed inset-0 bg-black/75 backdrop-blur flex items-center justify-center z-[100] p-4';
 
-const modalContainerStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 10,
-  padding: 24,
-  width: '100%',
-  maxWidth: 600,
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-};
+const modalContainerStyle =
+  'bg-slate-900 border border-slate-700 rounded-[10px] p-6 w-full max-w-[600px] max-h-[90vh] overflow-y-auto shadow-[0_20px_25px_-5px_rgba(0,0,0,0.5)]';
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const inputStyle =
+  'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] outline-none box-border';
 
-const lockedInputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#94a3b8',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  boxSizing: 'border-box',
-  cursor: 'not-allowed',
-};
+const lockedInputStyle =
+  'w-full bg-slate-950 border border-slate-700 text-slate-400 px-3 py-2 rounded-md text-[13px] box-border cursor-not-allowed';
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#94a3b8',
-  marginBottom: 4,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-400 mb-1';
 
-const missingTinBadgeStyle: React.CSSProperties = {
-  background: '#78350f',
-  color: '#fde047',
-  border: '1px solid #d97706',
-  padding: '2px 6px',
-  borderRadius: 4,
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.04em',
-  display: 'inline-block',
-};
+const missingTinBadgeStyle =
+  'bg-[#78350f] text-[#fde047] border border-amber-600 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-[0.04em] inline-block';
 
-const tinBadgeStyle: React.CSSProperties = {
-  background: '#0f172a',
-  color: '#38bdf8',
-  border: '1px solid #0284c7',
-  padding: '2px 6px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 600,
-  display: 'inline-block',
-  fontFamily: 'monospace',
-};
+const tinBadgeStyle =
+  'bg-slate-950 text-sky-400 border border-[#0284c7] px-1.5 py-0.5 rounded text-[11px] font-semibold inline-block font-mono';
 
-const creditMemoBadgeStyle: React.CSSProperties = {
-  background: '#7f1d1d',
-  color: '#fecaca',
-  border: '1px solid #f87171',
-  padding: '2px 8px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 700,
-  display: 'inline-block',
-};
+const creditMemoBadgeStyle =
+  'bg-red-900 text-[#fecaca] border border-[#f87171] px-2 py-0.5 rounded text-[11px] font-bold inline-block';
 
-const debitMemoBadgeStyle: React.CSSProperties = {
-  background: '#166534',
-  color: '#bbf7d0',
-  border: '1px solid #4ade80',
-  padding: '2px 8px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 700,
-  display: 'inline-block',
-};
+const debitMemoBadgeStyle =
+  'bg-[#166534] text-[#bbf7d0] border border-[#4ade80] px-2 py-0.5 rounded text-[11px] font-bold inline-block';
