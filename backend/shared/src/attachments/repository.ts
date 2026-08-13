@@ -25,7 +25,7 @@ import {
 import { AttachmentRecord, CreateAttachmentRecordInput } from "./types"
 
 function getTableName(): string {
-  return process.env.ATTACHMENTS_TABLE || ""
+  return process.env.APP_TABLE || process.env.ATTACHMENTS_TABLE || "ph-tax-table"
 }
 
 function getRegion(): string {
@@ -48,7 +48,12 @@ export class AttachmentRepository {
   static async createPending(
     input: CreateAttachmentRecordInput
   ): Promise<AttachmentRecord> {
-    const record: AttachmentRecord = {
+    const record: AttachmentRecord & Record<string, unknown> = {
+      PK: `ATTACHMENT#${input.attachmentId}`,
+      SK: "ATTACHMENT#METADATA",
+      entityType: "ATTACHMENT",
+      GSI1PK: `ATTACHMENT#ENTITY#${input.entityKey}`,
+      GSI1SK: input.createdAt,
       ...input,
       status: "PENDING",
     }
@@ -60,19 +65,28 @@ export class AttachmentRepository {
       })
     )
 
-    return record
+    return record as AttachmentRecord
   }
 
   /**
    * Look up an attachment by id.
    */
   static async getById(attachmentId: string): Promise<AttachmentRecord | null> {
-    const result = await docClient.send(
+    let result = await docClient.send(
       new GetCommand({
         TableName: getTableName(),
-        Key: { attachmentId },
+        Key: { PK: `ATTACHMENT#${attachmentId}`, SK: "ATTACHMENT#METADATA" },
       })
     )
+
+    if (!result.Item) {
+      result = await docClient.send(
+        new GetCommand({
+          TableName: getTableName(),
+          Key: { attachmentId },
+        })
+      ).catch(() => ({ Item: undefined }))
+    }
 
     return (result.Item as AttachmentRecord) || null
   }
@@ -87,9 +101,6 @@ export class AttachmentRepository {
   ): Promise<AttachmentRecord[]> {
     const { entityKey, includeArchived = false } = params
 
-    const expressionAttributeValues: Record<string, string> = {
-      ":entityKey": entityKey,
-    }
     let expressionAttributeNames: Record<string, string> | undefined
     let filterExpression: string | undefined
 
@@ -98,19 +109,37 @@ export class AttachmentRepository {
       expressionAttributeNames = { "#archivedAt": "archivedAt" }
     }
 
-    const result = await docClient.send(
+    let result = await docClient.send(
       new QueryCommand({
         TableName: getTableName(),
-        IndexName: "EntityIndex",
-        KeyConditionExpression: "entityKey = :entityKey",
+        IndexName: "GSI1",
+        KeyConditionExpression: "GSI1PK = :gsi1pk",
         FilterExpression: filterExpression,
         ExpressionAttributeNames: expressionAttributeNames,
-        ExpressionAttributeValues: expressionAttributeValues,
+        ExpressionAttributeValues: {
+          ":gsi1pk": `ATTACHMENT#ENTITY#${entityKey}`,
+        },
         ScanIndexForward: false,
       })
-    )
+    ).catch(() => null)
 
-    const items = (result.Items as AttachmentRecord[]) || []
+    if (!result?.Items || result.Items.length === 0) {
+      result = await docClient.send(
+        new QueryCommand({
+          TableName: getTableName(),
+          IndexName: "EntityIndex",
+          KeyConditionExpression: "entityKey = :entityKey",
+          FilterExpression: filterExpression,
+          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeValues: {
+            ":entityKey": entityKey,
+          },
+          ScanIndexForward: false,
+        })
+      ).catch(() => null)
+    }
+
+    const items = (result?.Items as AttachmentRecord[]) || []
     return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }
 
@@ -125,14 +154,19 @@ export class AttachmentRepository {
     archivedBy: string,
     archivedAt: string
   ): Promise<AttachmentRecord | null> {
+    const current = await this.getById(attachmentId)
+    const key = current?.PK
+      ? { PK: `ATTACHMENT#${attachmentId}`, SK: "ATTACHMENT#METADATA" }
+      : { attachmentId }
+
     try {
       const result = await docClient.send(
         new UpdateCommand({
           TableName: getTableName(),
-          Key: { attachmentId },
+          Key: key,
           UpdateExpression:
             "SET #status = :archived, archivedAt = :archivedAt, archivedBy = :archivedBy",
-          ConditionExpression: "attribute_exists(attachmentId)",
+          ConditionExpression: "attribute_exists(attachmentId) OR attribute_exists(PK)",
           ExpressionAttributeNames: { "#status": "status" },
           ExpressionAttributeValues: {
             ":archived": "ARCHIVED",

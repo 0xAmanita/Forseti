@@ -52,11 +52,17 @@ export class AttachmentService {
   static async createPendingAttachment(
     params: CreatePendingAttachmentParams
   ): Promise<Attachment> {
-    const attachment: Attachment = {
+    const entityKey = `${params.entityType}#${params.entityId}`
+    const attachment = {
+      PK: `ATTACHMENT#${params.attachmentId}`,
+      SK: "ATTACHMENT#METADATA",
+      entityType: "ATTACHMENT",
+      GSI1PK: `ATTACHMENT#ENTITY#${entityKey}`,
+      GSI1SK: params.createdAt,
       ...params,
-      entityKey: `${params.entityType}#${params.entityId}`,
+      entityKey,
       status: "PENDING",
-    } as Attachment
+    } as unknown as Attachment
 
     await docClient.send(
       new PutCommand({
@@ -66,9 +72,9 @@ export class AttachmentService {
     )
 
     logger.info("Attachment record created", {
-      attachmentId: attachment.attachmentId,
-      entityType: attachment.entityType,
-      entityId: attachment.entityId,
+      attachmentId: params.attachmentId,
+      entityType: params.entityType,
+      entityId: params.entityId,
     })
 
     return attachment
@@ -80,12 +86,21 @@ export class AttachmentService {
   static async getAttachmentById(
     attachmentId: string
   ): Promise<Attachment | null> {
-    const result = await docClient.send(
+    let result = await docClient.send(
       new GetCommand({
         TableName: ATTACHMENTS_TABLE,
-        Key: { attachmentId },
+        Key: { PK: `ATTACHMENT#${attachmentId}`, SK: "ATTACHMENT#METADATA" },
       })
     )
+
+    if (!result.Item) {
+      result = await docClient.send(
+        new GetCommand({
+          TableName: ATTACHMENTS_TABLE,
+          Key: { attachmentId },
+        })
+      ).catch(() => ({ Item: undefined }))
+    }
 
     return (result.Item as Attachment) || null
   }
@@ -99,11 +114,16 @@ export class AttachmentService {
     attachmentId: string,
     confirmedAt: string
   ): Promise<Attachment | null> {
+    const current = await this.getAttachmentById(attachmentId)
+    const key = (current as any)?.PK
+      ? { PK: `ATTACHMENT#${attachmentId}`, SK: "ATTACHMENT#METADATA" }
+      : { attachmentId }
+
     try {
       const result = await docClient.send(
         new UpdateCommand({
           TableName: ATTACHMENTS_TABLE,
-          Key: { attachmentId },
+          Key: key,
           UpdateExpression:
             "SET #status = :confirmed, confirmedAt = :confirmedAt",
           ConditionExpression: "#status = :pending",
@@ -140,7 +160,7 @@ export class AttachmentService {
     const entityKey = `${entityType}#${entityId}`
 
     const expressionAttributeValues: Record<string, string> = {
-      ":entityKey": entityKey,
+      ":gsi1pk": `ATTACHMENT#ENTITY#${entityKey}`,
     }
     let expressionAttributeNames: Record<string, string> | undefined
     let filterExpression: string | undefined
@@ -155,20 +175,54 @@ export class AttachmentService {
       expressionAttributeValues[":confirmed"] = "CONFIRMED"
       expressionAttributeValues[":requesterId"] = requesterId
     }
-    // includePending && isAdmin: no filter - every status is visible
 
-    const result = await docClient.send(
+    let result = await docClient.send(
       new QueryCommand({
         TableName: ATTACHMENTS_TABLE,
-        IndexName: "EntityIndex",
-        KeyConditionExpression: "entityKey = :entityKey",
+        IndexName: "GSI1",
+        KeyConditionExpression: "GSI1PK = :gsi1pk",
         FilterExpression: filterExpression,
         ExpressionAttributeNames: expressionAttributeNames,
         ExpressionAttributeValues: expressionAttributeValues,
         ScanIndexForward: false,
       })
-    )
+    ).catch(() => null)
 
-    return (result.Items as Attachment[]) || []
+    if (!result?.Items || result.Items.length === 0) {
+      const legacyExpressionAttributeValues: Record<string, string> = {
+        ":entityKey": entityKey,
+      }
+      if (!includePending) {
+        legacyExpressionAttributeValues[":confirmed"] = "CONFIRMED"
+      } else if (!isAdmin) {
+        legacyExpressionAttributeValues[":confirmed"] = "CONFIRMED"
+        legacyExpressionAttributeValues[":requesterId"] = requesterId
+      }
+
+      result = await docClient.send(
+        new QueryCommand({
+          TableName: ATTACHMENTS_TABLE,
+          IndexName: "EntityIndex",
+          KeyConditionExpression: "entityKey = :entityKey",
+          FilterExpression: filterExpression,
+          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeValues: legacyExpressionAttributeValues,
+          ScanIndexForward: false,
+        })
+      ).catch(() => null)
+    }
+
+    const items = (result?.Items as Attachment[]) || []
+
+    if (!includePending) {
+      return items
+    }
+
+    return items.filter(
+      (att) =>
+        att.status === "CONFIRMED" ||
+        isAdmin ||
+        att.uploadedBy === requesterId
+    )
   }
 }

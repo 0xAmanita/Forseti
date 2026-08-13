@@ -41,10 +41,26 @@ export class AuditService {
     const ttl = Math.floor(now.getTime() / 1000) + 10 * 365 * 24 * 60 * 60
 
     try {
+      const item = {
+        PK: `AUDITLOG#${logEntry.entityId}`,
+        SK: `LOG#${logEntry.timestamp}`,
+        entityType: "AUDITLOG",
+        GSI1PK: "AUDITLOG",
+        GSI1SK: logEntry.timestamp,
+        GSI2PK: `AUDITLOG#EVENTTYPE#${logEntry.eventType}`,
+        GSI2SK: logEntry.timestamp,
+        GSI3PK: `AUDITLOG#ACTOR#${logEntry.actorId}`,
+        GSI3SK: logEntry.timestamp,
+        GSI4PK: `AUDITLOG#RESOURCE#${logEntry.resource}`,
+        GSI4SK: logEntry.timestamp,
+        ...logEntry,
+        ttl,
+      }
+
       await docClient.send(
         new PutCommand({
           TableName: AUDIT_LOG_TABLE,
-          Item: { ...logEntry, ttl },
+          Item: item,
         })
       )
 
