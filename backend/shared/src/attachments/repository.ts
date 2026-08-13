@@ -53,7 +53,6 @@ export class AttachmentRepository {
     const record: AttachmentRecord & Record<string, unknown> = {
       PK: `ATTACHMENT#${input.attachmentId}`,
       SK: "ATTACHMENT#METADATA",
-      entityType: "ATTACHMENT",
       GSI1PK: `ATTACHMENT#ENTITY#${input.entityKey}`,
       GSI1SK: input.createdAt,
       ...input,
@@ -82,14 +81,17 @@ export class AttachmentRepository {
     )
 
     if (!result.Item) {
-      result = await docClient
+      const fallback = await docClient
         .send(
           new GetCommand({
             TableName: getTableName(),
             Key: { attachmentId },
           })
         )
-        .catch(() => ({ Item: undefined }))
+        .catch(() => null)
+      if (fallback?.Item) {
+        return fallback.Item as AttachmentRecord
+      }
     }
 
     return (result.Item as AttachmentRecord) || null
@@ -163,7 +165,7 @@ export class AttachmentRepository {
     archivedAt: string
   ): Promise<AttachmentRecord | null> {
     const current = await this.getById(attachmentId)
-    const key = current?.PK
+    const key = (current as Record<string, unknown> | null)?.PK
       ? { PK: `ATTACHMENT#${attachmentId}`, SK: "ATTACHMENT#METADATA" }
       : { attachmentId }
 
