@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import Button from '../components/Button';
 import FileDropzone from '../components/FileDropzone';
 import { useRBAC } from '../hooks/useRBAC';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { PurchaseInvoiceAttachmentListItem } from '../types';
 
 type VatType = 'VATABLE' | 'ZERO_RATED' | 'EXEMPT';
@@ -300,12 +301,16 @@ export default function PurchaseInvoiceDetailPage() {
   };
 
   const [posting, setPosting] = useState(false);
+  const [showPostConfirm, setShowPostConfirm] = useState(false);
 
   const handlePostInvoice = async () => {
     if (!invoice || invoice.status !== 'DRAFT') return;
-    if (!window.confirm(`Are you sure you want to post purchase invoice ${invoice.supplierInvoiceNumber}? Posted invoices are finalized and eligible for BIR Form 2307 generation.`)) {
-      return;
-    }
+    setShowPostConfirm(true);
+  };
+
+  const confirmPostInvoice = async () => {
+    if (!invoice) return;
+    setShowPostConfirm(false);
     setActionError(null);
     setActionSuccess(null);
     setPosting(true);
@@ -605,6 +610,20 @@ export default function PurchaseInvoiceDetailPage() {
             )}
           </div>
         </div>
+      )}
+
+      {showPostConfirm && invoice && (
+        <ConfirmDialog
+          open
+          title="Post Purchase Invoice"
+          message={`Are you sure you want to post purchase invoice ${invoice.supplierInvoiceNumber}? Posted invoices are finalized and eligible for BIR Form 2307 generation.`}
+          confirmLabel="Post Invoice"
+          busy={posting}
+          onConfirm={() => confirmPostInvoice()}
+          onClose={() => {
+            if (!posting) setShowPostConfirm(false);
+          }}
+        />
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthHook';
 import { useRBAC } from '../hooks/useRBAC';
 import { Icon, type IconName } from './icons';
+import ConfirmDialog from './ConfirmDialog';
 
 const SIDEBAR_WIDTH = 240;
 const SIDEBAR_COLLAPSED_WIDTH = 56;
@@ -79,6 +80,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   } = useRBAC();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const sidebarWidth = collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
 
@@ -91,8 +94,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return true;
   };
 
-  const handleLogout = async () => {
-    if (!window.confirm('Are you sure you want to sign out?')) return;
+  const handleLogout = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const performLogout = async () => {
+    setLoggingOut(true);
     await logout();
     navigate('/login');
   };
@@ -200,6 +207,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       >
         {children}
       </main>
+
+      {showLogoutConfirm && (
+        <ConfirmDialog
+          open={showLogoutConfirm}
+          title="Sign Out"
+          message="Are you sure you want to sign out?"
+          confirmLabel="Sign Out"
+          busy={loggingOut}
+          onConfirm={performLogout}
+          onClose={() => {
+            if (!loggingOut) setShowLogoutConfirm(false);
+          }}
+        />
+      )}
     </div>
   );
 }

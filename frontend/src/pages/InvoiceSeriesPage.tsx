@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
 import Button from '../components/Button';
 import { useRBAC } from '../hooks/useRBAC';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 export interface InvoiceSeriesItem {
   id: string;
@@ -57,6 +58,13 @@ export default function InvoiceSeriesPage() {
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [selectedSeries, setSelectedSeries] = useState<InvoiceSeriesItem | null>(null);
   const [editingSeries, setEditingSeries] = useState<InvoiceSeriesItem | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    danger?: boolean;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   // Form States
   const [form, setForm] = useState<SeriesFormState>(initialFormState);
@@ -251,10 +259,31 @@ export default function InvoiceSeriesPage() {
     setSuccessMsg(null);
 
     if (newStatus === 'CANCELLED') {
-      const confirmCancel = window.confirm(
-        `Are you sure you want to cancel this invoice series (${item.series_prefix || item.document_type})? Cancelled registers cannot issue further numbers.`
-      );
-      if (!confirmCancel) return;
+      setConfirmState({
+        title: 'Cancel Invoice Series',
+        message: `Are you sure you want to cancel this invoice series (${item.series_prefix || item.document_type})? Cancelled registers cannot issue further numbers.`,
+        confirmLabel: 'Cancel Series',
+        danger: true,
+        onConfirm: async () => {
+          try {
+            const res = await api.updateInvoiceSeries(
+              item.id,
+              { status: newStatus, version: item.version },
+              item.company_id
+            );
+
+            if (res.success) {
+              setSuccessMsg(`Series ${item.series_prefix || item.document_type} status updated to ${newStatus}.`);
+              fetchSeries();
+            } else {
+              setError(res.error || 'Failed to update series status.');
+            }
+          } catch (err: any) {
+            setError(err.message || 'Error updating series status.');
+          }
+        },
+      });
+      return;
     }
 
     try {
@@ -307,27 +336,32 @@ export default function InvoiceSeriesPage() {
       return;
     }
 
-    const confirmUnlock = window.confirm(
-      `Are you sure you want to unlock this invoice series (${item.series_prefix || item.document_type}) back to ACTIVE?`
-    );
-    if (!confirmUnlock) return;
+    const confirmUnlock = () => {
+      setConfirmState({
+        title: 'Unlock Invoice Series',
+        message: `Are you sure you want to unlock this invoice series (${item.series_prefix || item.document_type}) back to ACTIVE?`,
+        confirmLabel: 'Unlock Series',
+        onConfirm: async () => {
+          try {
+            const res = await api.updateInvoiceSeries(
+              item.id,
+              { status: 'ACTIVE', version: item.version },
+              item.company_id
+            );
 
-    try {
-      const res = await api.updateInvoiceSeries(
-        item.id,
-        { status: 'ACTIVE', version: item.version },
-        item.company_id
-      );
-
-      if (res.success) {
-        setSuccessMsg(`Series ${item.series_prefix || item.document_type} unlocked successfully to ACTIVE status.`);
-        fetchSeries();
-      } else {
-        setError(res.error || 'Failed to unlock series.');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Error unlocking series.');
-    }
+            if (res.success) {
+              setSuccessMsg(`Series ${item.series_prefix || item.document_type} unlocked successfully to ACTIVE status.`);
+              fetchSeries();
+            } else {
+              setError(res.error || 'Failed to unlock series.');
+            }
+          } catch (err: any) {
+            setError(err.message || 'Error unlocking series.');
+          }
+        },
+      });
+    };
+    confirmUnlock();
   };
 
   // Handle Deleting DRAFT / CANCELLED Series (only allowed if 0 invoices issued)
@@ -338,24 +372,27 @@ export default function InvoiceSeriesPage() {
       return;
     }
 
-    const confirmDelete = window.confirm(
-      `Are you sure you want to permanently delete this ${item.status} invoice series (${item.series_prefix || item.document_type})? This action cannot be undone.`
-    );
-    if (!confirmDelete) return;
-
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      const res = await api.deleteInvoiceSeries(item.id, item.company_id);
-      if (res.success) {
-        setSuccessMsg(`Draft series deleted successfully.`);
-        fetchSeries();
-      } else {
-        setError(res.error || 'Failed to delete draft series.');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Error deleting draft series.');
-    }
+    setConfirmState({
+      title: 'Delete Invoice Series',
+      message: `Are you sure you want to permanently delete this ${item.status} invoice series (${item.series_prefix || item.document_type})? This action cannot be undone.`,
+      confirmLabel: 'Delete Series',
+      danger: true,
+      onConfirm: async () => {
+        setError(null);
+        setSuccessMsg(null);
+        try {
+          const res = await api.deleteInvoiceSeries(item.id, item.company_id);
+          if (res.success) {
+            setSuccessMsg(`Draft series deleted successfully.`);
+            fetchSeries();
+          } else {
+            setError(res.error || 'Failed to delete draft series.');
+          }
+        } catch (err: any) {
+          setError(err.message || 'Error deleting draft series.');
+        }
+      },
+    });
   };
 
   // Compute Summary Statistics
@@ -980,6 +1017,18 @@ export default function InvoiceSeriesPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {confirmState && (
+        <ConfirmDialog
+          open
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          danger={confirmState.danger}
+          onConfirm={() => confirmState.onConfirm().finally(() => setConfirmState(null))}
+          onClose={() => setConfirmState(null)}
+        />
       )}
     </div>
   );

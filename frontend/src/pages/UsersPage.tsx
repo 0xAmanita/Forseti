@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
 import Button from '../components/Button';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { User, UserRole } from '../types';
 
 export default function UsersPage() {
@@ -11,6 +12,10 @@ export default function UsersPage() {
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ email: '', firstName: '', lastName: '', role: 'Encoder' as UserRole, department: '' });
+  const [pendingDeactivate, setPendingDeactivate] = useState<string | null>(null);
+  const [pendingReset, setPendingReset] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const [busyAction, setBusyAction] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -48,13 +53,21 @@ export default function UsersPage() {
     }
   };
 
-  const handleDeactivate = async (userId: string) => {
-    if (!confirm('Deactivate this user?')) return;
+  const handleDeactivate = (userId: string) => {
+    setPendingDeactivate(userId);
+  };
+
+  const confirmDeactivate = async () => {
+    if (!pendingDeactivate) return;
+    setBusyAction(true);
     try {
-      await api.deactivateUser(userId);
+      await api.deactivateUser(pendingDeactivate);
+      setPendingDeactivate(null);
       loadUsers();
     } catch {
       setError('Failed to deactivate');
+    } finally {
+      setBusyAction(false);
     }
   };
 
@@ -67,13 +80,21 @@ export default function UsersPage() {
     }
   };
 
-  const handleResetPassword = async (userId: string) => {
-    if (!confirm('Reset password for this user?')) return;
+  const handleResetPassword = (userId: string) => {
+    setPendingReset(userId);
+  };
+
+  const confirmResetPassword = async () => {
+    if (!pendingReset) return;
+    setBusyAction(true);
     try {
-      await api.resetPassword(userId);
-      alert('Password reset. User will receive instructions via email.');
+      await api.resetPassword(pendingReset);
+      setPendingReset(null);
+      setNotice('Password reset. User will receive instructions via email.');
     } catch {
       setError('Failed to reset password');
+    } finally {
+      setBusyAction(false);
     }
   };
 
@@ -98,6 +119,12 @@ export default function UsersPage() {
       {error && (
         <div className="bg-red-900 text-red-300 px-3 py-2 rounded-md mb-4 text-[13px]">
           {error}
+        </div>
+      )}
+
+      {notice && (
+        <div className="bg-green-900 text-green-300 px-3 py-2 rounded-md mb-4 text-[13px]">
+          {notice}
         </div>
       )}
 
@@ -169,6 +196,30 @@ export default function UsersPage() {
       )}
 
 
+      {pendingDeactivate && (
+        <ConfirmDialog
+          open
+          title="Deactivate User"
+          message="Deactivate this user?"
+          confirmLabel="Deactivate"
+          danger
+          busy={busyAction}
+          onConfirm={confirmDeactivate}
+          onClose={() => !busyAction && setPendingDeactivate(null)}
+        />
+      )}
+
+      {pendingReset && (
+        <ConfirmDialog
+          open
+          title="Reset Password"
+          message="Reset password for this user?"
+          confirmLabel="Reset Password"
+          busy={busyAction}
+          onConfirm={confirmResetPassword}
+          onClose={() => !busyAction && setPendingReset(null)}
+        />
+      )}
     </div>
   );
 }

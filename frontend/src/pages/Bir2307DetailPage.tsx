@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import Button from '../components/Button';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { Bir2307Cert } from './Bir2307CertificatesPage';
 
 export default function Bir2307DetailPage() {
@@ -12,6 +13,7 @@ export default function Bir2307DetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     if (id) {
@@ -63,7 +65,7 @@ export default function Bir2307DetailPage() {
     try {
       await api.downloadBir2307Pdf(cert.certificateId, cert.certificateNumber);
     } catch (err: any) {
-      alert(err.message || 'Failed to download official PDF');
+      setDownloadError(err.message || 'Failed to download official PDF');
     } finally {
       setDownloading(false);
     }
@@ -137,6 +139,18 @@ export default function Bir2307DetailPage() {
           </div>
         )}
       </div>
+
+      {downloadError && (
+        <ConfirmDialog
+          open
+          title="Download Failed"
+          message={downloadError}
+          confirmLabel="OK"
+          hideCancel
+          onConfirm={() => setDownloadError('')}
+          onClose={() => setDownloadError('')}
+        />
+      )}
     </div>
   );
 }
