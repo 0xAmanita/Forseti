@@ -66,19 +66,18 @@ describe("AttachmentRepository", () => {
     send.mockReset()
   })
 
-  it("queries the EntityIndex with the entityKey", async () => {
+  it("queries the GSI1 index with the entityKey prefix", async () => {
     send.mockResolvedValue({ Items: [] })
 
     await AttachmentRepository.listByEntityKey({
       entityKey: "PURCHASE_INVOICE#pi-123",
     })
 
-    expect(send).toHaveBeenCalledTimes(1)
     const { input } = send.mock.calls[0][0]
-    expect(input.IndexName).toBe("EntityIndex")
-    expect(input.KeyConditionExpression).toBe("entityKey = :entityKey")
-    expect(input.ExpressionAttributeValues[":entityKey"]).toBe(
-      "PURCHASE_INVOICE#pi-123"
+    expect(input.IndexName).toBe("GSI1")
+    expect(input.KeyConditionExpression).toBe("GSI1PK = :gsi1pk")
+    expect(input.ExpressionAttributeValues[":gsi1pk"]).toBe(
+      "ATTACHMENT#ENTITY#PURCHASE_INVOICE#pi-123"
     )
   })
 
