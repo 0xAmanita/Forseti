@@ -40,6 +40,17 @@ export class AuditService {
       const ttl = Math.floor(Date.now() / 1000) + 7 * 365 * 24 * 60 * 60 // 7-year retention
 
       const auditItem = {
+        PK: `AUDITLOG#${input.entityId}`,
+        SK: `LOG#${timestamp}`,
+        entityType: "AUDITLOG",
+        GSI1PK: "AUDITLOG",
+        GSI1SK: timestamp,
+        GSI2PK: `AUDITLOG#EVENTTYPE#${input.eventType}`,
+        GSI2SK: timestamp,
+        GSI3PK: `AUDITLOG#ACTOR#${input.actorId}`,
+        GSI3SK: timestamp,
+        GSI4PK: `AUDITLOG#RESOURCE#${input.resource}`,
+        GSI4SK: timestamp,
         entityId: input.entityId,
         timestamp,
         eventId,

@@ -25,10 +25,11 @@ class Config {
    * Loads environment variables with sensible defaults for local development
    */
   private loadConfig(): AuditEnvironmentConfig {
+    const table = process.env.APP_TABLE || "ph-tax-table"
     return {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
       CLIENT_ID: process.env.CLIENT_ID || "",
-      AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || "ph-tax-audit-log",
+      AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || table,
       REGION: process.env.REGION || process.env.AWS_REGION || "ap-southeast-1",
       TZ: process.env.TZ || "Asia/Manila",
       NODE_ENV: process.env.NODE_ENV || "development",
