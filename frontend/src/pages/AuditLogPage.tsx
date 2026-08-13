@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
+import Button from '../components/Button';
 
 interface AuditLog {
   eventId: string;
@@ -42,6 +43,94 @@ export default function AuditLogPage() {
     if (!ts) return 'N/A';
     const d = new Date(ts);
     return isNaN(d.getTime()) ? 'Invalid Date' : d.toLocaleTimeString();
+  };
+
+  // Pull the first present value across afterState / beforeState / metadata.
+  const pickValue = (log: AuditLog, keys: string[]): unknown => {
+    for (const key of keys) {
+      for (const src of [log.afterState, log.beforeState, log.metadata]) {
+        if (src && src[key] !== undefined && src[key] !== null) return src[key];
+      }
+    }
+    return undefined;
+  };
+
+  const asStr = (v: unknown): string => (v === undefined || v === null ? '' : String(v));
+  const asMoney = (v: unknown): string => {
+    const n = Number(v);
+    return v === undefined || v === null || Number.isNaN(n) ? '' : '₱' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+
+  // Build a plain-English, human-readable sentence for a given audit event.
+  const describe = (log: AuditLog): string => {
+    const actor = log.actorEmail || log.actorId || 'System';
+    const who = log.actorEmail ? `${cap(log.actorRole || 'User')} (${log.actorEmail})` : actor;
+    const invNo = asStr(pickValue(log, ['invoiceNumber', 'number']));
+    const cust = asStr(pickValue(log, ['customerName', 'customer', 'supplierName', 'supplier']));
+    const tgtEmail = asStr(pickValue(log, ['targetEmail', 'email']));
+    const money = asMoney(pickValue(log, ['amount', 'grandTotal', 'outputVat']));
+    const reason = asStr(pickValue(log, ['voidReason', 'reason']));
+    const period = asStr(pickValue(log, ['periodKey', 'year', 'month']));
+    const identityType = asStr(pickValue(log, ['identityType', 'type']));
+
+    const invRef = invNo ? ` #${invNo}` : '';
+    const toPart = cust ? ` for ${cust}` : '';
+
+    switch (log.eventType) {
+      case 'USER_SIGN_IN': return `${who} signed in`;
+      case 'USER_SIGN_OUT': return `${who} signed out`;
+      case 'USER_CREATED': return `${who} created user account${tgtEmail ? ` for ${tgtEmail}` : ''}`;
+      case 'USER_UPDATED': return `${who} updated user account${tgtEmail ? ` for ${tgtEmail}` : ''}`;
+      case 'USER_DEACTIVATED': return `${who} DEACTIVATED user account${tgtEmail ? ` for ${tgtEmail}` : ''}`;
+      case 'USER_REACTIVATED': return `${who} REACTIVATED user account${tgtEmail ? ` for ${tgtEmail}` : ''}`;
+      case 'USER_PASSWORD_RESET': return `${who} reset the password for${tgtEmail ? ` ${tgtEmail}` : ' a user account'}`;
+      case 'USER_MFA_ENABLED': return `${who} enabled MFA`;
+      case 'USER_MFA_DISABLED': return `${who} disabled MFA`;
+      case 'ROLE_CHANGED': return `${who} changed a user's role`;
+      case 'PERMISSION_DENIED': return `${who} was DENIED access to ${log.resource} (attempted: ${log.action})`;
+      case 'API_CALL': return `${who} performed API call ${log.action} on ${log.resource}`;
+      case 'INVOICE_CREATED': return `${who} created sale invoice${invRef}${toPart}`;
+      case 'INVOICE_UPDATED': return `${who} updated sale invoice${invRef}`;
+      case 'INVOICE_ISSUED': return `${who} ISSUED sale invoice${invRef}${toPart}`;
+      case 'INVOICE_VOIDED': return `${who} VOIDED sale invoice${invRef}${reason ? ` — reason: ${reason}` : ''}`;
+      case 'INVOICE_LOCKED': return `${who} locked a sale invoice${invRef}`;
+      case 'INVOICE_ADJUSTED': return `${who} adjusted sale invoice${invRef}`;
+      case 'INVOICE_CLASSIFIED': return `${who} classified sale invoice${invRef}`;
+      case 'INVOICE_VAT_COMPUTED': return `${who} computed output VAT${money ? ` of ${money}` : ''} on sale invoice${invRef}`;
+      case 'INVOICE_PDF_GENERATED': return `${who} generated the PDF for sale invoice${invRef}`;
+      case 'PAYMENT_RECORDED': return `${who} recorded a payment${money ? ` of ${money}` : ''} on sale invoice${invRef}`;
+      case 'SUPPLIER_PAYMENT_RECORDED': return `${who} recorded a supplier payment${money ? ` of ${money}` : ''}`;
+      case 'CREDIT_MEMO_CREATED': return `${who} created a credit memo${invRef}${money ? ` for ${money}` : ''}`;
+      case 'DEBIT_MEMO_CREATED': return `${who} created a debit memo${invRef}${money ? ` for ${money}` : ''}`;
+      case 'PURCHASE_INVOICE_CREATED': return `${who} created purchase invoice${invRef}${toPart}`;
+      case 'PURCHASE_INVOICE_UPDATED': return `${who} updated purchase invoice${invRef}`;
+      case 'PURCHASE_INVOICE_POSTED': return `${who} POSTED purchase invoice${invRef}${toPart}`;
+      case 'PURCHASE_INVOICE_EWT_COMPUTED': return `${who} computed expanded withholding tax (EWT) on purchase invoice${invRef}`;
+      case 'PURCHASE_INVOICE_VAT_VALIDATED': return `${who} validated input VAT on purchase invoice${invRef}`;
+      case 'SLSP_GENERATED': return `${who} generated the Sales Ledger (SLSP)`;
+      case 'ATTACHMENT_UPLOAD_URL_CREATED': return `${who} created an upload URL for an attachment`;
+      case 'ATTACHMENT_UPLOAD_INITIATED': return `${who} initiated an attachment upload`;
+      case 'ATTACHMENT_CONFIRMED': return `${who} confirmed an attachment upload`;
+      case 'ATTACHMENT_ARCHIVED': return `${who} archived an attachment${invNo ? ` for invoice ${invNo}` : ''}`;
+      case 'PERIOD_LOCKED': return `${who} LOCKED accounting period${period ? ` ${period}` : ''}`;
+      case 'PERIOD_UNLOCKED': return `${who} UNLOCKED accounting period${period ? ` ${period}` : ''}`;
+      case 'TAX_RATE_CREATED': return `${who} created a tax rate${identityType ? ` (${identityType})` : ''}`;
+      case 'TAX_RATE_UPDATED': return `${who} updated a tax rate${identityType ? ` (${identityType})` : ''}`;
+      case 'PROFILE_CREATED': return `${who} created a seller profile`;
+      case 'PROFILE_UPDATED': return `${who} updated a seller profile`;
+      case 'CUSTOMER_CREATED': return `${who} created customer${toPart}`;
+      case 'CUSTOMER_UPDATED': return `${who} updated customer${toPart}`;
+      case 'INVOICE_SERIES_CREATED': return `${who} created an invoice series${identityType ? ` (${identityType})` : ''}`;
+      case 'INVOICE_SERIES_UPDATED': return `${who} updated an invoice series`;
+      case 'INVOICE_SERIES_ACTIVATED': return `${who} activated an invoice series`;
+      case 'INVOICE_SERIES_LOCKED': return `${who} locked an invoice series`;
+      case 'INVOICE_SERIES_CANCELLED': return `${who} CANCELLED an invoice series`;
+      case 'INVOICE_NUMBER_ISSUED': return `${who} issued a number from an invoice series`;
+      case 'WITHHOLDING_WORKSHEET_GENERATED': return `${who} generated the monthly withholding tax worksheet`;
+      case 'WITHHOLDING_WORKSHEET_REGENERATED': return `${who} REGENERATED the monthly withholding tax worksheet`;
+      default: return `${who} performed ${log.action} on ${log.resource}`;
+    }
   };
 
   // Load audit logs
@@ -192,9 +281,9 @@ export default function AuditLogPage() {
               Click any log entry to view full detail &amp; state comparisons.
             </p>
           </div>
-          <button onClick={() => fetchAuditLogs()} style={buttonSecondary}>
+          <Button variant="secondary" onClick={() => fetchAuditLogs()}>
             Refresh Ledger
-          </button>
+          </Button>
         </div>
 
         {loading && auditLogs.length === 0 ? (
@@ -215,6 +304,7 @@ export default function AuditLogPage() {
               <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', textTransform: 'uppercase', fontSize: 11, color: '#94a3b8' }}>
                 <th style={{ padding: '12px 16px', textAlign: 'left' }}>Timestamp</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left' }}>Event Type</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left' }}>Description</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left' }}>Actor / Role</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left' }}>Resource &amp; Entity ID</th>
                 <th style={{ padding: '12px 16px', textAlign: 'center' }}>Result</th>
@@ -243,6 +333,9 @@ export default function AuditLogPage() {
                         <span style={{ background: '#0c4a6e', color: '#38bdf8', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>
                           {log.eventType}
                         </span>
+                      </td>
+                      <td style={{ padding: '12px 16px', color: '#e2e8f0', fontSize: 13, minWidth: 280 }}>
+                        {describe(log)}
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <div style={{ color: '#f8fafc', fontWeight: 500 }}>{log.actorEmail || log.actorId}</div>
@@ -273,19 +366,20 @@ export default function AuditLogPage() {
                         </span>
                       </td>
                       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={(e) => { e.stopPropagation(); setSelectedLog(isSelected ? null : log); }}
-                          style={buttonSecondary}
                         >
                           {isSelected ? 'Close Details' : 'Inspect Log'}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
 
                     {/* Inline Log Details */}
                     {isSelected && (
                       <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155' }}>
-                        <td colSpan={6} style={{ padding: 16 }}>
+                        <td colSpan={7} style={{ padding: 16 }}>
                           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 16 }}>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12, fontSize: 12 }}>
                               <div><strong style={{ color: '#94a3b8' }}>Event ID:</strong> {log.eventId}</div>
@@ -331,13 +425,14 @@ export default function AuditLogPage() {
 
         {nextToken && (
           <div style={{ padding: 16, borderTop: '1px solid #334155', textAlign: 'center' }}>
-            <button
+            <Button
+              variant="primary"
               onClick={() => fetchAuditLogs(true, nextToken)}
               disabled={loading}
-              style={{ ...buttonPrimary, width: '100%', maxWidth: 300 }}
+              style={{ width: '100%', maxWidth: 300 }}
             >
               {loading ? 'Loading...' : 'Load More Historical Logs'}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -380,15 +475,19 @@ export default function AuditLogPage() {
                   {selectedLog.eventType}
                 </span>
                 <h2 style={{ fontSize: 18, fontWeight: 700, margin: '8px 0 0 0', color: '#f8fafc' }}>
-                  {selectedLog.action}
+                  {describe(selectedLog)}
                 </h2>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                  Raw action: {selectedLog.action}
+                </div>
               </div>
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setSelectedLog(null)}
-                style={{ ...buttonSecondary, fontSize: 16, padding: '4px 10px' }}
               >
                 ✕
-              </button>
+              </Button>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20, fontSize: 13, background: '#0f172a', padding: 16, borderRadius: 8, border: '1px solid #334155' }}>
@@ -427,9 +526,9 @@ export default function AuditLogPage() {
             </div>
 
             <div style={{ marginTop: 24, textAlign: 'right', borderTop: '1px solid #334155', paddingTop: 16 }}>
-              <button onClick={() => setSelectedLog(null)} style={buttonPrimary}>
+              <Button variant="secondary" onClick={() => setSelectedLog(null)}>
                 Close Inspector
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -455,28 +554,6 @@ const labelStyle: React.CSSProperties = {
   color: '#94a3b8',
   marginBottom: 4,
   fontWeight: 500,
-};
-
-const buttonPrimary: React.CSSProperties = {
-  background: '#3b82f6',
-  color: '#fff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const buttonSecondary: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #475569',
-  borderRadius: 6,
-  color: '#cbd5e1',
-  padding: '6px 12px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 const codeBlockStyle: React.CSSProperties = {
