@@ -255,7 +255,9 @@ def test_other_tables_remain_unaffected_by_single_table_migration():
         "AWS::DynamoDB::Table",
         {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
     )
-    assert len(tables) == 1, "expected ph-tax-table to exist as the primary single table"
+    assert len(tables) == 1, (
+        "expected ph-tax-table to exist as the primary single table"
+    )
 
 
 def test_tax_rate_lambda_role_is_never_granted_delete_permissions():

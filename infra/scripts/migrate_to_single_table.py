@@ -156,12 +156,16 @@ def scan_all_items(dynamodb_resource: Any, table_name: str) -> List[Dict[str, An
 
         logger.info("Scanned %d items from %s", len(items), table_name)
     except ClientError as err:
-        logger.error("Failed to scan table %s: %s", table_name, err.response["Error"]["Message"])
+        logger.error(
+            "Failed to scan table %s: %s", table_name, err.response["Error"]["Message"]
+        )
 
     return items
 
 
-def batch_write_items(dynamodb_resource: Any, target_table_name: str, items: List[Dict[str, Any]]) -> int:
+def batch_write_items(
+    dynamodb_resource: Any, target_table_name: str, items: List[Dict[str, Any]]
+) -> int:
     """Batch write transformed items into the target single-table."""
     target_table = dynamodb_resource.Table(target_table_name)
     written_count = 0
@@ -192,7 +196,9 @@ def run_migration(region: str, dry_run: bool = False):
     total_migrated = 0
 
     for entity_label, source_table_name in LEGACY_TABLES.items():
-        logger.info("Processing legacy table [%s] (%s)...", entity_label, source_table_name)
+        logger.info(
+            "Processing legacy table [%s] (%s)...", entity_label, source_table_name
+        )
         source_items = scan_all_items(dynamodb, source_table_name)
         total_scanned += len(source_items)
 
@@ -211,21 +217,42 @@ def run_migration(region: str, dry_run: bool = False):
             total_migrated += len(transformed_items)
         else:
             if transformed_items:
-                written = batch_write_items(dynamodb, TARGET_TABLE_NAME, transformed_items)
+                written = batch_write_items(
+                    dynamodb, TARGET_TABLE_NAME, transformed_items
+                )
                 total_migrated += written
-                logger.info("Successfully wrote %d items from %s into %s", written, source_table_name, TARGET_TABLE_NAME)
+                logger.info(
+                    "Successfully wrote %d items from %s into %s",
+                    written,
+                    source_table_name,
+                    TARGET_TABLE_NAME,
+                )
 
     logger.info("==========================================")
     logger.info("Migration Summary:")
     logger.info("Total Source Items Scanned: %d", total_scanned)
-    logger.info("Total Items %s: %d", "Validated (Dry Run)" if dry_run else "Migrated", total_migrated)
+    logger.info(
+        "Total Items %s: %d",
+        "Validated (Dry Run)" if dry_run else "Migrated",
+        total_migrated,
+    )
     logger.info("==========================================")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Migrate legacy DynamoDB tables into ph-tax-table single-table")
-    parser.add_argument("--region", default="ap-southeast-1", help="AWS Region (default: ap-southeast-1)")
-    parser.add_argument("--dry-run", action="store_true", help="Perform scan and transformation validation without writing")
+    parser = argparse.ArgumentParser(
+        description="Migrate legacy DynamoDB tables into ph-tax-table single-table"
+    )
+    parser.add_argument(
+        "--region",
+        default="ap-southeast-1",
+        help="AWS Region (default: ap-southeast-1)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Perform scan and transformation validation without writing",
+    )
 
     args = parser.parse_args()
     run_migration(region=args.region, dry_run=args.dry_run)
