@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { api } from '../services/api';
 import Button from './Button';
 import type {
@@ -249,16 +249,16 @@ export default function CreditDebitMemoModal({
     : `Issue ${TYPE_LABELS[type]}`;
 
   return (
-    <div style={overlayStyle} onClick={() => !submitting && onClose()}>
+    <div className={overlayStyle} onClick={() => !submitting && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-debit-memo-title"
-        style={containerStyle}
+        className={containerStyle}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={headerStyle}>
-          <h2 id="credit-debit-memo-title" style={titleStyle}>
+        <div className={headerStyle}>
+          <h2 id="credit-debit-memo-title" className={titleStyle}>
             {title}
           </h2>
           <button
@@ -266,14 +266,14 @@ export default function CreditDebitMemoModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close"
-            style={closeBtnStyle}
+            className={closeBtnStyle}
           >
             &times;
           </button>
         </div>
 
         {error && (
-          <div style={errorStyle}>
+          <div className={errorStyle}>
             <strong>
               {error.kind === 'period_locked' ? 'Period Locked' : 'Unable to issue memo'}:
             </strong>{' '}
@@ -283,10 +283,10 @@ export default function CreditDebitMemoModal({
 
         <form onSubmit={handleSubmit}>
           {/* Memo Type */}
-          <div style={{ marginBottom: 16 }}>
-            <span style={labelStyle}>Memo Type</span>
-            <div style={{ display: 'flex', gap: 18, marginTop: 6 }}>
-              <label style={radioLabelStyle}>
+          <div className="mb-4">
+            <span className={labelStyle}>Memo Type</span>
+            <div className="flex gap-[18px] mt-1.5">
+              <label className={radioLabelStyle}>
                 <input
                   type="radio"
                   name="memoType"
@@ -297,7 +297,7 @@ export default function CreditDebitMemoModal({
                 />
                 Credit Memo
               </label>
-              <label style={radioLabelStyle}>
+              <label className={radioLabelStyle}>
                 <input
                   type="radio"
                   name="memoType"
@@ -312,30 +312,30 @@ export default function CreditDebitMemoModal({
           </div>
 
           {/* Invoice context */}
-          <div style={contextBoxStyle}>
-            <div style={contextRowStyle}>
-              <span style={contextLabelStyle}>Invoice</span>
-              <strong style={contextValueStyle}>{invoice.invoiceNumber}</strong>
+          <div className={contextBoxStyle}>
+            <div className={contextRowStyle}>
+              <span className={contextLabelStyle}>Invoice</span>
+              <strong className={contextValueStyle}>{invoice.invoiceNumber}</strong>
             </div>
-            <div style={contextRowStyle}>
-              <span style={contextLabelStyle}>Customer</span>
-              <strong style={contextValueStyle}>{invoice.customerName}</strong>
+            <div className={contextRowStyle}>
+              <span className={contextLabelStyle}>Customer</span>
+              <strong className={contextValueStyle}>{invoice.customerName}</strong>
             </div>
-            <div style={contextRowStyle}>
-              <span style={contextLabelStyle}>Invoice Status</span>
-              <strong style={contextValueStyle}>{invoice.status}</strong>
+            <div className={contextRowStyle}>
+              <span className={contextLabelStyle}>Invoice Status</span>
+              <strong className={contextValueStyle}>{invoice.status}</strong>
             </div>
-            <div style={contextRowStyle}>
-              <span style={contextLabelStyle}>Grand Total</span>
-              <strong style={{ ...contextValueStyle, color: '#38bdf8' }}>
+            <div className={contextRowStyle}>
+              <span className={contextLabelStyle}>Grand Total</span>
+              <strong className="text-xs text-sky-400">
                 {formatCurrency(invoice.grandTotal)}
               </strong>
             </div>
           </div>
 
           {/* Adjustment Reason */}
-          <div style={{ marginBottom: 16 }}>
-            <label htmlFor="memo-reason-code" style={labelStyle}>
+          <div className="mb-4">
+            <label htmlFor="memo-reason-code" className={labelStyle}>
               Adjustment Reason *
             </label>
             <select
@@ -347,7 +347,7 @@ export default function CreditDebitMemoModal({
                 setError(null);
               }}
               disabled={submitting}
-              style={inputStyle}
+              className={inputStyle}
             >
               <option value="">Select a reason...</option>
               {(Object.keys(REASON_LABELS) as MemoReasonCode[]).map((code) => (
@@ -358,8 +358,8 @@ export default function CreditDebitMemoModal({
             </select>
           </div>
 
-          <div style={{ marginBottom: 16 }}>
-            <label htmlFor="memo-reason-description" style={labelStyle}>
+          <div className="mb-4">
+            <label htmlFor="memo-reason-description" className={labelStyle}>
               Reason Description *
             </label>
             <textarea
@@ -370,31 +370,31 @@ export default function CreditDebitMemoModal({
                 setError(null);
               }}
               disabled={submitting}
-              style={{ ...inputStyle, height: 60, resize: 'none' }}
+              className={`${inputStyle} h-[60px] resize-none`}
               placeholder={reasonCode ? REASON_PLACEHOLDERS[reasonCode] : 'Describe the reason for the adjustment'}
             />
           </div>
 
           {/* Invoice line items (reference) */}
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+          <div className="mb-4">
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.5px] mb-1.5">
               Invoice Line Items (reference)
             </div>
-            <div style={{ maxHeight: 120, overflowY: 'auto', border: '1px solid #334155', borderRadius: 6 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <div className="max-h-[120px] overflow-y-auto border border-slate-700 rounded-md">
+              <table className="w-full border-collapse text-xs">
                 <thead>
-                  <tr style={{ color: '#64748b', background: '#0f172a' }}>
-                    <th style={{ textAlign: 'left', padding: '6px 8px' }}>Description</th>
-                    <th style={{ textAlign: 'right', padding: '6px 8px' }}>Qty</th>
-                    <th style={{ textAlign: 'right', padding: '6px 8px' }}>Amount</th>
+                  <tr className="text-slate-500 bg-slate-950">
+                    <th className="text-left px-2 py-1.5">Description</th>
+                    <th className="text-right px-2 py-1.5">Qty</th>
+                    <th className="text-right px-2 py-1.5">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
                   {invoice.lineItems.map((li, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid #1e293b' }}>
-                      <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{li.description}</td>
-                      <td style={{ padding: '6px 8px', textAlign: 'right', color: '#94a3b8' }}>{li.quantity}</td>
-                      <td style={{ padding: '6px 8px', textAlign: 'right', color: '#e2e8f0' }}>{formatCurrency(li.amount || li.quantity * li.unitPrice)}</td>
+                    <tr key={idx} className="border-b border-slate-900">
+                      <td className="px-2 py-1.5 text-slate-200">{li.description}</td>
+                      <td className="px-2 py-1.5 text-right text-slate-400">{li.quantity}</td>
+                      <td className="px-2 py-1.5 text-right text-slate-200">{formatCurrency(li.amount || li.quantity * li.unitPrice)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -403,13 +403,13 @@ export default function CreditDebitMemoModal({
           </div>
 
           {/* Adjustment Amount */}
-          <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 6, padding: 14, marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>
+          <div className="bg-slate-950 border border-slate-700 rounded-md p-3.5 mb-4">
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.5px] mb-2.5">
               Memo Adjustment
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 8 }}>
+            <div className="grid grid-cols-2 gap-3 mb-2">
               <div>
-                <label htmlFor="memo-adjusted-base" style={labelStyle}>
+                <label htmlFor="memo-adjusted-base" className={labelStyle}>
                   Adjustment Amount (₱) *
                 </label>
                 <input
@@ -423,15 +423,15 @@ export default function CreditDebitMemoModal({
                     setError(null);
                   }}
                   disabled={submitting}
-                  style={inputStyle}
+                  className={inputStyle}
                   placeholder="0.00"
                 />
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>
+                <div className="text-[10px] text-slate-500 mt-0.5">
                   Net of VAT
                 </div>
               </div>
               <div>
-                <label htmlFor="memo-adjusted-vat" style={labelStyle}>
+                <label htmlFor="memo-adjusted-vat" className={labelStyle}>
                   VAT Amount (₱)
                 </label>
                 <input
@@ -445,22 +445,22 @@ export default function CreditDebitMemoModal({
                     setError(null);
                   }}
                   disabled={submitting}
-                  style={inputStyle}
+                  className={inputStyle}
                   placeholder="Leave blank to auto-compute"
                 />
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>
+                <div className="text-[10px] text-slate-500 mt-0.5">
                   Optional — system computes at {vatRatePercent}% VAT
                 </div>
               </div>
             </div>
-            <div style={{ fontSize: 11, color: '#64748b' }}>
+            <div className="text-[11px] text-slate-500">
               VAT and the total adjustment amount are calculated and validated by
               the system when the memo is issued.
             </div>
           </div>
 
-          <div style={{ marginBottom: 16 }}>
-            <label htmlFor="memo-notes" style={labelStyle}>
+          <div className="mb-4">
+            <label htmlFor="memo-notes" className={labelStyle}>
               Notes
             </label>
             <input
@@ -469,12 +469,12 @@ export default function CreditDebitMemoModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               disabled={submitting}
-              style={inputStyle}
+              className={inputStyle}
               placeholder="Optional internal notes"
             />
           </div>
 
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <div className="flex gap-2.5 justify-end">
             <Button variant="secondary" type="button" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
@@ -488,121 +488,31 @@ export default function CreditDebitMemoModal({
   );
 }
 
-// Styling Definitions (mirrors the dark-theme conventions used in pages)
-const overlayStyle: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0, 0, 0, 0.75)',
-  backdropFilter: 'blur(4px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 100,
-  padding: 16,
-};
+// Styling Definitions (Tailwind utility class constants, dark-theme conventions)
+const overlayStyle =
+  'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[100] p-4';
 
-const containerStyle: CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 10,
-  padding: 24,
-  width: '100%',
-  maxWidth: 620,
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-};
+const containerStyle =
+  'bg-slate-900 border border-slate-700 rounded-[10px] p-6 w-full max-w-[620px] max-h-[90vh] overflow-y-auto shadow-[0_20px_25px_-5px_rgba(0,0,0,0.5)]';
 
-const headerStyle: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  marginBottom: 16,
-};
+const headerStyle = 'flex justify-between items-center mb-4';
 
-const titleStyle: CSSProperties = {
-  fontSize: 18,
-  fontWeight: 700,
-  margin: 0,
-  color: '#f8fafc',
-};
+const titleStyle = 'text-lg font-bold m-0 text-slate-50';
 
-const closeBtnStyle: CSSProperties = {
-  background: 'transparent',
-  border: 'none',
-  color: '#94a3b8',
-  fontSize: 22,
-  lineHeight: 1,
-  cursor: 'pointer',
-  padding: 0,
-};
+const closeBtnStyle = 'bg-transparent border-none text-slate-400 text-[22px] leading-none cursor-pointer p-0';
 
-const errorStyle: CSSProperties = {
-  background: '#7f1d1d',
-  border: '1px solid #f87171',
-  color: '#fecaca',
-  padding: '10px 14px',
-  borderRadius: 6,
-  marginBottom: 16,
-  fontSize: 13,
-};
+const errorStyle = 'bg-red-900 border border-red-400 text-red-100 px-3.5 py-2.5 rounded-md mb-4 text-[13px]';
 
-const labelStyle: CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#94a3b8',
-  marginBottom: 4,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-400 mb-1';
 
-const radioLabelStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  fontSize: 13,
-  fontWeight: 600,
-  color: '#e2e8f0',
-  cursor: 'pointer',
-  userSelect: 'none',
-};
+const radioLabelStyle = 'flex items-center gap-1.5 text-[13px] font-semibold text-slate-200 cursor-pointer select-none';
 
-const inputStyle: CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const inputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] outline-none box-border';
 
-const contextBoxStyle: CSSProperties = {
-  background: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 6,
-  padding: '10px 14px',
-  marginBottom: 16,
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gap: '6px 16px',
-};
+const contextBoxStyle = 'bg-slate-950 border border-slate-700 rounded-md px-3.5 py-2.5 mb-4 grid grid-cols-2 gap-x-4 gap-y-1.5';
 
-const contextRowStyle: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: 12,
-};
+const contextRowStyle = 'flex justify-between gap-3';
 
-const contextLabelStyle: CSSProperties = {
-  fontSize: 11,
-  color: '#64748b',
-  textTransform: 'uppercase',
-  letterSpacing: '0.4px',
-};
+const contextLabelStyle = 'text-[11px] text-slate-500 uppercase tracking-[0.4px]';
 
-const contextValueStyle: CSSProperties = {
-  fontSize: 12,
-  color: '#e2e8f0',
-};
+const contextValueStyle = 'text-xs text-slate-200';

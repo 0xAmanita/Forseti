@@ -18,5 +18,5 @@ export default function TOTPQRCode({ secret, email, issuer = 'PH-Tax-App' }: Pro
 
   if (!secret) return null;
 
-  return <canvas ref={canvasRef} style={{ borderRadius: 8 }} />;
+  return <canvas ref={canvasRef} className="rounded-lg" />;
 }

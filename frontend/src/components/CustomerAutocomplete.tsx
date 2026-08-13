@@ -88,9 +88,9 @@ export default function CustomerAutocomplete({
   };
 
   return (
-    <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
-      {label && <label style={labelStyle}>{label}</label>}
-      <div style={{ position: 'relative' }}>
+    <div ref={dropdownRef} className="relative w-full">
+      {label && <label className={labelStyle}>{label}</label>}
+      <div className="relative">
         <input
           type="text"
           value={query}
@@ -101,19 +101,19 @@ export default function CustomerAutocomplete({
           }}
           placeholder={placeholder}
           disabled={disabled}
-          style={inputStyle}
+          className={inputStyle}
         />
         {loading && (
-          <span style={spinnerStyle}>Searching...</span>
+          <span className={spinnerStyle}>Searching...</span>
         )}
       </div>
 
       {isOpen && (
-        <div style={dropdownListStyle}>
+        <div className={dropdownListStyle}>
           {loading && results.length === 0 ? (
-            <div style={noResultsStyle}>Loading matching customers...</div>
+            <div className={noResultsStyle}>Loading matching customers...</div>
           ) : results.length === 0 ? (
-            <div style={noResultsStyle}>No customers found</div>
+            <div className={noResultsStyle}>No customers found</div>
           ) : (
             results.map((customer) => {
               const isMissingTin = !customer.tin || customer.tin.trim() === '';
@@ -121,25 +121,25 @@ export default function CustomerAutocomplete({
                 <div
                   key={customer.customerId}
                   onClick={() => handleSelect(customer)}
-                  style={itemStyle}
+                  className={itemStyle}
                   onMouseEnter={(e) => (e.currentTarget.style.background = '#334155')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = '#1e293b')}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ color: '#f8fafc', fontSize: 13 }}>{customer.customerName}</strong>
+                  <div className="flex justify-between items-center">
+                    <strong className="text-slate-50 text-[13px]">{customer.customerName}</strong>
                     {isMissingTin ? (
-                      <span style={missingTinBadgeStyle}>Missing TIN</span>
+                      <span className={missingTinBadgeStyle}>Missing TIN</span>
                     ) : (
-                      <span style={tinBadgeStyle}>TIN: {customer.tin}</span>
+                      <span className={tinBadgeStyle}>TIN: {customer.tin}</span>
                     )}
                   </div>
                   {customer.registeredAddress && (
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    <div className="text-[11px] text-slate-400 mt-0.5 text-ellipsis overflow-hidden whitespace-nowrap">
                       {customer.registeredAddress}
                     </div>
                   )}
                   {customer.businessStyle && (
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
                       Style: {customer.businessStyle}
                     </div>
                   )}
@@ -154,81 +154,18 @@ export default function CustomerAutocomplete({
 }
 
 // Styling definitions
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#94a3b8',
-  marginBottom: 4,
-};
+const labelStyle = 'block text-xs font-semibold text-slate-400 mb-1';
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0f172a',
-  border: '1px solid #334155',
-  color: '#f8fafc',
-  padding: '8px 12px',
-  borderRadius: 6,
-  fontSize: 13,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const inputStyle = 'w-full bg-slate-950 border border-slate-700 text-slate-50 px-3 py-2 rounded-md text-[13px] outline-none box-border';
 
-const spinnerStyle: React.CSSProperties = {
-  position: 'absolute',
-  right: 10,
-  top: 9,
-  fontSize: 11,
-  color: '#38bdf8',
-  pointerEvents: 'none',
-};
+const spinnerStyle = 'absolute right-2.5 top-[9px] text-[11px] text-sky-400 pointer-events-none';
 
-const dropdownListStyle: React.CSSProperties = {
-  position: 'absolute',
-  top: '100%',
-  left: 0,
-  right: 0,
-  marginTop: 4,
-  background: '#1e293b',
-  border: '1px solid #334155',
-  borderRadius: 6,
-  maxHeight: 240,
-  overflowY: 'auto',
-  zIndex: 99,
-  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
-};
+const dropdownListStyle = 'absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-md max-h-[240px] overflow-y-auto z-[99] shadow-[0_10px_15px_-3px_rgba(0,0,0,0.5)]';
 
-const itemStyle: React.CSSProperties = {
-  padding: '10px 12px',
-  cursor: 'pointer',
-  borderBottom: '1px solid #334155',
-  transition: 'background 0.15s ease',
-};
+const itemStyle = 'px-3 py-2.5 cursor-pointer border-b border-slate-700 transition-colors duration-150';
 
-const noResultsStyle: React.CSSProperties = {
-  padding: 12,
-  color: '#94a3b8',
-  fontSize: 13,
-  textAlign: 'center',
-};
+const noResultsStyle = 'p-3 text-slate-400 text-[13px] text-center';
 
-const missingTinBadgeStyle: React.CSSProperties = {
-  background: '#78350f',
-  color: '#fde047',
-  border: '1px solid #d97706',
-  padding: '2px 6px',
-  borderRadius: 4,
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.04em',
-};
+const missingTinBadgeStyle = 'bg-[#78350f] text-[#fde047] border border-amber-600 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-[0.04em]';
 
-const tinBadgeStyle: React.CSSProperties = {
-  background: '#0f172a',
-  color: '#38bdf8',
-  border: '1px solid #0284c7',
-  padding: '2px 6px',
-  borderRadius: 4,
-  fontSize: 10,
-  fontWeight: 600,
-};
+const tinBadgeStyle = 'bg-slate-950 text-sky-400 border border-[#0284c7] px-1.5 py-0.5 rounded text-[10px] font-semibold';

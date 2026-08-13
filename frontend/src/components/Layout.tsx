@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import type { CSSProperties } from 'react';
 import { useAuth } from '../contexts/AuthHook';
 import { useRBAC } from '../hooks/useRBAC';
 import { Icon, type IconName } from './icons';
@@ -8,52 +7,16 @@ import { Icon, type IconName } from './icons';
 const SIDEBAR_WIDTH = 240;
 const SIDEBAR_COLLAPSED_WIDTH = 56;
 
-const sectionLabelStyle: CSSProperties = {
-  fontSize: 10,
-  fontWeight: 600,
-  color: '#64748b',
-  textTransform: 'uppercase',
-  letterSpacing: '0.6px',
-  padding: '16px 16px 6px',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-};
-
-const getLinkStyle = ({ isActive, collapsed }: { isActive: boolean; collapsed: boolean }): CSSProperties => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: collapsed ? 'center' : 'flex-start',
-  gap: 10,
-  color: isActive ? '#f8fafc' : '#94a3b8',
-  fontWeight: isActive ? 600 : 400,
-  textDecoration: 'none',
-  fontSize: 13.5,
-  padding: collapsed ? '10px 0' : '8px 14px',
-  margin: '1px 8px',
-  borderRadius: 6,
-  background: isActive ? '#0f172a' : 'transparent',
-  boxShadow: isActive ? 'inset 3px 0 0 0 #38bdf8' : 'none',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-});
-
-const logoutBtnStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 8,
-  width: '100%',
-  marginTop: 12,
-  padding: '8px 12px',
-  background: 'transparent',
-  border: '1px solid #334155',
-  borderRadius: 6,
-  color: '#94a3b8',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
+const getLinkClass = ({ isActive, collapsed }: { isActive: boolean; collapsed: boolean }): string =>
+  [
+    'flex items-center gap-2.5 text-[13.5px] no-underline whitespace-nowrap overflow-hidden text-ellipsis rounded-md',
+    collapsed ? 'justify-center py-2.5 px-0' : 'justify-start px-3.5 py-2',
+    'my-0.5 mx-2',
+    isActive
+      ? 'font-semibold text-slate-50 bg-slate-950 [box-shadow:inset_3px_0_0_0_#38bdf8]'
+      : 'font-normal text-slate-400',
+    isActive ? '' : 'hover:bg-[#263449] hover:text-slate-200',
+  ].join(' ');
 
 interface NavItem {
   section: string;
@@ -137,71 +100,48 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const accountInitial = (user?.firstName?.charAt(0) || user?.email?.charAt(0) || 'U').toUpperCase();
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#0f172a' }}>
+    <div className="flex min-h-screen bg-slate-950">
       <aside
-        style={{
-          width: sidebarWidth,
-          background: '#1e293b',
-          borderRight: '1px solid #334155',
-          display: 'flex',
-          flexDirection: 'column',
-          transition: 'width 0.2s ease',
-          position: 'fixed',
-          top: 0,
-          bottom: 0,
-          left: 0,
-          zIndex: 100,
-        }}
+        className="fixed inset-y-0 left-0 z-[100] flex flex-col bg-slate-900 border-r border-slate-700"
+        style={{ width: sidebarWidth, transition: 'width 0.2s ease' }}
       >
         <div
-          style={{
-            padding: '16px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
-            gap: 8,
-            borderBottom: '1px solid #334155',
-          }}
+          className="px-3 py-4 flex items-center gap-2 border-b border-slate-700"
+          style={{ justifyContent: collapsed ? 'center' : 'space-between' }}
         >
           {!collapsed && (
-            <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 15, whiteSpace: 'nowrap' }}>
+            <span className="font-bold text-slate-50 text-[15px] whitespace-nowrap">
               PH Tax Invoicing
             </span>
           )}
           <button
             onClick={() => setCollapsed(!collapsed)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              padding: 4,
-            }}
+            className="inline-flex items-center justify-center bg-transparent border-none text-slate-400 cursor-pointer p-1"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={16} />
           </button>
         </div>
 
-        <nav style={{ flex: 1, padding: '8px 0', overflowY: 'auto', overflowX: 'hidden' }}>
+        <nav className="flex-1 py-2 overflow-y-auto overflow-x-hidden">
           {sections.map((sec) => {
             const secItems = navItems.filter((item) => item.section === sec.key && isVisible(item));
             if (secItems.length === 0) return null;
             return (
               <div key={sec.key}>
-                {!collapsed && <div style={sectionLabelStyle}>{sec.label}</div>}
+                {!collapsed && (
+                  <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.6px] px-4 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
+                    {sec.label}
+                  </div>
+                )}
                 {secItems.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className="nav-link"
                     title={collapsed ? item.label : undefined}
-                    style={({ isActive }) => getLinkStyle({ isActive, collapsed })}
+                    className={({ isActive }) => getLinkClass({ isActive, collapsed })}
                   >
-                    <span style={{ display: 'inline-flex', flexShrink: 0, width: 18, justifyContent: 'center' }}>
+                    <span className="inline-flex flex-shrink-0 w-[18px] justify-center">
                       <Icon name={item.icon} size={16} />
                     </span>
                     {!collapsed && <span>{item.label}</span>}
@@ -213,58 +153,39 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Account / Logout section */}
-        <div style={{ borderTop: '1px solid #334155', padding: '12px 12px' }}>
+        <div className="border-t border-slate-700 px-3 py-3">
           {collapsed ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            <div className="flex flex-col items-center gap-2.5">
               <div
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: '50%',
-                  background: '#334155',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#94a3b8',
-                  fontWeight: 700,
-                  fontSize: 13,
-                }}
+                className="w-[30px] h-[30px] rounded-full bg-slate-700 flex items-center justify-center text-slate-400 font-bold text-[13px]"
                 title={user?.email}
               >
                 {accountInitial}
               </div>
-              <button onClick={handleLogout} title="Log out" className="logout-btn" style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4 }}>
+              <button onClick={handleLogout} title="Log out" className="bg-transparent border-none text-slate-400 cursor-pointer p-1 hover:bg-slate-700 hover:text-slate-200">
                 <Icon name="logout" size={16} />
               </button>
             </div>
           ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className="flex items-center gap-2.5">
                 <div
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    background: '#334155',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#94a3b8',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    flexShrink: 0,
-                  }}
+                  className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 font-bold text-[13px] flex-shrink-0"
                 >
                   {accountInitial}
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ color: '#e2e8f0', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div className="min-w-0">
+                  <div className="text-slate-200 text-[13px] font-semibold overflow-hidden text-ellipsis whitespace-nowrap">
                     {user?.firstName ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ''}` : user?.email}
                   </div>
-                  <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>{user?.role}</div>
+                  <div className="text-slate-500 text-[11px] mt-0.5">{user?.role}</div>
                 </div>
               </div>
-              <button onClick={handleLogout} className="logout-btn" style={logoutBtnStyle} title="Log out">
+              <button
+                onClick={handleLogout}
+                className="flex items-center justify-center gap-2 w-full mt-3 px-3 py-2 bg-transparent border border-slate-700 rounded-md text-slate-400 text-[13px] font-semibold cursor-pointer hover:bg-slate-700 hover:text-slate-200 hover:border-slate-600"
+                title="Log out"
+              >
                 <Icon name="logout" size={15} />
                 <span>Log out</span>
               </button>
@@ -274,13 +195,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main
-        style={{
-          flex: '1 1 0%',
-          marginLeft: sidebarWidth,
-          padding: 24,
-          minWidth: 0,
-          transition: 'margin-left 0.2s ease',
-        }}
+        className="flex-1 min-w-0 p-6"
+        style={{ marginLeft: sidebarWidth, transition: 'margin-left 0.2s ease' }}
       >
         {children}
       </main>
