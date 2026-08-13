@@ -53,6 +53,7 @@ export class CompanyProfileService {
       lineOfBusiness: item.lineOfBusiness as string,
       taxType: item.taxType as CompanyProfileForPdf["taxType"],
       zipCode: item.zipCode as string,
+      taxpayerClassification: item.taxpayerClassification as string | undefined,
       version: Number(item.version ?? 0),
     }
   }
