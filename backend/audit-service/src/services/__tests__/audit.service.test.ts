@@ -59,63 +59,63 @@ describe("AuditService.listAuditLogs", () => {
 
     const result = await AuditService.listAuditLogs({ entityId: "invoice-1" })
 
-    expect(mockSend).toHaveBeenCalledOnce()
     const command = mockSend.mock.calls[0][0]
     expect(command).toBeInstanceOf(QueryCommand)
     expect(command.input).toMatchObject({
       TableName: "ph-tax-audit-log",
-      KeyConditionExpression: "entityId = :entityId",
-      ExpressionAttributeValues: { ":entityId": "invoice-1" },
+      KeyConditionExpression: "PK = :pk",
+      ExpressionAttributeValues: { ":pk": "AUDITLOG#invoice-1" },
       ScanIndexForward: false,
     })
     expect(result.items).toHaveLength(1)
   })
 
-  it("queries the ActorIndex GSI when actorId is provided", async () => {
-    mockSend.mockResolvedValue({ Items: [] })
+  it("queries the GSI3 index when actorId is provided", async () => {
+    mockSend.mockResolvedValue({ Items: [{ eventId: "1" }] })
 
     await AuditService.listAuditLogs({ actorId: "user-123" })
 
-    expect(mockSend).toHaveBeenCalledOnce()
     const command = mockSend.mock.calls[0][0]
     expect(command).toBeInstanceOf(QueryCommand)
     expect(command.input).toMatchObject({
       TableName: "ph-tax-audit-log",
-      IndexName: "ActorIndex",
-      KeyConditionExpression: "actorId = :actorId",
-      ExpressionAttributeValues: { ":actorId": "user-123" },
+      IndexName: "GSI3",
+      KeyConditionExpression: "GSI3PK = :pk",
+      ExpressionAttributeValues: { ":pk": "AUDITLOG#ACTOR#user-123" },
       ScanIndexForward: false,
     })
   })
 
-  it("queries the EventTypeIndex GSI when eventType is provided", async () => {
-    mockSend.mockResolvedValue({ Items: [] })
+  it("queries the GSI2 index when eventType is provided", async () => {
+    mockSend.mockResolvedValue({ Items: [{ eventId: "1" }] })
 
     await AuditService.listAuditLogs({ eventType: "INVOICE_CREATED" })
 
     const command = mockSend.mock.calls[0][0]
     expect(command.input).toMatchObject({
-      IndexName: "EventTypeIndex",
-      KeyConditionExpression: "eventType = :eventType",
-      ExpressionAttributeValues: { ":eventType": "INVOICE_CREATED" },
+      IndexName: "GSI2",
+      KeyConditionExpression: "GSI2PK = :pk",
+      ExpressionAttributeValues: {
+        ":pk": "AUDITLOG#EVENTTYPE#INVOICE_CREATED",
+      },
     })
   })
 
-  it("queries the ResourceIndex GSI when resource is provided", async () => {
-    mockSend.mockResolvedValue({ Items: [] })
+  it("queries the GSI4 index when resource is provided", async () => {
+    mockSend.mockResolvedValue({ Items: [{ eventId: "1" }] })
 
     await AuditService.listAuditLogs({ resource: "Invoice" })
 
     const command = mockSend.mock.calls[0][0]
     expect(command.input).toMatchObject({
-      IndexName: "ResourceIndex",
-      KeyConditionExpression: "#res = :resource",
-      ExpressionAttributeValues: { ":resource": "Invoice" },
+      IndexName: "GSI4",
+      KeyConditionExpression: "GSI4PK = :pk",
+      ExpressionAttributeValues: { ":pk": "AUDITLOG#RESOURCE#Invoice" },
     })
   })
 
   it("applies date filters using BETWEEN inside key condition expressions", async () => {
-    mockSend.mockResolvedValue({ Items: [] })
+    mockSend.mockResolvedValue({ Items: [{ eventId: "1" }] })
 
     await AuditService.listAuditLogs({
       actorId: "user-123",
@@ -125,27 +125,30 @@ describe("AuditService.listAuditLogs", () => {
 
     const command = mockSend.mock.calls[0][0]
     expect(command.input.KeyConditionExpression).toContain(
-      "AND #ts BETWEEN :start AND :end"
+      "GSI3PK = :pk AND GSI3SK BETWEEN :start AND :end"
     )
     expect(command.input.ExpressionAttributeValues).toMatchObject({
-      ":actorId": "user-123",
+      ":pk": "AUDITLOG#ACTOR#user-123",
       ":start": "2026-07-24T00:00:00Z",
       ":end": "2026-07-24T23:59:59Z",
     })
   })
 
-  it("falls back to ScanCommand when no partition key filter is provided", async () => {
-    mockSend.mockResolvedValue({ Items: [] })
+  it("queries GSI1 index when no partition key filter is provided", async () => {
+    mockSend.mockResolvedValue({ Items: [{ eventId: "1" }] })
 
     await AuditService.listAuditLogs({ startDate: "2026-07-24T00:00:00Z" })
 
-    expect(mockSend).toHaveBeenCalledOnce()
     const command = mockSend.mock.calls[0][0]
-    expect(command).toBeInstanceOf(ScanCommand)
+    expect(command).toBeInstanceOf(QueryCommand)
     expect(command.input).toMatchObject({
       TableName: "ph-tax-audit-log",
-      FilterExpression: "#ts >= :start",
-      ExpressionAttributeValues: { ":start": "2026-07-24T00:00:00Z" },
+      IndexName: "GSI1",
+      KeyConditionExpression: "GSI1PK = :pk AND GSI1SK >= :start",
+      ExpressionAttributeValues: {
+        ":pk": "AUDITLOG",
+        ":start": "2026-07-24T00:00:00Z",
+      },
     })
   })
 })

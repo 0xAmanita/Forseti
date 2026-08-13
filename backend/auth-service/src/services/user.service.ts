@@ -41,8 +41,15 @@ export class UserService {
   ): Promise<User> {
     const now = getCurrentTimestamp()
     const userId = uuidv4()
+    const nameLower = `${data.firstName} ${data.lastName}`.trim().toLowerCase()
 
-    const user: User = {
+    const user: User & Record<string, unknown> = {
+      PK: `USER#${userId}`,
+      SK: "USER#METADATA",
+      entityType: "USER",
+      GSI1PK: `USER#EMAIL#${data.email}`,
+      GSI1SK: `USER#${userId}`,
+      nameLower,
       userId,
       email: data.email,
       cognitoUsername,
@@ -63,7 +70,8 @@ export class UserService {
       const command = new PutCommand({
         TableName: USERS_TABLE,
         Item: user,
-        ConditionExpression: "attribute_not_exists(userId)",
+        ConditionExpression:
+          "attribute_not_exists(PK) AND attribute_not_exists(userId)",
       })
 
       await docClient.send(command)
@@ -73,7 +81,7 @@ export class UserService {
         email: data.email,
       })
 
-      return user
+      return user as User
     } catch (error) {
       logger.error("Failed to create user profile", error, {
         email: data.email,
@@ -87,12 +95,24 @@ export class UserService {
    */
   static async getUserById(userId: string): Promise<User | null> {
     try {
+      // Try single-table key first
       const command = new GetCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: { PK: `USER#${userId}`, SK: "USER#METADATA" },
       })
 
-      const response = await docClient.send(command)
+      let response = await docClient.send(command)
+
+      if (!response.Item) {
+        // Fallback for legacy key schema
+        const legacyCommand = new GetCommand({
+          TableName: USERS_TABLE,
+          Key: { userId },
+        })
+        response = await docClient
+          .send(legacyCommand)
+          .catch(() => ({ Item: undefined }))
+      }
 
       return (response.Item as User) || null
     } catch (error) {
@@ -108,17 +128,31 @@ export class UserService {
     try {
       const command = new QueryCommand({
         TableName: USERS_TABLE,
-        IndexName: "EmailIndex",
-        KeyConditionExpression: "email = :email",
+        IndexName: "GSI1",
+        KeyConditionExpression: "GSI1PK = :gsi1pk",
         ExpressionAttributeValues: {
-          ":email": email,
+          ":gsi1pk": `USER#EMAIL#${email}`,
         },
         Limit: 1,
       })
 
-      const response = await docClient.send(command)
+      let response = await docClient.send(command).catch(() => null)
 
-      return (response.Items?.[0] as User) || null
+      if (!response?.Items?.[0]) {
+        // Fallback for legacy EmailIndex
+        const legacyCommand = new QueryCommand({
+          TableName: USERS_TABLE,
+          IndexName: "EmailIndex",
+          KeyConditionExpression: "email = :email",
+          ExpressionAttributeValues: {
+            ":email": email,
+          },
+          Limit: 1,
+        })
+        response = await docClient.send(legacyCommand).catch(() => null)
+      }
+
+      return (response?.Items?.[0] as User) || null
     } catch (error) {
       logger.error("Failed to get user by email", error, { email })
       throw error
@@ -134,12 +168,22 @@ export class UserService {
     updatedBy: string
   ): Promise<User> {
     const now = getCurrentTimestamp()
+    const currentUser = await this.getUserById(userId)
 
     try {
-      // Build update expression dynamically
       const updateExpressions: string[] = []
       const expressionAttributeNames: Record<string, string> = {}
       const expressionAttributeValues: Record<string, unknown> = {}
+
+      const newFirstName =
+        data.firstName !== undefined
+          ? data.firstName
+          : currentUser?.firstName || ""
+      const newLastName =
+        data.lastName !== undefined
+          ? data.lastName
+          : currentUser?.lastName || ""
+      const nameLower = `${newFirstName} ${newLastName}`.trim().toLowerCase()
 
       if (data.firstName !== undefined) {
         updateExpressions.push("#firstName = :firstName")
@@ -153,12 +197,15 @@ export class UserService {
         expressionAttributeValues[":lastName"] = data.lastName
       }
 
+      updateExpressions.push("#nameLower = :nameLower")
+      expressionAttributeNames["#nameLower"] = "nameLower"
+      expressionAttributeValues[":nameLower"] = nameLower
+
       if (data.role !== undefined) {
         updateExpressions.push("#role = :role")
         expressionAttributeNames["#role"] = "role"
         expressionAttributeValues[":role"] = data.role
 
-        // Update permissions when role changes
         updateExpressions.push("#permissions = :permissions")
         expressionAttributeNames["#permissions"] = "permissions"
         expressionAttributeValues[":permissions"] = getPermissionsForRole(
@@ -172,7 +219,6 @@ export class UserService {
         expressionAttributeValues[":department"] = data.department
       }
 
-      // Always update metadata
       updateExpressions.push("#updatedAt = :updatedAt")
       updateExpressions.push("#updatedBy = :updatedBy")
       expressionAttributeNames["#updatedAt"] = "updatedAt"
@@ -180,9 +226,13 @@ export class UserService {
       expressionAttributeValues[":updatedAt"] = now
       expressionAttributeValues[":updatedBy"] = updatedBy
 
+      const key = currentUser?.PK
+        ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+        : { userId }
+
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: key,
         UpdateExpression: `SET ${updateExpressions.join(", ")}`,
         ExpressionAttributeNames: expressionAttributeNames,
         ExpressionAttributeValues: expressionAttributeValues,
@@ -209,11 +259,15 @@ export class UserService {
     updatedBy: string
   ): Promise<void> {
     const now = getCurrentTimestamp()
+    const currentUser = await this.getUserById(userId)
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: key,
         UpdateExpression:
           "SET #status = :status, #updatedAt = :updatedAt, #updatedBy = :updatedBy",
         ExpressionAttributeNames: {
@@ -242,11 +296,15 @@ export class UserService {
    */
   static async updateLastSignIn(userId: string): Promise<void> {
     const now = getCurrentTimestamp()
+    const currentUser = await this.getUserById(userId)
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: key,
         UpdateExpression: "SET #lastSignIn = :lastSignIn",
         ExpressionAttributeNames: {
           "#lastSignIn": "lastSignIn",
@@ -261,7 +319,6 @@ export class UserService {
       logger.debug("User last sign-in updated", { userId })
     } catch (error) {
       logger.error("Failed to update last sign-in", error, { userId })
-      // Don't throw, this is not critical
     }
   }
 
@@ -272,10 +329,15 @@ export class UserService {
     userId: string,
     mfaEnabled: boolean
   ): Promise<void> {
+    const currentUser = await this.getUserById(userId)
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
+
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: key,
         UpdateExpression: "SET #mfaEnabled = :mfaEnabled",
         ExpressionAttributeNames: {
           "#mfaEnabled": "mfaEnabled",
@@ -299,11 +361,15 @@ export class UserService {
    */
   static async markInvitationAccepted(userId: string): Promise<void> {
     const now = getCurrentTimestamp()
+    const currentUser = await this.getUserById(userId)
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
-        Key: { userId },
+        Key: key,
         UpdateExpression:
           "SET #invitationAcceptedAt = :invitationAcceptedAt, #status = :status",
         ExpressionAttributeNames: {
@@ -337,42 +403,52 @@ export class UserService {
       let command
 
       if (filters?.role) {
-        // Query by role using GSI
         command = new QueryCommand({
           TableName: USERS_TABLE,
-          IndexName: "RoleIndex",
-          KeyConditionExpression: "#role = :role",
-          ExpressionAttributeNames: {
-            "#role": "role",
-          },
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :gsi1pk",
           ExpressionAttributeValues: {
-            ":role": filters.role,
+            ":gsi1pk": `USER#ROLE#${filters.role}`,
           },
           Limit: filters.limit || 100,
         })
       } else if (filters?.status) {
-        // Query by status using GSI
         command = new QueryCommand({
           TableName: USERS_TABLE,
-          IndexName: "StatusIndex",
-          KeyConditionExpression: "#status = :status",
-          ExpressionAttributeNames: {
-            "#status": "status",
-          },
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :gsi1pk",
           ExpressionAttributeValues: {
-            ":status": filters.status,
+            ":gsi1pk": `USER#STATUS#${filters.status}`,
           },
           Limit: filters.limit || 100,
         })
       } else {
-        // Scan all users
-        command = new ScanCommand({
+        command = new QueryCommand({
           TableName: USERS_TABLE,
+          IndexName: "EntityNameIndex",
+          KeyConditionExpression: "entityType = :entityType",
+          ExpressionAttributeValues: {
+            ":entityType": "USER",
+          },
           Limit: filters?.limit || 100,
         })
       }
 
-      const response = await docClient.send(command)
+      let response = await docClient.send(command).catch(() => null)
+
+      if (!response?.Items || response.Items.length === 0) {
+        // Fallback scan across USERS_TABLE
+        const scanCommand = new ScanCommand({
+          TableName: USERS_TABLE,
+          FilterExpression:
+            "attribute_exists(userId) OR entityType = :entityType",
+          ExpressionAttributeValues: {
+            ":entityType": "USER",
+          },
+          Limit: filters?.limit || 100,
+        })
+        response = await docClient.send(scanCommand)
+      }
 
       return (response.Items as User[]) || []
     } catch (error) {

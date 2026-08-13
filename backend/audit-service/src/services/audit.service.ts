@@ -41,27 +41,23 @@ export class AuditService {
     try {
       let command: QueryCommand | ScanCommand
 
-      // Determine which index or command to use
       if (filters.entityId) {
-        // Query by partition key (entityId) on main table
-        let keyCondition = "entityId = :entityId"
+        let keyCondition = "PK = :pk"
         const expressionAttributeValues: Record<string, unknown> = {
-          ":entityId": filters.entityId,
+          ":pk": `AUDITLOG#${filters.entityId}`,
         }
-        const expressionAttributeNames: Record<string, string> = {}
 
         if (filters.startDate || filters.endDate) {
-          expressionAttributeNames["#ts"] = "timestamp"
           if (filters.startDate && filters.endDate) {
-            keyCondition += " AND #ts BETWEEN :start AND :end"
-            expressionAttributeValues[":start"] = filters.startDate
-            expressionAttributeValues[":end"] = filters.endDate
+            keyCondition += " AND SK BETWEEN :start AND :end"
+            expressionAttributeValues[":start"] = `LOG#${filters.startDate}`
+            expressionAttributeValues[":end"] = `LOG#${filters.endDate}`
           } else if (filters.startDate) {
-            keyCondition += " AND #ts >= :start"
-            expressionAttributeValues[":start"] = filters.startDate
+            keyCondition += " AND SK >= :start"
+            expressionAttributeValues[":start"] = `LOG#${filters.startDate}`
           } else {
-            keyCondition += " AND #ts <= :end"
-            expressionAttributeValues[":end"] = filters.endDate
+            keyCondition += " AND SK <= :end"
+            expressionAttributeValues[":end"] = `LOG#${filters.endDate}`
           }
         }
 
@@ -69,47 +65,47 @@ export class AuditService {
           TableName: AUDIT_LOG_TABLE,
           KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames:
-            Object.keys(expressionAttributeNames).length > 0
-              ? expressionAttributeNames
-              : undefined,
-          ScanIndexForward: false, // Sort descending (newest first)
+          ScanIndexForward: false,
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
         })
       } else if (filters.actorId || filters.eventType || filters.resource) {
-        // Query using GSIs
         let indexName = ""
-        let keyCondition = ""
+        let pkName = ""
+        let skName = ""
+        let pkValue = ""
         const expressionAttributeValues: Record<string, unknown> = {}
-        const expressionAttributeNames: Record<string, string> = {}
 
         if (filters.actorId) {
-          indexName = "ActorIndex"
-          keyCondition = "actorId = :actorId"
-          expressionAttributeValues[":actorId"] = filters.actorId
+          indexName = "GSI3"
+          pkName = "GSI3PK"
+          skName = "GSI3SK"
+          pkValue = `AUDITLOG#ACTOR#${filters.actorId}`
         } else if (filters.eventType) {
-          indexName = "EventTypeIndex"
-          keyCondition = "eventType = :eventType"
-          expressionAttributeValues[":eventType"] = filters.eventType
+          indexName = "GSI2"
+          pkName = "GSI2PK"
+          skName = "GSI2SK"
+          pkValue = `AUDITLOG#EVENTTYPE#${filters.eventType}`
         } else if (filters.resource) {
-          indexName = "ResourceIndex"
-          keyCondition = "#res = :resource"
-          expressionAttributeValues[":resource"] = filters.resource
-          expressionAttributeNames["#res"] = "resource"
+          indexName = "GSI4"
+          pkName = "GSI4PK"
+          skName = "GSI4SK"
+          pkValue = `AUDITLOG#RESOURCE#${filters.resource}`
         }
 
+        let keyCondition = `${pkName} = :pk`
+        expressionAttributeValues[":pk"] = pkValue
+
         if (filters.startDate || filters.endDate) {
-          expressionAttributeNames["#ts"] = "timestamp"
           if (filters.startDate && filters.endDate) {
-            keyCondition += " AND #ts BETWEEN :start AND :end"
+            keyCondition += ` AND ${skName} BETWEEN :start AND :end`
             expressionAttributeValues[":start"] = filters.startDate
             expressionAttributeValues[":end"] = filters.endDate
           } else if (filters.startDate) {
-            keyCondition += " AND #ts >= :start"
+            keyCondition += ` AND ${skName} >= :start`
             expressionAttributeValues[":start"] = filters.startDate
           } else {
-            keyCondition += " AND #ts <= :end"
+            keyCondition += ` AND ${skName} <= :end`
             expressionAttributeValues[":end"] = filters.endDate
           }
         }
@@ -119,59 +115,122 @@ export class AuditService {
           IndexName: indexName,
           KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames:
-            Object.keys(expressionAttributeNames).length > 0
-              ? expressionAttributeNames
-              : undefined,
-          ScanIndexForward: false, // Sort descending (newest first)
+          ScanIndexForward: false,
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
         })
       } else {
-        // Scan with date filters if no specific index key is provided
-        const filterExpressions: string[] = []
-        const expressionAttributeValues: Record<string, unknown> = {}
-        const expressionAttributeNames: Record<string, string> = {}
-
-        if (filters.startDate) {
-          filterExpressions.push("#ts >= :start")
-          expressionAttributeNames["#ts"] = "timestamp"
-          expressionAttributeValues[":start"] = filters.startDate
-        }
-        if (filters.endDate) {
-          filterExpressions.push("#ts <= :end")
-          expressionAttributeNames["#ts"] = "timestamp"
-          expressionAttributeValues[":end"] = filters.endDate
+        let keyCondition = "GSI1PK = :pk"
+        const expressionAttributeValues: Record<string, unknown> = {
+          ":pk": "AUDITLOG",
         }
 
-        command = new ScanCommand({
+        if (filters.startDate || filters.endDate) {
+          if (filters.startDate && filters.endDate) {
+            keyCondition += " AND GSI1SK BETWEEN :start AND :end"
+            expressionAttributeValues[":start"] = filters.startDate
+            expressionAttributeValues[":end"] = filters.endDate
+          } else if (filters.startDate) {
+            keyCondition += " AND GSI1SK >= :start"
+            expressionAttributeValues[":start"] = filters.startDate
+          } else {
+            keyCondition += " AND GSI1SK <= :end"
+            expressionAttributeValues[":end"] = filters.endDate
+          }
+        }
+
+        command = new QueryCommand({
           TableName: AUDIT_LOG_TABLE,
-          FilterExpression:
-            filterExpressions.length > 0
-              ? filterExpressions.join(" AND ")
-              : undefined,
-          ExpressionAttributeValues:
-            Object.keys(expressionAttributeValues).length > 0
-              ? expressionAttributeValues
-              : undefined,
-          ExpressionAttributeNames:
-            Object.keys(expressionAttributeNames).length > 0
-              ? expressionAttributeNames
-              : undefined,
+          IndexName: "GSI1",
+          KeyConditionExpression: keyCondition,
+          ExpressionAttributeValues: expressionAttributeValues,
+          ScanIndexForward: false,
+          Limit: limit,
+          ExclusiveStartKey: exclusiveStartKey,
         })
       }
 
-      const response = await docClient.send(command)
-      let items = (response.Items as AuditLogEntry[]) || []
-      let lastEvaluatedKey = response.LastEvaluatedKey
+      let response = await docClient.send(command).catch(() => null)
 
-      // For Scan fallback, sort all items chronologically and slice to limit with in-memory offset pagination
+      if (!response?.Items || response.Items.length === 0) {
+        // Fallback for legacy audit log index queries / scan
+        if (filters.entityId) {
+          let keyCondition = "entityId = :entityId"
+          const expressionAttributeValues: Record<string, unknown> = {
+            ":entityId": filters.entityId,
+          }
+          const expressionAttributeNames: Record<string, string> = {}
+          if (filters.startDate || filters.endDate) {
+            expressionAttributeNames["#ts"] = "timestamp"
+            if (filters.startDate && filters.endDate) {
+              keyCondition += " AND #ts BETWEEN :start AND :end"
+              expressionAttributeValues[":start"] = filters.startDate
+              expressionAttributeValues[":end"] = filters.endDate
+            } else if (filters.startDate) {
+              keyCondition += " AND #ts >= :start"
+              expressionAttributeValues[":start"] = filters.startDate
+            } else {
+              keyCondition += " AND #ts <= :end"
+              expressionAttributeValues[":end"] = filters.endDate
+            }
+          }
+          const legacyCommand = new QueryCommand({
+            TableName: AUDIT_LOG_TABLE,
+            KeyConditionExpression: keyCondition,
+            ExpressionAttributeValues: expressionAttributeValues,
+            ExpressionAttributeNames:
+              Object.keys(expressionAttributeNames).length > 0
+                ? expressionAttributeNames
+                : undefined,
+            ScanIndexForward: false,
+            Limit: limit,
+            ExclusiveStartKey: exclusiveStartKey,
+          })
+          response = await docClient.send(legacyCommand).catch(() => null)
+        } else {
+          const filterExpressions: string[] = []
+          const expressionAttributeValues: Record<string, unknown> = {}
+          const expressionAttributeNames: Record<string, string> = {}
+
+          if (filters.startDate) {
+            filterExpressions.push("#ts >= :start")
+            expressionAttributeNames["#ts"] = "timestamp"
+            expressionAttributeValues[":start"] = filters.startDate
+          }
+          if (filters.endDate) {
+            filterExpressions.push("#ts <= :end")
+            expressionAttributeNames["#ts"] = "timestamp"
+            expressionAttributeValues[":end"] = filters.endDate
+          }
+
+          const scanCommand = new ScanCommand({
+            TableName: AUDIT_LOG_TABLE,
+            FilterExpression:
+              filterExpressions.length > 0
+                ? filterExpressions.join(" AND ")
+                : undefined,
+            ExpressionAttributeValues:
+              Object.keys(expressionAttributeValues).length > 0
+                ? expressionAttributeValues
+                : undefined,
+            ExpressionAttributeNames:
+              Object.keys(expressionAttributeNames).length > 0
+                ? expressionAttributeNames
+                : undefined,
+          })
+          response = await docClient.send(scanCommand).catch(() => null)
+        }
+      }
+
+      let items = (response?.Items as AuditLogEntry[]) || []
+      let lastEvaluatedKey = response?.LastEvaluatedKey
+
       const isScan =
         !filters.entityId &&
         !filters.actorId &&
         !filters.eventType &&
         !filters.resource
-      if (isScan) {
+      if (isScan && items.length > 0) {
         items.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
 
         let offset = 0

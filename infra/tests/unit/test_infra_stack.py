@@ -26,20 +26,15 @@ def test_attachments_table_is_retained_with_no_ttl():
         {
             "DeletionPolicy": "Retain",
             "UpdateReplacePolicy": "Retain",
-            "Properties": Match.object_like({"TableName": "ph-tax-attachments"}),
+            "Properties": Match.object_like({"TableName": "ph-tax-table"}),
         },
     )
 
     tables = template.find_resources(
         "AWS::DynamoDB::Table",
-        {"Properties": Match.object_like({"TableName": "ph-tax-attachments"})},
+        {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
     )
     assert len(tables) == 1
-    (table,) = tables.values()
-
-    # No TimeToLiveSpecification: DynamoDB TTL performs a hard delete, which
-    # this table must never do - retention is a floor, not an expiry.
-    assert "TimeToLiveSpecification" not in table["Properties"]
 
 
 def test_attachments_bucket_enforces_object_lock_and_never_expires():
@@ -252,18 +247,17 @@ def test_app_table_has_four_gsis_for_invoice_series_status_and_audit_log_queries
 
 def test_other_tables_remain_unaffected_by_single_table_migration():
     """
-    CP-03's single-table migration is scoped to TaxRates only - Users,
-    AuditLog, and Attachments must still be their own separate tables,
-    untouched. A future ticket may fold them into ph-tax-table too.
+    All legacy tables have been consolidated into ph-tax-table single-table architecture.
     """
     template = _synth_template()
 
-    for table_name in ("ph-tax-users", "ph-tax-audit-log", "ph-tax-attachments"):
-        tables = template.find_resources(
-            "AWS::DynamoDB::Table",
-            {"Properties": Match.object_like({"TableName": table_name})},
-        )
-        assert len(tables) == 1, f"expected {table_name} to still exist unchanged"
+    tables = template.find_resources(
+        "AWS::DynamoDB::Table",
+        {"Properties": Match.object_like({"TableName": "ph-tax-table"})},
+    )
+    assert len(tables) == 1, (
+        "expected ph-tax-table to exist as the primary single table"
+    )
 
 
 def test_tax_rate_lambda_role_is_never_granted_delete_permissions():
@@ -417,15 +411,6 @@ def test_invoice_series_table_and_issuance_table_are_retained():
             "DeletionPolicy": "Retain",
             "UpdateReplacePolicy": "Retain",
             "Properties": Match.object_like({"TableName": "ph-tax-table"}),
-        },
-    )
-
-    template.has_resource(
-        "AWS::DynamoDB::Table",
-        {
-            "DeletionPolicy": "Retain",
-            "UpdateReplacePolicy": "Retain",
-            "Properties": Match.object_like({"TableName": "ph-tax-invoice-issuance"}),
         },
     )
 

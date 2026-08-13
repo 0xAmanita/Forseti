@@ -13,12 +13,13 @@ class Config {
   }
 
   private loadConfig(): EnvironmentConfig {
+    const table = process.env.APP_TABLE || "ph-tax-table"
     return {
       USER_POOL_ID: process.env.USER_POOL_ID || "",
       CLIENT_ID: process.env.CLIENT_ID || "",
-      ATTACHMENTS_TABLE: process.env.ATTACHMENTS_TABLE || "",
+      ATTACHMENTS_TABLE: process.env.ATTACHMENTS_TABLE || table,
       ATTACHMENTS_BUCKET: process.env.ATTACHMENTS_BUCKET || "",
-      AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || "",
+      AUDIT_LOG_TABLE: process.env.AUDIT_LOG_TABLE || table,
       REGION: process.env.REGION || process.env.AWS_REGION || "ap-southeast-1",
       TZ: process.env.TZ || "Asia/Manila",
       NODE_ENV: process.env.NODE_ENV || "development",

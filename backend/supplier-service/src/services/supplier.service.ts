@@ -298,7 +298,7 @@ export class SupplierService {
     try {
       let command: QueryCommand | ScanCommand
 
-      if (query.tin) {
+      if (query.tin && query.tin.trim() !== "") {
         const cleanTin = query.tin.trim().replace(/[-\s]/g, "")
         // Query by GSI2 (TIN)
         command = new QueryCommand({
@@ -312,47 +312,23 @@ export class SupplierService {
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
         })
-      } else if (query.name) {
-        const normName = query.name.trim().toUpperCase()
-        // Query GSI1 (Name) using begins_with for search
+      } else {
+        const normName = query.name ? query.name.trim().toUpperCase() : ""
+        let keyCondition = "GSI1PK = :gsi1pk"
+        const expressionAttributeValues: Record<string, unknown> = {
+          ":gsi1pk": "SUPPLIERS",
+        }
+
+        if (normName) {
+          keyCondition += " AND begins_with(GSI1SK, :namePrefix)"
+          expressionAttributeValues[":namePrefix"] = `NAME#${normName}`
+        }
+
         command = new QueryCommand({
           TableName: TABLE_NAME,
           IndexName: "GSI1",
-          KeyConditionExpression:
-            "GSI1PK = :gsi1pk AND begins_with(GSI1SK, :namePrefix)",
-          ExpressionAttributeValues: {
-            ":gsi1pk": "SUPPLIERS",
-            ":namePrefix": `NAME#${normName}`,
-          },
-          Limit: limit,
-          ExclusiveStartKey: exclusiveStartKey,
-        })
-      } else {
-        // Fallback to Scan with filter expressions
-        const filterExpressions: string[] = ["begins_with(PK, :pkPrefix)"]
-        const expressionAttributeValues: Record<string, unknown> = {
-          ":pkPrefix": "SUPPLIER#",
-        }
-        const expressionAttributeNames: Record<string, string> = {}
-
-        if (query.missingTin !== undefined) {
-          filterExpressions.push("missingTin = :missingTin")
-          expressionAttributeValues[":missingTin"] = query.missingTin
-        }
-
-        if (query.isActive !== undefined) {
-          filterExpressions.push("isActive = :isActive")
-          expressionAttributeValues[":isActive"] = query.isActive
-        }
-
-        command = new ScanCommand({
-          TableName: TABLE_NAME,
-          FilterExpression: filterExpressions.join(" AND "),
+          KeyConditionExpression: keyCondition,
           ExpressionAttributeValues: expressionAttributeValues,
-          ExpressionAttributeNames:
-            Object.keys(expressionAttributeNames).length > 0
-              ? expressionAttributeNames
-              : undefined,
           Limit: limit,
           ExclusiveStartKey: exclusiveStartKey,
         })

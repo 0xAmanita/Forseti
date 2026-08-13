@@ -60,6 +60,7 @@ class AttachmentApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "APP_TABLE": attachments_table.table_name,
                 "ATTACHMENTS_TABLE": attachments_table.table_name,
                 "ATTACHMENTS_BUCKET": attachments_bucket.bucket_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,

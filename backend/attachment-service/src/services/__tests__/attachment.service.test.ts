@@ -58,12 +58,16 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
         }
 
         if (command instanceof GetCommand) {
-          const key = (command.input.Key as FakeItem).attachmentId as string
+          const rawKey = command.input.Key as FakeItem
+          const key = (rawKey.attachmentId ||
+            (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
           return { Item: store.get(key) }
         }
 
         if (command instanceof UpdateCommand) {
-          const key = (command.input.Key as FakeItem).attachmentId as string
+          const rawKey = command.input.Key as FakeItem
+          const key = (rawKey.attachmentId ||
+            (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
           const item = store.get(key)
           const values = command.input.ExpressionAttributeValues as FakeItem
           const expectedStatus = values[":pending"]
@@ -88,21 +92,23 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
 
         if (command instanceof QueryCommand) {
           const values = command.input.ExpressionAttributeValues as FakeItem
-          const entityKey = values[":entityKey"]
+          const rawEntityKey =
+            values[":entityKey"] ||
+            (values[":gsi1pk"] as string)?.replace("ATTACHMENT#ENTITY#", "")
           let items = Array.from(store.values()).filter(
-            (item) => item.entityKey === entityKey
+            (item) => item.entityKey === rawEntityKey
           )
 
           const filter = command.input.FilterExpression
 
           if (filter === "#status = :confirmed") {
-            items = items.filter((item) => item.status === values[":confirmed"])
+            items = items.filter((item) => item.status === "CONFIRMED")
           } else if (
             filter === "#status = :confirmed OR uploadedBy = :requesterId"
           ) {
             items = items.filter(
               (item) =>
-                item.status === values[":confirmed"] ||
+                item.status === "CONFIRMED" ||
                 item.uploadedBy === values[":requesterId"]
             )
           }
