@@ -43,9 +43,6 @@ def transform_user_item(item: Dict[str, Any]) -> Dict[str, Any]:
     """Transform ph-tax-users item into ph-tax-table format."""
     user_id = item.get("userId")
     email = item.get("email")
-    role = item.get("role", "ReadOnly")
-    status = item.get("status", "ACTIVE")
-    created_at = item.get("createdAt", "")
 
     first_name = item.get("firstName", "")
     last_name = item.get("lastName", "")
