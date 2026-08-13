@@ -95,7 +95,9 @@ describe("AuditService.listAuditLogs", () => {
     expect(command.input).toMatchObject({
       IndexName: "GSI2",
       KeyConditionExpression: "GSI2PK = :pk",
-      ExpressionAttributeValues: { ":pk": "AUDITLOG#EVENTTYPE#INVOICE_CREATED" },
+      ExpressionAttributeValues: {
+        ":pk": "AUDITLOG#EVENTTYPE#INVOICE_CREATED",
+      },
     })
   })
 
@@ -143,7 +145,10 @@ describe("AuditService.listAuditLogs", () => {
       TableName: "ph-tax-audit-log",
       IndexName: "GSI1",
       KeyConditionExpression: "GSI1PK = :pk AND GSI1SK >= :start",
-      ExpressionAttributeValues: { ":pk": "AUDITLOG", ":start": "2026-07-24T00:00:00Z" },
+      ExpressionAttributeValues: {
+        ":pk": "AUDITLOG",
+        ":start": "2026-07-24T00:00:00Z",
+      },
     })
   })
 })

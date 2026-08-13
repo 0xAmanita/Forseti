@@ -70,7 +70,8 @@ export class UserService {
       const command = new PutCommand({
         TableName: USERS_TABLE,
         Item: user,
-        ConditionExpression: "attribute_not_exists(PK) AND attribute_not_exists(userId)",
+        ConditionExpression:
+          "attribute_not_exists(PK) AND attribute_not_exists(userId)",
       })
 
       await docClient.send(command)
@@ -108,7 +109,9 @@ export class UserService {
           TableName: USERS_TABLE,
           Key: { userId },
         })
-        response = await docClient.send(legacyCommand).catch(() => ({ Item: undefined }))
+        response = await docClient
+          .send(legacyCommand)
+          .catch(() => ({ Item: undefined }))
       }
 
       return (response.Item as User) || null
@@ -172,8 +175,14 @@ export class UserService {
       const expressionAttributeNames: Record<string, string> = {}
       const expressionAttributeValues: Record<string, unknown> = {}
 
-      const newFirstName = data.firstName !== undefined ? data.firstName : currentUser?.firstName || ""
-      const newLastName = data.lastName !== undefined ? data.lastName : currentUser?.lastName || ""
+      const newFirstName =
+        data.firstName !== undefined
+          ? data.firstName
+          : currentUser?.firstName || ""
+      const newLastName =
+        data.lastName !== undefined
+          ? data.lastName
+          : currentUser?.lastName || ""
       const nameLower = `${newFirstName} ${newLastName}`.trim().toLowerCase()
 
       if (data.firstName !== undefined) {
@@ -199,7 +208,9 @@ export class UserService {
 
         updateExpressions.push("#permissions = :permissions")
         expressionAttributeNames["#permissions"] = "permissions"
-        expressionAttributeValues[":permissions"] = getPermissionsForRole(data.role)
+        expressionAttributeValues[":permissions"] = getPermissionsForRole(
+          data.role
+        )
       }
 
       if (data.department !== undefined) {
@@ -215,7 +226,9 @@ export class UserService {
       expressionAttributeValues[":updatedAt"] = now
       expressionAttributeValues[":updatedBy"] = updatedBy
 
-      const key = currentUser?.PK ? { PK: `USER#${userId}`, SK: "USER#METADATA" } : { userId }
+      const key = currentUser?.PK
+        ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+        : { userId }
 
       const command = new UpdateCommand({
         TableName: USERS_TABLE,
@@ -247,7 +260,9 @@ export class UserService {
   ): Promise<void> {
     const now = getCurrentTimestamp()
     const currentUser = await this.getUserById(userId)
-    const key = currentUser?.PK ? { PK: `USER#${userId}`, SK: "USER#METADATA" } : { userId }
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
@@ -282,7 +297,9 @@ export class UserService {
   static async updateLastSignIn(userId: string): Promise<void> {
     const now = getCurrentTimestamp()
     const currentUser = await this.getUserById(userId)
-    const key = currentUser?.PK ? { PK: `USER#${userId}`, SK: "USER#METADATA" } : { userId }
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
@@ -313,7 +330,9 @@ export class UserService {
     mfaEnabled: boolean
   ): Promise<void> {
     const currentUser = await this.getUserById(userId)
-    const key = currentUser?.PK ? { PK: `USER#${userId}`, SK: "USER#METADATA" } : { userId }
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
@@ -343,7 +362,9 @@ export class UserService {
   static async markInvitationAccepted(userId: string): Promise<void> {
     const now = getCurrentTimestamp()
     const currentUser = await this.getUserById(userId)
-    const key = currentUser?.PK ? { PK: `USER#${userId}`, SK: "USER#METADATA" } : { userId }
+    const key = currentUser?.PK
+      ? { PK: `USER#${userId}`, SK: "USER#METADATA" }
+      : { userId }
 
     try {
       const command = new UpdateCommand({
@@ -419,7 +440,8 @@ export class UserService {
         // Fallback scan across USERS_TABLE
         const scanCommand = new ScanCommand({
           TableName: USERS_TABLE,
-          FilterExpression: "attribute_exists(userId) OR entityType = :entityType",
+          FilterExpression:
+            "attribute_exists(userId) OR entityType = :entityType",
           ExpressionAttributeValues: {
             ":entityType": "USER",
           },

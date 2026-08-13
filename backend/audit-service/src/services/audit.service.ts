@@ -178,7 +178,10 @@ export class AuditService {
             TableName: AUDIT_LOG_TABLE,
             KeyConditionExpression: keyCondition,
             ExpressionAttributeValues: expressionAttributeValues,
-            ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
+            ExpressionAttributeNames:
+              Object.keys(expressionAttributeNames).length > 0
+                ? expressionAttributeNames
+                : undefined,
             ScanIndexForward: false,
             Limit: limit,
             ExclusiveStartKey: exclusiveStartKey,
@@ -202,9 +205,18 @@ export class AuditService {
 
           const scanCommand = new ScanCommand({
             TableName: AUDIT_LOG_TABLE,
-            FilterExpression: filterExpressions.length > 0 ? filterExpressions.join(" AND ") : undefined,
-            ExpressionAttributeValues: Object.keys(expressionAttributeValues).length > 0 ? expressionAttributeValues : undefined,
-            ExpressionAttributeNames: Object.keys(expressionAttributeNames).length > 0 ? expressionAttributeNames : undefined,
+            FilterExpression:
+              filterExpressions.length > 0
+                ? filterExpressions.join(" AND ")
+                : undefined,
+            ExpressionAttributeValues:
+              Object.keys(expressionAttributeValues).length > 0
+                ? expressionAttributeValues
+                : undefined,
+            ExpressionAttributeNames:
+              Object.keys(expressionAttributeNames).length > 0
+                ? expressionAttributeNames
+                : undefined,
           })
           response = await docClient.send(scanCommand).catch(() => null)
         }
@@ -213,12 +225,20 @@ export class AuditService {
       let items = (response?.Items as AuditLogEntry[]) || []
       let lastEvaluatedKey = response?.LastEvaluatedKey
 
-      const isScan = !filters.entityId && !filters.actorId && !filters.eventType && !filters.resource
+      const isScan =
+        !filters.entityId &&
+        !filters.actorId &&
+        !filters.eventType &&
+        !filters.resource
       if (isScan && items.length > 0) {
         items.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
 
         let offset = 0
-        if (exclusiveStartKey && typeof exclusiveStartKey === "object" && "offset" in exclusiveStartKey) {
+        if (
+          exclusiveStartKey &&
+          typeof exclusiveStartKey === "object" &&
+          "offset" in exclusiveStartKey
+        ) {
           offset = (exclusiveStartKey as { offset?: number }).offset || 0
         }
 

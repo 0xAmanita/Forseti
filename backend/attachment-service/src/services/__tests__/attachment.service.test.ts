@@ -59,13 +59,15 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
 
         if (command instanceof GetCommand) {
           const rawKey = command.input.Key as FakeItem
-          const key = (rawKey.attachmentId || (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
+          const key = (rawKey.attachmentId ||
+            (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
           return { Item: store.get(key) }
         }
 
         if (command instanceof UpdateCommand) {
           const rawKey = command.input.Key as FakeItem
-          const key = (rawKey.attachmentId || (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
+          const key = (rawKey.attachmentId ||
+            (rawKey.PK as string)?.replace("ATTACHMENT#", "")) as string
           const item = store.get(key)
           const values = command.input.ExpressionAttributeValues as FakeItem
           const expectedStatus = values[":pending"]
@@ -90,7 +92,9 @@ const { store, send, PutCommand, GetCommand, UpdateCommand, QueryCommand } =
 
         if (command instanceof QueryCommand) {
           const values = command.input.ExpressionAttributeValues as FakeItem
-          const rawEntityKey = values[":entityKey"] || (values[":gsi1pk"] as string)?.replace("ATTACHMENT#ENTITY#", "")
+          const rawEntityKey =
+            values[":entityKey"] ||
+            (values[":gsi1pk"] as string)?.replace("ATTACHMENT#ENTITY#", "")
           let items = Array.from(store.values()).filter(
             (item) => item.entityKey === rawEntityKey
           )

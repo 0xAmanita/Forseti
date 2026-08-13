@@ -25,7 +25,9 @@ import {
 import { AttachmentRecord, CreateAttachmentRecordInput } from "./types"
 
 function getTableName(): string {
-  return process.env.APP_TABLE || process.env.ATTACHMENTS_TABLE || "ph-tax-table"
+  return (
+    process.env.APP_TABLE || process.env.ATTACHMENTS_TABLE || "ph-tax-table"
+  )
 }
 
 function getRegion(): string {
@@ -80,12 +82,14 @@ export class AttachmentRepository {
     )
 
     if (!result.Item) {
-      result = await docClient.send(
-        new GetCommand({
-          TableName: getTableName(),
-          Key: { attachmentId },
-        })
-      ).catch(() => ({ Item: undefined }))
+      result = await docClient
+        .send(
+          new GetCommand({
+            TableName: getTableName(),
+            Key: { attachmentId },
+          })
+        )
+        .catch(() => ({ Item: undefined }))
     }
 
     return (result.Item as AttachmentRecord) || null
@@ -109,34 +113,38 @@ export class AttachmentRepository {
       expressionAttributeNames = { "#archivedAt": "archivedAt" }
     }
 
-    let result = await docClient.send(
-      new QueryCommand({
-        TableName: getTableName(),
-        IndexName: "GSI1",
-        KeyConditionExpression: "GSI1PK = :gsi1pk",
-        FilterExpression: filterExpression,
-        ExpressionAttributeNames: expressionAttributeNames,
-        ExpressionAttributeValues: {
-          ":gsi1pk": `ATTACHMENT#ENTITY#${entityKey}`,
-        },
-        ScanIndexForward: false,
-      })
-    ).catch(() => null)
-
-    if (!result?.Items || result.Items.length === 0) {
-      result = await docClient.send(
+    let result = await docClient
+      .send(
         new QueryCommand({
           TableName: getTableName(),
-          IndexName: "EntityIndex",
-          KeyConditionExpression: "entityKey = :entityKey",
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :gsi1pk",
           FilterExpression: filterExpression,
           ExpressionAttributeNames: expressionAttributeNames,
           ExpressionAttributeValues: {
-            ":entityKey": entityKey,
+            ":gsi1pk": `ATTACHMENT#ENTITY#${entityKey}`,
           },
           ScanIndexForward: false,
         })
-      ).catch(() => null)
+      )
+      .catch(() => null)
+
+    if (!result?.Items || result.Items.length === 0) {
+      result = await docClient
+        .send(
+          new QueryCommand({
+            TableName: getTableName(),
+            IndexName: "EntityIndex",
+            KeyConditionExpression: "entityKey = :entityKey",
+            FilterExpression: filterExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: {
+              ":entityKey": entityKey,
+            },
+            ScanIndexForward: false,
+          })
+        )
+        .catch(() => null)
     }
 
     const items = (result?.Items as AttachmentRecord[]) || []
@@ -166,7 +174,8 @@ export class AttachmentRepository {
           Key: key,
           UpdateExpression:
             "SET #status = :archived, archivedAt = :archivedAt, archivedBy = :archivedBy",
-          ConditionExpression: "attribute_exists(attachmentId) OR attribute_exists(PK)",
+          ConditionExpression:
+            "attribute_exists(attachmentId) OR attribute_exists(PK)",
           ExpressionAttributeNames: { "#status": "status" },
           ExpressionAttributeValues: {
             ":archived": "ARCHIVED",

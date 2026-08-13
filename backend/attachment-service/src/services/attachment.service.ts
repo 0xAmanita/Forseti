@@ -94,12 +94,14 @@ export class AttachmentService {
     )
 
     if (!result.Item) {
-      result = await docClient.send(
-        new GetCommand({
-          TableName: ATTACHMENTS_TABLE,
-          Key: { attachmentId },
-        })
-      ).catch(() => ({ Item: undefined }))
+      result = await docClient
+        .send(
+          new GetCommand({
+            TableName: ATTACHMENTS_TABLE,
+            Key: { attachmentId },
+          })
+        )
+        .catch(() => ({ Item: undefined }))
     }
 
     return (result.Item as Attachment) || null
@@ -176,17 +178,19 @@ export class AttachmentService {
       expressionAttributeValues[":requesterId"] = requesterId
     }
 
-    let result = await docClient.send(
-      new QueryCommand({
-        TableName: ATTACHMENTS_TABLE,
-        IndexName: "GSI1",
-        KeyConditionExpression: "GSI1PK = :gsi1pk",
-        FilterExpression: filterExpression,
-        ExpressionAttributeNames: expressionAttributeNames,
-        ExpressionAttributeValues: expressionAttributeValues,
-        ScanIndexForward: false,
-      })
-    ).catch(() => null)
+    let result = await docClient
+      .send(
+        new QueryCommand({
+          TableName: ATTACHMENTS_TABLE,
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :gsi1pk",
+          FilterExpression: filterExpression,
+          ExpressionAttributeNames: expressionAttributeNames,
+          ExpressionAttributeValues: expressionAttributeValues,
+          ScanIndexForward: false,
+        })
+      )
+      .catch(() => null)
 
     if (!result?.Items || result.Items.length === 0) {
       const legacyExpressionAttributeValues: Record<string, string> = {
@@ -199,17 +203,19 @@ export class AttachmentService {
         legacyExpressionAttributeValues[":requesterId"] = requesterId
       }
 
-      result = await docClient.send(
-        new QueryCommand({
-          TableName: ATTACHMENTS_TABLE,
-          IndexName: "EntityIndex",
-          KeyConditionExpression: "entityKey = :entityKey",
-          FilterExpression: filterExpression,
-          ExpressionAttributeNames: expressionAttributeNames,
-          ExpressionAttributeValues: legacyExpressionAttributeValues,
-          ScanIndexForward: false,
-        })
-      ).catch(() => null)
+      result = await docClient
+        .send(
+          new QueryCommand({
+            TableName: ATTACHMENTS_TABLE,
+            IndexName: "EntityIndex",
+            KeyConditionExpression: "entityKey = :entityKey",
+            FilterExpression: filterExpression,
+            ExpressionAttributeNames: expressionAttributeNames,
+            ExpressionAttributeValues: legacyExpressionAttributeValues,
+            ScanIndexForward: false,
+          })
+        )
+        .catch(() => null)
     }
 
     const items = (result?.Items as Attachment[]) || []
@@ -220,9 +226,7 @@ export class AttachmentService {
 
     return items.filter(
       (att) =>
-        att.status === "CONFIRMED" ||
-        isAdmin ||
-        att.uploadedBy === requesterId
+        att.status === "CONFIRMED" || isAdmin || att.uploadedBy === requesterId
     )
   }
 }
