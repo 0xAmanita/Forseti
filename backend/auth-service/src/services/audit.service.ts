@@ -45,18 +45,27 @@ export class AuditService {
 
     while (attempt < maxRetries) {
       try {
-        // Enforce uniqueness with a condition expression on primary key (entityId + timestamp)
+        const item = {
+          PK: `AUDITLOG#${logEntry.entityId}`,
+          SK: `LOG#${logEntry.timestamp}`,
+          entityType: "AUDITLOG",
+          GSI1PK: "AUDITLOG",
+          GSI1SK: logEntry.timestamp,
+          GSI2PK: `AUDITLOG#EVENTTYPE#${logEntry.eventType}`,
+          GSI2SK: logEntry.timestamp,
+          GSI3PK: `AUDITLOG#ACTOR#${logEntry.actorId}`,
+          GSI3SK: logEntry.timestamp,
+          GSI4PK: `AUDITLOG#RESOURCE#${logEntry.resource}`,
+          GSI4SK: logEntry.timestamp,
+          ...logEntry,
+          ttl,
+        }
+
         const command = new PutCommand({
           TableName: AUDIT_LOG_TABLE,
-          Item: {
-            ...logEntry,
-            ttl,
-          },
+          Item: item,
           ConditionExpression:
-            "attribute_not_exists(entityId) AND attribute_not_exists(#ts)",
-          ExpressionAttributeNames: {
-            "#ts": "timestamp",
-          },
+            "attribute_not_exists(PK) AND attribute_not_exists(SK)",
         })
 
         await docClient.send(command)
