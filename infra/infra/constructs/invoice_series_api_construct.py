@@ -59,6 +59,7 @@ class InvoiceSeriesApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "APP_TABLE": invoice_series_table.table_name,
                 "INVOICE_SERIES_TABLE": invoice_series_table.table_name,
                 "INVOICE_ISSUANCE_TABLE": invoice_issuance_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,

@@ -59,6 +59,7 @@ class AuthApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "APP_TABLE": users_table.table_name,
                 "USERS_TABLE": users_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,
@@ -82,6 +83,7 @@ class AuthApiConstruct(Construct):
             environment={
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "CLIENT_ID": user_pool_client.user_pool_client_id,
+                "APP_TABLE": users_table.table_name,
                 "USERS_TABLE": users_table.table_name,
                 "AUDIT_LOG_TABLE": audit_log_table.table_name,
                 "REGION": Stack.of(self).region,

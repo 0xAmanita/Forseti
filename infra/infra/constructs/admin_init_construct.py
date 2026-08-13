@@ -114,19 +114,35 @@ def ensure_user_profile(users_table_name, admin_email):
     \"\"\"
     table = dynamodb.Table(users_table_name)
 
-    existing = table.query(
-        IndexName='EmailIndex',
-        KeyConditionExpression=Key('email').eq(admin_email),
-        Limit=1
-    )
+    # Query GSI1 for single-table email lookup or EmailIndex fallback
+    try:
+        existing = table.query(
+            IndexName='GSI1',
+            KeyConditionExpression=Key('GSI1PK').eq(f'USER#EMAIL#{admin_email}'),
+            Limit=1
+        )
+    except Exception:
+        existing = table.query(
+            IndexName='EmailIndex',
+            KeyConditionExpression=Key('email').eq(admin_email),
+            Limit=1
+        )
+
     if existing.get('Items'):
         print(f"User profile already exists for {admin_email}")
         return
 
     now = datetime.now(timezone.utc).isoformat()
+    user_id = str(uuid.uuid4())
     table.put_item(
         Item={
-            'userId': str(uuid.uuid4()),
+            'PK': f'USER#{user_id}',
+            'SK': 'USER#METADATA',
+            'entityType': 'USER',
+            'GSI1PK': f'USER#EMAIL#{admin_email}',
+            'GSI1SK': f'USER#{user_id}',
+            'nameLower': 'system administrator',
+            'userId': user_id,
             'email': admin_email,
             'cognitoUsername': admin_email,
             'firstName': 'System',
@@ -138,7 +154,7 @@ def ensure_user_profile(users_table_name, admin_email):
             'createdAt': now,
             'createdBy': 'system-bootstrap',
         },
-        ConditionExpression='attribute_not_exists(userId)'
+        ConditionExpression='attribute_not_exists(PK)'
     )
     print(f"User profile created for {admin_email}")
 
