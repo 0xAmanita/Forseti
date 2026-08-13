@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import TOTPQRCode from '../components/TOTPQRCode';
 
 type Step = 'invite' | 'mfa_setup' | 'mfa_verify';
@@ -104,9 +105,9 @@ export default function AcceptInvitationPage() {
               onChange={e => setNewPassword(e.target.value)} style={inputStyle} />
             <input type="password" placeholder="Confirm password" value={confirmPassword} required
               onChange={e => setConfirmPassword(e.target.value)} style={inputStyle} />
-            <button type="submit" disabled={loading} style={btnStyle}>
+            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
               {loading ? 'Activating...' : 'Activate Account'}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -119,9 +120,9 @@ export default function AcceptInvitationPage() {
             <form onSubmit={handleMfaSetupVerify}>
               <input type="text" placeholder="6-digit code" value={mfaCode} required maxLength={6}
                 onChange={e => setMfaCode(e.target.value)} style={inputStyle} />
-              <button type="submit" disabled={loading} style={btnStyle}>
+              <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
                 {loading ? 'Verifying...' : 'Verify & Sign In'}
-              </button>
+              </Button>
             </form>
           </div>
         )}
@@ -130,9 +131,9 @@ export default function AcceptInvitationPage() {
           <form onSubmit={handleMfaVerify}>
             <input type="text" placeholder="6-digit code" value={mfaCode} required maxLength={6}
               onChange={e => setMfaCode(e.target.value)} style={inputStyle} />
-            <button type="submit" disabled={loading} style={btnStyle}>
+            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
               {loading ? 'Verifying...' : 'Verify & Sign In'}
-            </button>
+            </Button>
           </form>
         )}
       </div>
@@ -143,9 +144,4 @@ export default function AcceptInvitationPage() {
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 14px', marginBottom: 12, borderRadius: 6, border: '1px solid #475569',
   background: '#0f172a', color: '#fff', fontSize: 14, boxSizing: 'border-box', outline: 'none',
-};
-
-const btnStyle: React.CSSProperties = {
-  width: '100%', padding: '10px 14px', borderRadius: 6, border: 'none', background: '#3b82f6',
-  color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 4,
 };
