@@ -1687,7 +1687,7 @@ const missingTinBadgeStyle =
   'bg-[#78350f] text-[#fde047] border border-amber-600 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-[0.04em] inline-block';
 
 const tinBadgeStyle =
-  'bg-slate-950 text-sky-400 border border-[#35aeae] px-1.5 py-0.5 rounded text-[11px] font-semibold inline-block font-mono';
+  'bg-slate-950 text-sky-400 border border-[#2b8a87] px-1.5 py-0.5 rounded text-[11px] font-semibold inline-block font-mono';
 
 const creditMemoBadgeStyle =
   'bg-red-900 text-[#fecaca] border border-[#f87171] px-2 py-0.5 rounded text-[11px] font-bold inline-block';

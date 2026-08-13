@@ -7,40 +7,40 @@
  * unchanged. This defines the multi-tone teal/aqua accent scale.
  */
 @theme {
-  /* Named brand tokens */
-  --color-deep-teal: #004b49;
+  /* Named brand tokens (muted so accents stay visible on slate but never neon) */
+  --color-deep-teal: #0d3b39;
   --color-dark-teal: #006d6b;
-  --color-teal: #35aeae;
-  --color-muted-teal: #4aaeae;
-  --color-aqua: #63d0d0;
-  --color-bright-aqua: #82e5e3;
-  --color-light-aqua: #9aeaea;
-  --color-dark-text: #003b3b;
+  --color-teal: #2b8a87;
+  --color-muted-teal: #3d9b97;
+  --color-aqua: #4fb0ac;
+  --color-bright-aqua: #63c4bf;
+  --color-light-aqua: #7fd0cb;
+  --color-dark-text: #032726;
 
   /* Accent scale (links, invoice numbers, highlights, focus rings).
-     Replaces Tailwind's default blue-cyan sky/blue with teal/aqua so the
+     Replaces Tailwind's default blue-cyan sky/blue with muted teal/aqua so the
      small interactive/informational details use the brand accent while the
      slate backgrounds stay untouched. */
-  --color-sky-50: #eafbfb;
-  --color-sky-100: #d8f6f5;
-  --color-sky-200: #bcf0ee;
-  --color-sky-300: #9aeaea;
-  --color-sky-400: #9aeaea;
-  --color-sky-500: #63d0d0;
-  --color-sky-600: #4aaeae;
-  --color-sky-700: #3a9e9c;
-  --color-sky-800: #2e8b89;
-  --color-sky-900: #1b6b69;
-  --color-sky-950: #12504e;
+  --color-sky-50: #e8f6f5;
+  --color-sky-100: #d0efed;
+  --color-sky-200: #a9e2df;
+  --color-sky-300: #7fd0cb;
+  --color-sky-400: #63c4bf;
+  --color-sky-500: #4fb0ac;
+  --color-sky-600: #3d9b97;
+  --color-sky-700: #2b8a87;
+  --color-sky-800: #226f6c;
+  --color-sky-900: #1a5654;
+  --color-sky-950: #103f3d;
 
-  --color-blue-300: #63d0d0;
-  --color-blue-400: #4aaeae;
-  --color-blue-500: #35aeae;
-  --color-blue-600: #2b9c9c;
-  --color-blue-700: #24807e;
-  --color-blue-800: #1a6d6b;
-  --color-blue-900: #0b5e5b;
-  --color-blue-950: #064543;
+  --color-blue-300: #4fb0ac;
+  --color-blue-400: #3d9b97;
+  --color-blue-500: #2b8a87;
+  --color-blue-600: #226f6c;
+  --color-blue-700: #1a5654;
+  --color-blue-800: #103f3d;
+  --color-blue-900: #0b322f;
+  --color-blue-950: #072525;
 }
 
 @layer base {

@@ -191,7 +191,7 @@ export default function Bir2307CertificatesPage() {
           <div className="text-xs font-semibold uppercase text-slate-400">
             Eligible Posted Invoices
           </div>
-          <div className="mt-1 text-2xl font-bold text-[#63d0d0]">
+          <div className="mt-1 text-2xl font-bold text-[#4fb0ac]">
             {eligibleInvoices.length}
           </div>
         </div>
@@ -300,7 +300,7 @@ export default function Bir2307CertificatesPage() {
             ) : (
               certs.map((c) => (
                 <tr key={c.certificateId} className="border-b border-slate-700">
-                  <td className="px-4 py-3 font-semibold text-[#63d0d0]">
+                  <td className="px-4 py-3 font-semibold text-[#4fb0ac]">
                     {c.certificateNumber}
                   </td>
                   <td className="px-4 py-3 text-slate-300">

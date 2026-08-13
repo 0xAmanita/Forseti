@@ -20,7 +20,7 @@ const TAX_TYPE_OPTIONS: { value: TaxTypeFilter; label: string }[] = [
 ];
 
 const taxTypeBadgeStyles: Record<TaxType, { bg: string; color: string; label: string }> = {
-  OUTPUT_VAT: { bg: '#006d6b', color: '#63d0d0', label: 'Output VAT' },
+  OUTPUT_VAT: { bg: '#006d6b', color: '#4fb0ac', label: 'Output VAT' },
   INPUT_VAT: { bg: '#065f46', color: '#34d399', label: 'Input VAT' },
   EWT: { bg: '#701a75', color: '#f0abfc', label: 'EWT' },
 };
@@ -199,7 +199,7 @@ export default function TaxRegisterPage() {
       {/* KPI Summary Cards */}
       {report && (
         <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <div className="rounded-[10px] border border-[#35aeae] bg-sky-900 px-[18px] py-4">
+          <div className="rounded-[10px] border border-[#2b8a87] bg-sky-900 px-[18px] py-4">
             <div className="mb-1.5 text-[11px] font-semibold uppercase text-[#bae6fd]">
               Total Output VAT
             </div>

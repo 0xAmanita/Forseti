@@ -233,7 +233,7 @@ export default function DashboardPage() {
               label="Total Gross Sales"
               value={data.totalSales}
               subtitle="All finalized sales invoices"
-              color="#63d0d0"
+              color="#4fb0ac"
               onClick={() => navigate('/reports/sales')}
             />
             <KpiCard
@@ -261,7 +261,7 @@ export default function DashboardPage() {
               label="Accounts Receivable (AR)"
               value={data.accountsReceivableBalance}
               subtitle="Total unpaid customer balance"
-              color="#63d0d0"
+              color="#4fb0ac"
               onClick={() => navigate('/reports/ar-aging')}
             />
             <KpiCard
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                 BIR Form 2550Q / VAT Preview Summary
               </h2>
               <div className="grid grid-cols-3 gap-3 mb-4">
-                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#63d0d0" />
+                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#4fb0ac" />
                 <TaxSummaryBox label="Zero-Rated Sales" value={data.taxBreakdown.zeroRatedSales} color="#94a3b8" />
                 <TaxSummaryBox label="VAT Exempt Sales" value={data.taxBreakdown.vatExemptSales} color="#64748b" />
               </div>

@@ -15,7 +15,7 @@ function todayInManila(): string {
 
 const BUCKET_COLORS: Record<ArAgingBucketKey, { bg: string; color: string; border: string }> = {
   current: { bg: '#064e3b', color: '#6ee7b7', border: '#047857' },
-  days1To30: { bg: '#004b49', color: '#9aeaea', border: '#35aeae' },
+  days1To30: { bg: '#004b49', color: '#63c4bf', border: '#2b8a87' },
   days31To60: { bg: '#713f12', color: '#fde047', border: '#a16207' },
   days61To90: { bg: '#7c2d12', color: '#fdba74', border: '#c2410c' },
   over90: { bg: '#451a1a', color: '#fca5a5', border: '#dc2626' },
