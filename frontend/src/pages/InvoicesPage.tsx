@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { validateTIN } from '../utils/validation/tin';
 import { useAuth } from '../contexts/AuthHook';
 import { useRBAC } from '../hooks/useRBAC';
@@ -82,13 +84,13 @@ interface ValidationError {
 const emptyLineItem: LineItemInput = { type: 'item', description: '', quantity: '1', unitPrice: '0' };
 
 const statusColors: Record<InvoiceStatus, string> = {
-  DRAFT: '#854d0e',
+  DRAFT: '#475569',
   ISSUED: '#065f46',
-  VOID: '#6b7280',
+  VOID: '#b91c1c',
 };
 
 const paymentStatusColors: Record<PaymentStatus, string> = {
-  UNPAID: '#b91c1c',
+  UNPAID: '#92400e',
   PARTIALLY_PAID: '#b45309',
   PAID: '#065f46',
 };
@@ -110,6 +112,7 @@ const tdStyle: React.CSSProperties = {
 };
 
 export default function InvoicesPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const {
     canEditSalesInvoice,
@@ -129,10 +132,7 @@ export default function InvoicesPage() {
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [validatingId, setValidatingId] = useState<string | null>(null);
   const [validatedSuccess, setValidatedSuccess] = useState<boolean | null>(null);
-
-  // Sales-invoice PDF (SI-08) states
-  const [pdfLoading, setPdfLoading] = useState<{ invoiceId: string; action: 'view' | 'download' } | null>(null);
-  const [pdfBlocked, setPdfBlocked] = useState<{ invoiceId: string; url: string } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Company, Seller Profile, and BIR Series States
   const [companyId, setCompanyId] = useState<string>('COMP01');
@@ -561,6 +561,7 @@ export default function InvoicesPage() {
     setEditingId(null);
     setShowForm(false);
     setValidationErrors([]);
+    setFormError(null);
   };
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -610,7 +611,7 @@ export default function InvoicesPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const err = validateForm();
-    if (err) { alert(err); return; }
+    if (err) { setFormError(err); return; }
     setSaving(true);
     try {
       const formattedTin = form.customerTin && form.customerTin.trim()
@@ -650,10 +651,12 @@ export default function InvoicesPage() {
         setIsPaidUpfront(false);
         setSuccessMsg(isPaidUpfront ? 'Sales invoice created and marked as PAID upfront.' : 'Sales invoice draft created successfully.');
       } else {
-        const errMsg = res.error || res.message || (res.details ? JSON.stringify(res.details) : 'Failed to create invoice');
-        alert(errMsg);
+        const errMsg = res.error || res.message || 'Unable to create the invoice. Please check the entered details and try again.';
+        setFormError(errMsg);
       }
-    } catch (err: any) { alert(err.message || 'Failed to create invoice'); }
+    } catch (err: any) {
+      setFormError(err.message || 'Unable to create the invoice. Please try again.');
+    }
     finally { setSaving(false); }
   };
 
@@ -661,7 +664,7 @@ export default function InvoicesPage() {
     e.preventDefault();
     if (!editingId) return;
     const err = validateForm();
-    if (err) { alert(err); return; }
+    if (err) { setFormError(err); return; }
     setSaving(true);
     try {
       const target = invoices.find((inv) => inv.invoiceId === editingId);
@@ -686,9 +689,11 @@ export default function InvoicesPage() {
         resetForm();
         setSuccessMsg('Invoice draft updated successfully.');
       } else {
-        alert(res.error || 'Failed to update invoice');
+        setFormError(res.error || 'Unable to update the invoice. Please try again.');
       }
-    } catch (err: any) { alert(err.message || 'Failed to update invoice'); }
+    } catch (err: any) {
+      setFormError(err.message || 'Unable to update the invoice. Please try again.');
+    }
     finally { setSaving(false); }
   };
 
@@ -706,6 +711,7 @@ export default function InvoicesPage() {
     setLineItems(inv.lineItems.map((li) => ({ type: 'item' as const, description: li.description, quantity: String(li.quantity), unitPrice: String(li.unitPrice) })));
     setShowForm(true);
     setValidationErrors([]);
+    setFormError(null);
   };
 
   const handleValidate = async (inv: Invoice) => {
@@ -743,70 +749,21 @@ export default function InvoicesPage() {
     return 'Unable to generate the invoice PDF. Please try again.';
   };
 
-  // GET /sales-invoices/:invoiceId/pdf returns a short-lived presigned S3 URL
-  // whose response already carries Content-Disposition: attachment. Viewing
-  // therefore fetches the bytes as a blob (S3 CORS allows GET) and loads the
-  // object URL into a popup so the browser renders the PDF inline, while
-  // Download navigates straight to the presigned URL to save the file.
-  const handleViewPdf = async (inv: Invoice) => {
-    if (pdfLoading) return;
+  // GET /sales-invoices/:invoiceId/pdf returns a short-lived presigned S3 URL.
+  // Viewing opens a dedicated in-app page (mirrors the BIR Form 2307 viewer)
+  // that renders the official PDF; Download navigates to the presigned URL
+  // (Content-Disposition: attachment) to save the file.
+  const openPdfPage = (inv: Invoice) => {
     setError(null);
-    setPdfBlocked(null);
-    setPdfLoading({ invoiceId: inv.invoiceId, action: 'view' });
-
-    // Open a blank popup synchronously (within the user gesture) so the browser
-    // does not block it once the async API + blob fetch resolves.
-    const pdfWindow = window.open('', '_blank');
-    if (pdfWindow) {
-      pdfWindow.document.write(
-        '<!doctype html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;background:#0f172a;color:#94a3b8;font-size:14px">Generating invoice PDF...</body></html>'
-      );
-    }
-
-    try {
-      const res = await api.getInvoicePdf(inv.invoiceId);
-      if (!(res.success && res.data?.downloadUrl)) {
-        setError(pdfErrorMessage(res));
-        if (pdfWindow) pdfWindow.close();
-        return;
-      }
-
-      const response = await fetch(res.data.downloadUrl);
-      if (!response.ok) throw new Error('PDF download failed');
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-
-      if (pdfWindow) {
-        pdfWindow.document.open();
-        pdfWindow.document.write(
-          `<!doctype html><html><body style="margin:0;height:100vh"><iframe src="${objectUrl}" style="width:100vw;height:100vh;border:0"></iframe></body></html>`
-        );
-        pdfWindow.document.close();
-        // The popup renders the blob (object URLs carry no Content-Disposition),
-        // so release it once the iframe has had time to load it.
-        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-      } else {
-        setPdfBlocked({ invoiceId: inv.invoiceId, url: res.data.downloadUrl });
-      }
-    } catch {
-      setError('Unable to generate the invoice PDF. Please try again.');
-      if (pdfWindow) pdfWindow.close();
-    } finally {
-      setPdfLoading(null);
-    }
+    navigate(`/invoices/${inv.invoiceId}/pdf`);
   };
 
   const handleDownloadPdf = async (inv: Invoice) => {
-    if (pdfLoading) return;
     setError(null);
-    setPdfBlocked(null);
-    setPdfLoading({ invoiceId: inv.invoiceId, action: 'download' });
 
     try {
       const res = await api.getInvoicePdf(inv.invoiceId);
       if (res.success && res.data?.downloadUrl) {
-        // The presigned URL already returns Content-Disposition: attachment, so
-        // clicking it saves the file with the server-provided filename.
         const a = document.createElement('a');
         a.href = res.data.downloadUrl;
         a.download = res.data.fileName;
@@ -818,8 +775,6 @@ export default function InvoicesPage() {
       }
     } catch {
       setError('Unable to generate the invoice PDF. Please try again.');
-    } finally {
-      setPdfLoading(null);
     }
   };
 
@@ -869,25 +824,16 @@ export default function InvoicesPage() {
           </p>
         </div>
         {canEdit && (
-          <button onClick={() => { resetForm(); setShowForm(true); }} style={primaryBtnStyle}>
+          <Button variant="primary" onClick={() => { resetForm(); setShowForm(true); }}>
             + Create Invoice
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Alert Messages */}
       {error && (
-        <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
+        <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
           <strong>Error:</strong> {error}
-        </div>
-      )}
-
-      {pdfBlocked && (
-        <div style={{ background: '#451a03', border: '1px solid #f59e0b', color: '#fef3c7', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
-          <strong>Popup blocked:</strong> Your browser blocked opening the invoice PDF.{' '}
-          <a href={pdfBlocked.url} target="_blank" rel="noopener noreferrer" style={{ color: '#fde047', fontWeight: 700 }}>
-            Open the PDF now
-          </a>
         </div>
       )}
 
@@ -936,21 +882,64 @@ export default function InvoicesPage() {
       </div>
 
       {loading ? (
-        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 40, textAlign: 'center', color: '#94a3b8' }}>
-          Loading sales invoices...
+        <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: '#0f172a' }}>
+                {['Invoice #', 'Customer Name', 'TIN Status', 'Date', 'Due Date', 'Status', 'Payment', 'Grand Total', 'Actions'].map((h) => (
+                  <th key={h} style={thStyle}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[0, 1, 2, 3, 4].map((r) => (
+                <tr key={r} style={{ borderBottom: '1px solid #1e293b' }}>
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => (
+                    <td key={c} style={{ padding: '16px 12px' }}>
+                      <div
+                        className="skeleton"
+                        style={{
+                          height: 12,
+                          background: '#334155',
+                          width: c === 1 ? '70%' : c === 7 ? '45%' : c === 8 ? '80%' : '55%',
+                        }}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: 60, background: '#1e293b', borderRadius: 12, border: '1px solid #334155' }}>
-          <p style={{ color: '#64748b', fontSize: 16, margin: '0 0 8px 0' }}>No invoices found</p>
-          <p style={{ color: '#475569', fontSize: 13, margin: 0 }}>Create a new sales invoice draft to get started.</p>
+          <p style={{ color: '#94a3b8', fontSize: 17, fontWeight: 700, margin: '0 0 8px 0' }}>
+            {statusFilter !== 'ALL' ? 'No sales invoices match this filter' : 'No sales invoices yet'}
+          </p>
+          <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 20px 0' }}>
+            {statusFilter !== 'ALL'
+              ? 'There are no invoices with the selected status.'
+              : 'Create your first sales invoice draft to get started.'}
+          </p>
+          {statusFilter !== 'ALL' ? (
+            <Button variant="secondary" onClick={() => setStatusFilter('ALL')}>
+              Clear Filters
+            </Button>
+          ) : (
+            canEdit && (
+              <Button variant="primary" onClick={() => { resetForm(); setShowForm(true); }}>
+                + Create Invoice
+              </Button>
+            )
+          )}
         </div>
       ) : (
         <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#0f172a' }}>
-                {['Invoice #', 'Customer Name', 'TIN Status', 'Date', 'Due Date', 'Status', 'Grand Total', 'Actions'].map((h, i) => (
-                  <th key={h} style={i === 6 ? { ...thStyle, textAlign: 'right' } : i === 7 ? { ...thStyle, textAlign: 'right' } : thStyle}>{h}</th>
+                {['Invoice #', 'Customer Name', 'TIN Status', 'Date', 'Due Date', 'Status', 'Payment', 'Grand Total', 'Actions'].map((h, i) => (
+                  <th key={h} style={i === 7 ? { ...thStyle, textAlign: 'right' } : i === 8 ? { ...thStyle, textAlign: 'right' } : thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -978,60 +967,66 @@ export default function InvoicesPage() {
                       <td style={tdStyle}>
                         <span style={{ background: statusColors[inv.status], color: '#fff', fontSize: 11, padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>{inv.status}</span>
                       </td>
+                      <td style={tdStyle}>
+                        <span style={{ background: paymentStatusColors[inv.paymentStatus || 'UNPAID'], color: '#fff', fontSize: 10, padding: '3px 8px', borderRadius: 4, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {inv.paymentStatus || 'UNPAID'}
+                        </span>
+                      </td>
                       <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>{formatCurrency(inv.grandTotal)}</td>
                       <td style={{ ...tdStyle, textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                           {inv.status === 'DRAFT' && (
                             <>
                               {canIssueSalesInvoice && (
-                                <button
+                                <Button
+                                  variant="success"
+                                  size="sm"
                                   onClick={() => handleIssueInvoice(inv)}
                                   disabled={issuingId === inv.invoiceId}
-                                  style={issueBtnStyle}
                                 >
                                   {issuingId === inv.invoiceId ? 'Issuing...' : 'Issue Invoice'}
-                                </button>
+                                </Button>
                               )}
                               {canEditSalesInvoice && (
-                                <button onClick={() => openEdit(inv)} style={secondaryBtnStyle}>Edit</button>
+                                <Button variant="secondary" size="sm" onClick={() => openEdit(inv)}>Edit</Button>
                               )}
-                              <button onClick={() => handleValidate(inv)} disabled={validatingId === inv.invoiceId} style={secondaryBtnStyle}>
+                              <Button variant="secondary" size="sm" onClick={() => handleValidate(inv)} disabled={validatingId === inv.invoiceId}>
                                 {validatingId === inv.invoiceId ? '...' : 'Validate'}
-                              </button>
+                              </Button>
                             </>
                           )}
                           {inv.status === 'ISSUED' && (
                             <>
-                              <button
-                                onClick={() => handleViewPdf(inv)}
-                                disabled={pdfLoading !== null}
-                                style={secondaryBtnStyle}
-                                title="Open the official backend-generated invoice PDF in a popup"
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => openPdfPage(inv)}
+                                title="Open the official invoice PDF inside the application"
                               >
-                                {pdfLoading?.invoiceId === inv.invoiceId && pdfLoading.action === 'view' ? 'Generating...' : 'View PDF'}
-                              </button>
-                              <button
+                                View PDF
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => handleDownloadPdf(inv)}
-                                disabled={pdfLoading !== null}
-                                style={secondaryBtnStyle}
-                                title="Download the official backend-generated invoice PDF"
+                                title="Download the official invoice PDF"
                               >
-                                {pdfLoading?.invoiceId === inv.invoiceId && pdfLoading.action === 'download' ? 'Generating...' : 'Download PDF'}
-                              </button>
+                                Download PDF
+                              </Button>
                               {canIssueMemos && (
                                 <>
-                                  <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>
+                                  <Button variant="danger" size="sm" onClick={() => openMemoModal(inv, 'CREDIT')}>
                                     Issue Credit Memo
-                                  </button>
-                                  <button onClick={() => openMemoModal(inv, 'DEBIT')} style={debitMemoBtnStyle}>
+                                  </Button>
+                                  <Button variant="success" size="sm" onClick={() => openMemoModal(inv, 'DEBIT')}>
                                     Issue Debit Memo
-                                  </button>
+                                  </Button>
                                 </>
                               )}
                               {canRecordPayments && (
-                                <button onClick={() => openPaymentForm(inv)} style={secondaryBtnStyle}>
+                                <Button variant="secondary" size="sm" onClick={() => openPaymentForm(inv)}>
                                   Collection
-                                </button>
+                                </Button>
                               )}
                             </>
                           )}
@@ -1042,7 +1037,7 @@ export default function InvoicesPage() {
                     {/* Detailed Invoice Panel */}
                     {selectedId === inv.invoiceId && (
                       <tr>
-                        <td colSpan={8} style={{ padding: 0, borderBottom: '1px solid #334155' }}>
+                        <td colSpan={9} style={{ padding: 0, borderBottom: '1px solid #334155' }}>
                           <div style={{ padding: '16px 24px', background: '#0f172a' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                               <div>
@@ -1123,13 +1118,14 @@ export default function InvoicesPage() {
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                                 <h4 style={{ margin: 0, fontSize: 12, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Collections / Payments</h4>
                                 {canRecordPayments && (
-                                  <button
+                                  <Button
+                                    variant="success"
+                                    size="sm"
                                     onClick={() => openPaymentForm(inv)}
                                     disabled={(inv.outstandingAmount || 0) <= 0}
-                                    style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: (inv.outstandingAmount || 0) > 0 ? 'pointer' : 'not-allowed', opacity: (inv.outstandingAmount || 0) > 0 ? 1 : 0.5 }}
                                   >
                                     + Record Payment
-                                  </button>
+                                  </Button>
                                 )}
                               </div>
 
@@ -1180,8 +1176,8 @@ export default function InvoicesPage() {
                                 <div style={{ display: 'flex', gap: 6 }}>
                                   {canIssueMemos && (
                                     <>
-                                      <button onClick={() => openMemoModal(inv, 'CREDIT')} style={creditMemoBtnStyle}>Issue Credit Memo</button>
-                                      <button onClick={() => openMemoModal(inv, 'DEBIT')} style={debitMemoBtnStyle}>Issue Debit Memo</button>
+                                      <Button variant="danger" size="sm" onClick={() => openMemoModal(inv, 'CREDIT')}>Issue Credit Memo</Button>
+                                      <Button variant="success" size="sm" onClick={() => openMemoModal(inv, 'DEBIT')}>Issue Debit Memo</Button>
                                     </>
                                   )}
                                 </div>
@@ -1257,6 +1253,13 @@ export default function InvoicesPage() {
             <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 20px 0', color: '#f8fafc' }}>
               {editingId ? 'Edit Draft Invoice' : 'Create Sales Invoice Draft'}
             </h2>
+
+            {formError && (
+              <div style={{ background: '#450a0a', border: '1px solid #991b1b', color: '#fca5a5', padding: '10px 14px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>
+                {formError}
+              </div>
+            )}
+
             <form onSubmit={editingId ? handleEdit : handleCreate}>
               <div style={{ marginBottom: 16 }}>
                 <CustomerAutocomplete
@@ -1364,8 +1367,8 @@ export default function InvoicesPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <label style={{ ...labelStyle, margin: 0 }}>Line Items *</label>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="button" onClick={() => addLineItem('item')} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>+ Item</button>
-                    <button type="button" onClick={() => addLineItem('service')} style={{ background: '#8b5cf6', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>+ Service</button>
+                    <Button variant="subtle" size="sm" type="button" onClick={() => addLineItem('item')}>+ Item</Button>
+                    <Button variant="subtle" size="sm" type="button" onClick={() => addLineItem('service')}>+ Service</Button>
                   </div>
                 </div>
 
@@ -1417,10 +1420,10 @@ export default function InvoicesPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={resetForm} style={secondaryBtnStyle}>Cancel</button>
-                <button type="submit" disabled={saving} style={primaryBtnStyle}>
+                <Button variant="secondary" type="button" onClick={resetForm}>Cancel</Button>
+                <Button variant="primary" type="submit" disabled={saving}>
                   {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Invoice Draft'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -1476,8 +1479,8 @@ export default function InvoicesPage() {
                     Creditable EWT Withholding (BIR Form 2307)
                   </label>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="button" onClick={() => applyEwtRate(1)} style={quickCalcBtnStyle}>1% Goods</button>
-                    <button type="button" onClick={() => applyEwtRate(2)} style={quickCalcBtnStyle}>2% Services</button>
+                    <Button variant="subtle" size="sm" type="button" onClick={() => applyEwtRate(1)}>1% Goods</Button>
+                    <Button variant="subtle" size="sm" type="button" onClick={() => applyEwtRate(2)}>2% Services</Button>
                   </div>
                 </div>
 
@@ -1516,10 +1519,10 @@ export default function InvoicesPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button type="button" onClick={closePaymentForm} style={secondaryBtnStyle}>Cancel</button>
-                <button type="submit" disabled={recordingPayment} style={primaryBtnStyle}>
+                <Button variant="secondary" type="button" onClick={closePaymentForm}>Cancel</Button>
+                <Button variant="primary" type="submit" disabled={recordingPayment}>
                   {recordingPayment ? 'Recording...' : 'Record Payment'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -1596,50 +1599,6 @@ const labelStyle: React.CSSProperties = {
   marginBottom: 4,
 };
 
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontWeight: 600,
-  fontSize: 12,
-  cursor: 'pointer',
-};
-
-const issueBtnStyle: React.CSSProperties = {
-  background: '#059669',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontWeight: 600,
-  fontSize: 12,
-  cursor: 'pointer',
-};
-
-const quickCalcBtnStyle: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #3b82f6',
-  color: '#60a5fa',
-  padding: '2px 8px',
-  borderRadius: 4,
-  fontSize: 11,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
 const missingTinBadgeStyle: React.CSSProperties = {
   background: '#78350f',
   color: '#fde047',
@@ -1662,28 +1621,6 @@ const tinBadgeStyle: React.CSSProperties = {
   fontWeight: 600,
   display: 'inline-block',
   fontFamily: 'monospace',
-};
-
-const creditMemoBtnStyle: React.CSSProperties = {
-  background: '#7f1d1d',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontWeight: 600,
-  fontSize: 12,
-  cursor: 'pointer',
-};
-
-const debitMemoBtnStyle: React.CSSProperties = {
-  background: '#166534',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontWeight: 600,
-  fontSize: 12,
-  cursor: 'pointer',
 };
 
 const creditMemoBadgeStyle: React.CSSProperties = {
