@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useAuth } from '../contexts/AuthHook';
 import type { AccountingPeriodView } from '../types';
 import { formatDate } from '../utils/reportExport';
@@ -150,9 +151,9 @@ export default function AccountingPeriodsPage() {
             </select>
           </div>
 
-          <button onClick={fetchPeriods} disabled={loading} style={btnSecondaryStyle}>
+          <Button variant="secondary" onClick={fetchPeriods} disabled={loading}>
             {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -255,21 +256,23 @@ export default function AccountingPeriodsPage() {
                 {/* Action Buttons */}
                 <div>
                   {!isLocked && isRoleAuthorizedToLock && (
-                    <button
+                    <Button
+                      variant="danger"
                       onClick={() => openLockModal(p)}
-                      style={btnLockStyle}
+                      style={{ width: '100%' }}
                     >
                       Lock Period
-                    </button>
+                    </Button>
                   )}
 
                   {isLocked && isRoleAuthorizedToUnlock && (
-                    <button
+                    <Button
+                      variant="secondary"
                       onClick={() => openUnlockModal(p)}
-                      style={btnUnlockStyle}
+                      style={{ width: '100%' }}
                     >
                       Unlock Period
-                    </button>
+                    </Button>
                   )}
 
                   {isLocked && !isRoleAuthorizedToUnlock && (
@@ -329,16 +332,16 @@ export default function AccountingPeriodsPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-                <button type="button" onClick={closeModal} disabled={submitting} style={btnSecondaryStyle}>
+                <Button variant="secondary" type="button" onClick={closeModal} disabled={submitting}>
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant={modalType === 'LOCK' ? 'danger' : 'primary'}
                   type="submit"
                   disabled={submitting}
-                  style={modalType === 'LOCK' ? btnLockSubmitStyle : btnUnlockSubmitStyle}
                 >
                   {submitting ? 'Processing...' : modalType === 'LOCK' ? 'Confirm Lock' : 'Confirm Unlock'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -366,63 +369,6 @@ const textareaStyle: React.CSSProperties = {
   color: '#f8fafc',
   fontSize: 13,
   boxSizing: 'border-box',
-};
-
-const btnSecondaryStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const btnLockStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#7f1d1d',
-  color: '#fca5a5',
-  border: '1px solid #dc2626',
-  borderRadius: 6,
-  padding: '8px 12px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const btnUnlockStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0369a1',
-  color: '#7dd3fc',
-  border: '1px solid #0284c7',
-  borderRadius: 6,
-  padding: '8px 12px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const btnLockSubmitStyle: React.CSSProperties = {
-  background: '#dc2626',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const btnUnlockSubmitStyle: React.CSSProperties = {
-  background: '#0284c7',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 const modalOverlayStyle: React.CSSProperties = {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 
 export interface Vat2550QWorksheet {
   worksheetId: string;
@@ -152,37 +153,12 @@ export default function Vat2550QPage() {
         <div style={{ display: 'flex', gap: 12 }}>
           {worksheet && (
             <>
-              <button
-                onClick={handlePreviewPdf}
-                disabled={isLoadingPdf}
-                style={{
-                  background: '#334155',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '10px 18px',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
+              <Button variant="secondary" onClick={handlePreviewPdf} disabled={isLoadingPdf}>
                 {isLoadingPdf ? 'Loading PDF...' : 'Preview PDF'}
-              </button>
-              <button
-                onClick={handleDownloadPdf}
-                style={{
-                  background: '#059669',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '10px 18px',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
+              </Button>
+              <Button variant="success" onClick={handleDownloadPdf}>
                 Download BIR 2550Q
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -217,22 +193,9 @@ export default function Vat2550QPage() {
           </div>
         </div>
 
-        <button
-          onClick={handleGenerate}
-          disabled={isGenerating}
-          style={{
-            background: '#2563eb',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 6,
-            padding: '10px 18px',
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
+        <Button variant="primary" onClick={handleGenerate} disabled={isGenerating}>
           {isGenerating ? 'Computing...' : worksheet ? 'Regenerate Worksheet' : 'Generate 2550Q Worksheet'}
-        </button>
+        </Button>
       </div>
 
       {successMsg && (
@@ -254,13 +217,9 @@ export default function Vat2550QPage() {
       ) : !worksheet ? (
         <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, padding: 40, textAlign: 'center', color: '#94a3b8' }}>
           <p style={{ fontSize: 16, margin: '0 0 16px 0' }}>No generated BIR Form 2550Q worksheet for period <strong>{currentPeriod}</strong>.</p>
-          <button
-            onClick={handleGenerate}
-            disabled={isGenerating}
-            style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontWeight: 600, cursor: 'pointer' }}
-          >
+          <Button variant="primary" onClick={handleGenerate} disabled={isGenerating}>
             Generate Worksheet Now
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -367,12 +326,9 @@ export default function Vat2550QPage() {
               <h3 style={{ margin: 0, fontSize: 16, color: '#f8fafc' }}>
                 BIR Form 2550Q PDF Preview — {currentPeriod}
               </h3>
-              <button
-                onClick={handleCloseModal}
-                style={{ background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 12px', cursor: 'pointer' }}
-              >
+              <Button variant="secondary" size="sm" onClick={handleCloseModal}>
                 Close
-              </button>
+              </Button>
             </div>
             <iframe
               src={pdfBlobUrl}

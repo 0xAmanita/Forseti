@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import {
   formatCurrency,
   formatDate,
@@ -75,16 +76,6 @@ const labelStyle: React.CSSProperties = {
 };
 
 const fieldErrorStyle: React.CSSProperties = { color: '#f87171', fontSize: 11, marginTop: 4 };
-
-const buttonPrimary: React.CSSProperties = {
-  background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6,
-  padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-};
-
-const buttonSecondary: React.CSSProperties = {
-  background: '#1e293b', border: '1px solid #475569', borderRadius: 6,
-  color: '#cbd5e1', padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-};
 
 export default function PurchaseReportPage() {
   const today = new Date();
@@ -293,12 +284,12 @@ export default function PurchaseReportPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" onClick={handleApply} disabled={loading} style={loading ? { ...buttonPrimary, opacity: 0.6, cursor: 'not-allowed' } : buttonPrimary}>
+          <Button variant="primary" type="button" onClick={handleApply} disabled={loading}>
             {loading ? 'Loading...' : 'Apply Filters'}
-          </button>
-          <button type="button" onClick={handleReset} disabled={loading} style={buttonSecondary}>
+          </Button>
+          <Button variant="secondary" type="button" onClick={handleReset} disabled={loading}>
             Reset
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -308,9 +299,9 @@ export default function PurchaseReportPage() {
           <div style={{ fontSize: 13, marginBottom: 12 }}>
             Something went wrong while retrieving the purchase report. Please try again.
           </div>
-          <button type="button" onClick={handleApply} style={{ background: '#fca5a5', color: '#450a0a', border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <Button variant="danger" size="sm" type="button" onClick={handleApply}>
             Try Again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -357,22 +348,22 @@ export default function PurchaseReportPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>Purchase Transactions</h2>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
+                <Button
                   type="button"
+                  variant="success"
                   onClick={() => handleExport('csv')}
                   disabled={exporting !== null || report.transactions.length === 0}
-                  style={{ background: '#1e293b', border: '1px solid #22c55e', borderRadius: 6, color: '#4ade80', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: report.transactions.length === 0 || exporting ? 'not-allowed' : 'pointer', opacity: report.transactions.length === 0 || exporting ? 0.5 : 1 }}
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="success"
                   onClick={() => handleExport('xlsx')}
                   disabled={exporting !== null || report.transactions.length === 0}
-                  style={{ background: '#1e293b', border: '1px solid #16a34a', borderRadius: 6, color: '#86efac', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: report.transactions.length === 0 || exporting ? 'not-allowed' : 'pointer', opacity: report.transactions.length === 0 || exporting ? 0.5 : 1 }}
                 >
                   {exporting === 'xlsx' ? 'Exporting...' : 'Export Excel'}
-                </button>
+                </Button>
               </div>
             </div>
 

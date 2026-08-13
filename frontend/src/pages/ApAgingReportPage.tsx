@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import type { ApAgingReport } from '../types';
 import {
   formatCurrency,
@@ -110,12 +111,12 @@ export default function ApAgingReportPage() {
 
           {report && report.bySupplier.length > 0 && (
             <>
-              <button onClick={() => exportApAgingReportCsv(report)} style={btnExportStyle}>
+              <Button variant="success" onClick={() => exportApAgingReportCsv(report)}>
                 Export CSV
-              </button>
-              <button onClick={() => exportApAgingReportXlsx(report)} style={btnExportStyle}>
+              </Button>
+              <Button variant="success" onClick={() => exportApAgingReportXlsx(report)}>
                 Export Excel
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -135,9 +136,7 @@ export default function ApAgingReportPage() {
         <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 10, padding: 20, marginBottom: 24, color: '#fca5a5' }}>
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Error Loading AP Aging Report</div>
           <div style={{ fontSize: 13, marginBottom: 12 }}>{error}</div>
-          <button onClick={fetchReport} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>
-            Try Again
-          </button>
+          <Button variant="danger" size="sm" onClick={fetchReport}>Try Again</Button>
         </div>
       )}
 
@@ -295,17 +294,6 @@ const inputStyle: React.CSSProperties = {
 const btnSecondaryStyle: React.CSSProperties = {
   background: '#334155',
   color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const btnExportStyle: React.CSSProperties = {
-  background: '#c084fc',
-  color: '#ffffff',
   border: 'none',
   borderRadius: 6,
   padding: '8px 14px',

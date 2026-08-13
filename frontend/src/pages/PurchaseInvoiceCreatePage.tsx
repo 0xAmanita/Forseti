@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { validateTIN } from '../utils/validation/tin';
 
 type VatType = 'VATABLE' | 'ZERO_RATED' | 'EXEMPT';
@@ -306,7 +307,7 @@ export default function PurchaseInvoiceCreatePage() {
         <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h2 style={{ fontSize: 13, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>Line Items *</h2>
-            <button type="button" onClick={addLineItem} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>+ Add Line</button>
+            <Button variant="subtle" size="sm" type="button" onClick={addLineItem}>+ Add Line</Button>
           </div>
           {lineItems.map((li, idx) => (
             <div key={idx} style={{ border: '1px solid #334155', borderRadius: 6, padding: 12, marginBottom: 8, background: '#0f172a' }}>
@@ -355,10 +356,10 @@ export default function PurchaseInvoiceCreatePage() {
         </div>
 
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '10px 20px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
-          <button type="submit" disabled={saving} style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer' }}>
+          <Button variant="secondary" type="button" onClick={() => navigate('/purchase-invoices')}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={saving}>
             {saving ? 'Creating...' : 'Create Purchase Invoice'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { formatCurrency } from '../utils/reportExport';
 
 type PeriodPreset = 'THIS_MONTH' | 'LAST_MONTH' | 'THIS_QUARTER' | 'YTD' | 'CUSTOM';
@@ -178,14 +179,14 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <button
+          <Button
+            variant="secondary"
             onClick={fetchDashboard}
             disabled={loading}
-            style={actionBtnStyle}
             title="Refresh dashboard data"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -203,9 +204,9 @@ export default function DashboardPage() {
         <div style={{ background: '#451a1a', border: '1px solid #ef4444', borderRadius: 10, padding: 20, marginBottom: 24, color: '#fca5a5' }}>
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Unable to Load Dashboard Data</div>
           <div style={{ fontSize: 13, marginBottom: 12 }}>{error}</div>
-          <button onClick={fetchDashboard} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, cursor: 'pointer' }}>
+          <Button variant="danger" size="sm" onClick={fetchDashboard}>
             Try Again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -217,8 +218,8 @@ export default function DashboardPage() {
             There are no issued sales invoices or posted purchase invoices recorded within this date range.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-            <button onClick={() => navigate('/invoices')} style={primaryBtnStyle}>Create Sales Invoice</button>
-            <button onClick={() => navigate('/purchase-invoices/create')} style={secondaryBtnStyle}>Record Purchase Invoice</button>
+            <Button variant="primary" onClick={() => navigate('/invoices')}>Create Sales Invoice</Button>
+            <Button variant="secondary" onClick={() => navigate('/purchase-invoices/create')}>Record Purchase Invoice</Button>
           </div>
         </div>
       )}
@@ -291,9 +292,9 @@ export default function DashboardPage() {
                     {formatCurrency(data.netVatPayable)}
                   </div>
                 </div>
-                <button onClick={() => navigate('/reports/sales')} style={secondaryBtnStyle}>
+                <Button variant="secondary" onClick={() => navigate('/reports/sales')}>
                   View Detailed Sales & VAT Report
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -419,39 +420,6 @@ const inputStyle: React.CSSProperties = {
   padding: '6px 10px',
   color: '#f1f5f9',
   fontSize: 12,
-};
-
-const actionBtnStyle: React.CSSProperties = {
-  background: '#0ea5e9',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 4,
-  padding: '6px 14px',
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#0ea5e9',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
 };
 
 const quickActionBtnStyle: React.CSSProperties = {

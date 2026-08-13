@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import SparkMD5 from 'spark-md5';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import FileDropzone from '../components/FileDropzone';
 import { useRBAC } from '../hooks/useRBAC';
 import type { PurchaseInvoiceAttachmentListItem } from '../types';
@@ -338,7 +339,7 @@ export default function PurchaseInvoiceDetailPage() {
   if (error || !invoice) {
     return (
       <div>
-        <button onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', marginBottom: 16 }}>&larr; Back to Purchase Invoices</button>
+        <Button variant="secondary" onClick={() => navigate('/purchase-invoices')} style={{ marginBottom: 16 }}>&larr; Back to Purchase Invoices</Button>
         <div style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginBottom: 16 }}>{error || 'Purchase invoice not found'}</div>
       </div>
     );
@@ -350,28 +351,16 @@ export default function PurchaseInvoiceDetailPage() {
   return (
     <div style={{ color: '#f1f5f9', maxWidth: 860, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <button onClick={() => navigate('/purchase-invoices')} style={{ background: '#334155', border: 'none', color: '#94a3b8', padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer' }}>&larr; Back to Purchase Invoices</button>
+        <Button variant="secondary" onClick={() => navigate('/purchase-invoices')}>&larr; Back to Purchase Invoices</Button>
         
         {invoice.status === 'DRAFT' && canPostPurchaseInvoice && (
-          <button
+          <Button
+            variant="success"
             onClick={handlePostInvoice}
             disabled={posting}
-            style={{
-              background: '#16a34a',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 6,
-              padding: '9px 18px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: posting ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
           >
             {posting ? 'Posting Invoice...' : 'Post Purchase Invoice'}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -454,13 +443,14 @@ export default function PurchaseInvoiceDetailPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h4 style={{ margin: 0, fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>EWT (Withholding Tax)</h4>
           {invoice.status === 'DRAFT' && canComputeEwt && (
-            <button
+            <Button
+              variant="success"
+              size="sm"
               onClick={handleComputeEwt}
               disabled={computingEwt}
-              style={{ background: '#8b5cf6', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: computingEwt ? 'not-allowed' : 'pointer' }}
             >
               {computingEwt ? 'Computing...' : 'Compute EWT'}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -474,13 +464,14 @@ export default function PurchaseInvoiceDetailPage() {
                 style={{ ...inputStyle, textTransform: 'uppercase', maxWidth: 220 }}
                 placeholder="e.g. WC160"
               />
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleSaveAtc}
                 disabled={savingAtc}
-                style={{ background: '#1e293b', border: '1px solid #475569', borderRadius: 4, color: '#94a3b8', padding: '8px 14px', fontSize: 12, cursor: savingAtc ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
               >
                 {savingAtc ? 'Saving...' : 'Save ATC'}
-              </button>
+              </Button>
             </div>
             <p style={{ fontSize: 11, color: '#64748b', margin: '6px 0 0 0' }}>
               Overrides the supplier&apos;s default ATC for this invoice only. Leave blank to use the supplier&apos;s default.
@@ -580,13 +571,14 @@ export default function PurchaseInvoiceDetailPage() {
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
                     onClick={() => setPreviewing(att)}
-                    style={{ background: '#1e293b', border: '1px solid #475569', borderRadius: 4, color: '#94a3b8', padding: '6px 12px', fontSize: 12, cursor: 'pointer' }}
                   >
                     Preview
-                  </button>
+                  </Button>
                   <a
                     href={att.url}
                     download={att.fileName}

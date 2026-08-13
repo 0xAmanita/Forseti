@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useRBAC } from '../hooks/useRBAC';
 
 export interface SellerProfile {
@@ -412,14 +413,10 @@ export default function SellerProfilePage() {
 
         {/* Buttons */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button
+          <Button
+            variant="primary"
             type="submit"
             disabled={saving}
-            style={{
-              ...primaryBtnStyle,
-              opacity: saving ? 0.6 : 1,
-              cursor: saving ? 'not-allowed' : 'pointer',
-            }}
           >
             {saving
               ? isEditMode
@@ -428,10 +425,11 @@ export default function SellerProfilePage() {
               : isEditMode
                 ? 'Save Profile Changes'
                 : 'Setup Company Profile'}
-          </button>
+          </Button>
 
           {isEditMode && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setIsEditing(false);
@@ -451,10 +449,9 @@ export default function SellerProfilePage() {
                   });
                 }
               }}
-              style={secondaryBtnStyle}
             >
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -475,17 +472,17 @@ export default function SellerProfilePage() {
         </div>
 
         {profile && !isEditing && canEditSellerProfile && (
-          <button
+          <Button
+            variant="primary"
             onClick={() => {
               setIsEditing(true);
               setSuccess('');
               setError('');
               setVersionConflict(false);
             }}
-            style={primaryBtnStyle}
           >
             Edit Profile
-          </button>
+          </Button>
         )}
       </div>
 
@@ -527,9 +524,9 @@ export default function SellerProfilePage() {
               <p style={{ margin: '0 0 12px 0', color: '#fde68a', fontSize: 13, lineHeight: 1.4 }}>
                 This company profile was modified by another user or browser session while you were editing. To prevent overwriting concurrent updates, please re-fetch the latest data.
               </p>
-              <button onClick={handleRefetchLatest} style={warningBtnStyle}>
+              <Button variant="secondary" onClick={handleRefetchLatest}>
                 Re-fetch Latest Profile
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -683,40 +680,6 @@ const errorTextStyle: React.CSSProperties = {
   color: '#fca5a5',
   marginTop: 4,
   display: 'block',
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  padding: '10px 22px',
-  borderRadius: 6,
-  border: 'none',
-  background: '#2563eb',
-  color: '#ffffff',
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: 'pointer',
-  transition: 'background 0.2s',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  padding: '10px 22px',
-  borderRadius: 6,
-  border: '1px solid #475569',
-  background: 'transparent',
-  color: '#cbd5e1',
-  fontSize: 14,
-  fontWeight: 500,
-  cursor: 'pointer',
-};
-
-const warningBtnStyle: React.CSSProperties = {
-  padding: '8px 16px',
-  borderRadius: 6,
-  border: 'none',
-  background: '#d97706',
-  color: '#ffffff',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 const successAlertStyle: React.CSSProperties = {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 
 type PurchaseInvoiceStatus = 'DRAFT' | 'POSTED' | 'CANCELLED';
 type VatType = 'VATABLE' | 'ZERO_RATED' | 'EXEMPT';
@@ -105,12 +106,9 @@ export default function PurchaseInvoicesPage() {
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 4px 0', color: '#f8fafc' }}>Purchase Invoices</h1>
           <p style={{ color: '#94a3b8', margin: 0, fontSize: 14 }}>Track supplier invoices and compute withholding tax (EWT)</p>
         </div>
-        <button
-          onClick={() => navigate('/purchase-invoices/new')}
-          style={{ background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
-        >
+        <Button variant="primary" onClick={() => navigate('/purchase-invoices/new')}>
           + New Purchase Invoice
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -172,12 +170,13 @@ export default function PurchaseInvoicesPage() {
                     {(inv.totalWithholdingTax || 0) > 0 ? formatCurrency(inv.totalWithholdingTax) : '\u2014'}
                   </td>
                   <td style={{ ...tdStyle, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => navigate(`/purchase-invoices/${inv.purchaseInvoiceId}`)}
-                      style={{ background: '#1e293b', border: '1px solid #475569', borderRadius: 4, color: '#94a3b8', padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}
                     >
                       View
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

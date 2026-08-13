@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import type { User, UserRole } from '../types';
 
 export default function UsersPage() {
@@ -89,9 +90,9 @@ export default function UsersPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>User Management</h1>
-        <button onClick={() => setShowCreate(!showCreate)} style={primaryBtnStyle}>
+        <Button variant="primary" onClick={() => setShowCreate(!showCreate)}>
           {showCreate ? 'Cancel' : '+ Create User'}
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -118,7 +119,7 @@ export default function UsersPage() {
             <input placeholder="Department (optional)" value={form.department}
               onChange={e => setForm(f => ({ ...f, department: e.target.value }))} style={inputStyle} />
           </div>
-          <button type="submit" style={primaryBtnStyle}>Create User</button>
+          <Button variant="primary" type="submit">Create User</Button>
         </form>
       )}
 
@@ -157,11 +158,11 @@ export default function UsersPage() {
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', gap: 6 }}>
                       {u.status === 'CONFIRMED' ? (
-                        <button onClick={() => handleDeactivate(u.userId)} style={smallDangerBtn}>Deactivate</button>
+                        <Button variant="danger" size="sm" onClick={() => handleDeactivate(u.userId)}>Deactivate</Button>
                       ) : (
-                        <button onClick={() => handleReactivate(u.userId)} style={smallSuccessBtn}>Reactivate</button>
+                        <Button variant="success" size="sm" onClick={() => handleReactivate(u.userId)}>Reactivate</Button>
                       )}
-                      <button onClick={() => handleResetPassword(u.userId)} style={smallNeutralBtn}>Reset PW</button>
+                      <Button variant="subtle" size="sm" onClick={() => handleResetPassword(u.userId)}>Reset PW</Button>
                     </div>
                   </td>
                 </tr>
@@ -188,23 +189,6 @@ const thStyle: React.CSSProperties = {
 
 const tdStyle: React.CSSProperties = {
   padding: '12px 16px', color: '#cbd5e1',
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  padding: '8px 20px', borderRadius: 6, border: 'none', background: '#3b82f6',
-  color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-};
-
-const smallDangerBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, cursor: 'pointer',
-};
-
-const smallSuccessBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: 'none', background: '#16a34a', color: '#fff', fontSize: 11, cursor: 'pointer',
-};
-
-const smallNeutralBtn: React.CSSProperties = {
-  padding: '4px 12px', borderRadius: 4, border: '1px solid #475569', background: 'transparent', color: '#94a3b8', fontSize: 11, cursor: 'pointer',
 };
 
 

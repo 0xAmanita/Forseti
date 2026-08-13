@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useRBAC } from '../hooks/useRBAC';
 
 export interface InvoiceSeriesItem {
@@ -383,13 +384,13 @@ export default function InvoiceSeriesPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button onClick={fetchSeries} style={secondaryBtnStyle}>
+          <Button variant="secondary" onClick={fetchSeries}>
             Refresh
-          </button>
+          </Button>
           {canEdit && (
-            <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
               + Create Series
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -453,9 +454,9 @@ export default function InvoiceSeriesPage() {
             There are no active or draft invoice sequence registers configured for Company ID: <strong>{companyId}</strong>.
           </p>
           {canEdit && (
-            <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
               + Configure First Invoice Series
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -537,65 +538,72 @@ export default function InvoiceSeriesPage() {
                     </td>
                     <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setSelectedSeries(item)}
-                          style={secondaryBtnStyle}
                         >
                           Details
-                        </button>
+                        </Button>
 
                         {canEdit && (item.status === 'DRAFT' || item.status === 'ACTIVE') && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handleOpenEdit(item)}
-                            style={editBtnStyle}
                           >
                             Edit
-                          </button>
+                          </Button>
                         )}
 
                         {canEdit && item.status === 'DRAFT' && (
-                          <button
+                          <Button
+                            variant="success"
+                            size="sm"
                             onClick={() => handleUpdateStatus(item, 'ACTIVE')}
-                            style={activateBtnStyle}
                           >
                             Activate
-                          </button>
+                          </Button>
                         )}
 
                         {canEdit && item.status === 'ACTIVE' && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handleUpdateStatus(item, 'LOCKED')}
-                            style={lockBtnStyle}
                           >
                             Lock
-                          </button>
+                          </Button>
                         )}
 
                         {canEdit && item.status === 'LOCKED' && (
-                          <button
+                          <Button
+                            variant="success"
+                            size="sm"
                             onClick={() => handleUnlockSeries(item)}
-                            style={unlockBtnStyle}
                           >
                             Unlock
-                          </button>
+                          </Button>
                         )}
 
                         {canEdit && (item.status === 'DRAFT' || item.status === 'ACTIVE') && (
-                          <button
+                          <Button
+                            variant="danger"
+                            size="sm"
                             onClick={() => handleUpdateStatus(item, 'CANCELLED')}
-                            style={cancelBtnStyle}
                           >
                             Cancel
-                          </button>
+                          </Button>
                         )}
 
                         {canEdit && (item.status === 'DRAFT' || (item.status === 'CANCELLED' && (item.issued_count || 0) === 0)) && (
-                          <button
+                          <Button
+                            variant="danger"
+                            size="sm"
                             onClick={() => handleDeleteDraft(item)}
-                            style={deleteBtnStyle}
                           >
                             Delete
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -687,20 +695,20 @@ export default function InvoiceSeriesPage() {
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               {canEdit && (selectedSeries.status === 'DRAFT' || selectedSeries.status === 'ACTIVE') && (
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     const series = selectedSeries;
                     setSelectedSeries(null);
                     handleOpenEdit(series);
                   }}
-                  style={editBtnStyle}
                 >
                   Edit Series
-                </button>
+                </Button>
               )}
-              <button onClick={() => setSelectedSeries(null)} style={primaryBtnStyle}>
+              <Button variant="secondary" onClick={() => setSelectedSeries(null)}>
                 Close Details
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -819,20 +827,20 @@ export default function InvoiceSeriesPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => setEditingSeries(null)}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Saving Changes...' : 'Save Changes'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -955,23 +963,23 @@ export default function InvoiceSeriesPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     setShowCreateModal(false);
                     setFormError(null);
                   }}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Creating Series...' : 'Create Invoice Series'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -1048,94 +1056,6 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 600,
   color: '#94a3b8',
   marginBottom: 4,
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const editBtnStyle: React.CSSProperties = {
-  background: '#0284c7',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const activateBtnStyle: React.CSSProperties = {
-  background: '#059669',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const lockBtnStyle: React.CSSProperties = {
-  background: '#d97706',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const cancelBtnStyle: React.CSSProperties = {
-  background: '#dc2626',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const deleteBtnStyle: React.CSSProperties = {
-  background: '#991b1b',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const unlockBtnStyle: React.CSSProperties = {
-  background: '#16a34a',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 function getStatusBadgeStyle(status: string): React.CSSProperties {

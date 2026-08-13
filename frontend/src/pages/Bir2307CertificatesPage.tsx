@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 
 export interface Bir2307Cert {
   certificateId: string;
@@ -163,24 +164,9 @@ export default function Bir2307CertificatesPage() {
             Certificate of Creditable Tax Withheld at Source (Expanded Withholding Tax)
           </p>
         </div>
-        <button
-          onClick={() => { setIsModalOpen(true); setGenError(''); }}
-          style={{
-            background: '#2563eb',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 6,
-            padding: '10px 18px',
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
+        <Button variant="primary" onClick={() => { setIsModalOpen(true); setGenError(''); }}>
           Generate BIR 2307
-        </button>
+        </Button>
       </div>
 
       {/* Summary KPI Cards */}
@@ -335,36 +321,12 @@ export default function Bir2307CertificatesPage() {
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-                      <button
-                        onClick={() => navigate(`/withholding-tax/2307/${c.certificateId}`)}
-                        style={{
-                          background: '#3b82f6',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 4,
-                          padding: '6px 12px',
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
+                      <Button variant="secondary" size="sm" onClick={() => navigate(`/withholding-tax/2307/${c.certificateId}`)}>
                         View
-                      </button>
-                      <button
-                        onClick={() => api.downloadBir2307Pdf(c.certificateId, c.certificateNumber)}
-                        style={{
-                          background: '#16a34a',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 4,
-                          padding: '6px 12px',
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
+                      </Button>
+                      <Button variant="success" size="sm" onClick={() => api.downloadBir2307Pdf(c.certificateId, c.certificateNumber)}>
                         PDF
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -435,20 +397,12 @@ export default function Bir2307CertificatesPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  style={{ background: '#334155', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}
-                >
+                <Button variant="secondary" type="button" onClick={() => setIsModalOpen(false)}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isGenerating}
-                  style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
-                >
+                </Button>
+                <Button variant="primary" type="submit" disabled={isGenerating}>
                   {isGenerating ? 'Generating...' : 'Generate 2307'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

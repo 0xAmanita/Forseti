@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthHook';
+import Button from '../components/Button';
 import TOTPQRCode from '../components/TOTPQRCode';
 
 type Step = 'login' | 'new_password' | 'mfa_setup' | 'mfa_verify';
@@ -138,9 +139,9 @@ export default function LoginPage() {
               onChange={e => setPassword(e.target.value)}
               style={inputStyle}
             />
-            <button type="submit" disabled={loading} style={btnStyle}>
+            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
               {loading ? 'Signing in...' : 'Sign In'}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -156,9 +157,9 @@ export default function LoginPage() {
               onChange={e => setConfirmPassword(e.target.value)}
               style={inputStyle}
             />
-            <button type="submit" disabled={loading} style={btnStyle}>
+            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
               {loading ? 'Setting password...' : 'Set Password'}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -174,9 +175,9 @@ export default function LoginPage() {
                 onChange={e => setMfaCode(e.target.value)}
                 style={inputStyle}
               />
-              <button type="submit" disabled={loading} style={btnStyle}>
+              <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
                 {loading ? 'Verifying...' : 'Verify & Sign In'}
-              </button>
+              </Button>
             </form>
           </div>
         )}
@@ -188,9 +189,9 @@ export default function LoginPage() {
               onChange={e => setMfaCode(e.target.value)}
               style={inputStyle}
             />
-            <button type="submit" disabled={loading} style={btnStyle}>
+            <Button variant="primary" type="submit" disabled={loading} style={{ width: '100%', marginTop: 4 }}>
               {loading ? 'Verifying...' : 'Verify & Sign In'}
-            </button>
+            </Button>
           </form>
         )}
       </div>
@@ -201,9 +202,4 @@ export default function LoginPage() {
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 14px', marginBottom: 12, borderRadius: 6, border: '1px solid #475569',
   background: '#0f172a', color: '#fff', fontSize: 14, boxSizing: 'border-box', outline: 'none',
-};
-
-const btnStyle: React.CSSProperties = {
-  width: '100%', padding: '10px 14px', borderRadius: 6, border: 'none', background: '#3b82f6',
-  color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 4,
 };

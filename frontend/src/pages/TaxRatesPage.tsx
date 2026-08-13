@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useRBAC } from '../hooks/useRBAC';
 import { api } from '../services/api';
+import Button from '../components/Button';
 
 export interface TaxRateVersion {
   rateKey: string;
@@ -192,20 +193,17 @@ export default function TaxRatesPage() {
         </div>
 
         {canWrite && (
-          <button
-            type="button"
-            onClick={() => {
-              setForm({ effectiveFrom: '', effectiveTo: '', ratePercentage: '', description: '' });
-              setModalError('');
-              setShowCreateModal(true);
-            }}
-            style={{
-              background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6,
-              padding: '10px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-            }}
-          >
-            Create New Tax Rate Version
-          </button>
+            <Button
+              variant="primary"
+              type="button"
+              onClick={() => {
+                setForm({ effectiveFrom: '', effectiveTo: '', ratePercentage: '', description: '' });
+                setModalError('');
+                setShowCreateModal(true);
+              }}
+            >
+              Create New Tax Rate Version
+            </Button>
         )}
       </div>
 
@@ -298,12 +296,12 @@ export default function TaxRatesPage() {
                     borderRadius: 6, padding: '6px 12px', fontSize: 13, width: 200,
                   }}
                 />
-                <button
+                <Button
+                  variant="secondary"
                   type="submit"
-                  style={{ background: '#334155', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 13, cursor: 'pointer' }}
                 >
                   Track ATC
-                </button>
+                </Button>
               </form>
             </div>
 
@@ -425,20 +423,20 @@ export default function TaxRatesPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  style={{ background: '#334155', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', cursor: 'pointer' }}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontWeight: 600, cursor: submitting ? 'not-allowed' : 'pointer' }}
                 >
                   {submitting ? 'Creating...' : 'Save Rate Version'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

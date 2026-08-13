@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useAuth } from '../contexts/AuthHook';
 import type { CustomerItem } from '../components/CustomerAutocomplete';
 
@@ -222,9 +223,9 @@ export default function CustomersPage() {
         </div>
 
         {canEdit && (
-          <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+          <Button variant="primary" onClick={() => setShowCreateModal(true)}>
             + Add Customer
-          </button>
+          </Button>
         )}
       </div>
 
@@ -287,9 +288,9 @@ export default function CustomersPage() {
           <strong>Missing TIN Only</strong>
         </label>
 
-        <button onClick={fetchCustomers} style={secondaryBtnStyle}>
+        <Button variant="secondary" onClick={fetchCustomers}>
           Refresh
-        </button>
+        </Button>
       </div>
 
       {/* Main Table Container */}
@@ -308,9 +309,9 @@ export default function CustomersPage() {
             {missingTinOnly ? 'No customer records are currently missing a Tax Identification Number (TIN).' : 'No customers match your search criteria.'}
           </p>
           {canEdit && (
-            <button onClick={() => setShowCreateModal(true)} style={primaryBtnStyle}>
+            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
               + Register First Customer
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -363,19 +364,21 @@ export default function CustomersPage() {
                     </td>
                     <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setSelectedCustomer(item)}
-                          style={secondaryBtnStyle}
                         >
                           Details
-                        </button>
+                        </Button>
                         {canEdit && (
-                          <button
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handleOpenEdit(item)}
-                            style={editBtnStyle}
                           >
                             Edit
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -436,20 +439,20 @@ export default function CustomersPage() {
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               {canEdit && (
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     const c = selectedCustomer;
                     setSelectedCustomer(null);
                     handleOpenEdit(c);
                   }}
-                  style={editBtnStyle}
                 >
                   Edit Customer
-                </button>
+                </Button>
               )}
-              <button onClick={() => setSelectedCustomer(null)} style={primaryBtnStyle}>
+              <Button variant="secondary" onClick={() => setSelectedCustomer(null)}>
                 Close Details
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -551,20 +554,20 @@ export default function CustomersPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => setEditingCustomer(null)}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Saving Changes...' : 'Save Changes'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -662,23 +665,23 @@ export default function CustomersPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     setShowCreateModal(false);
                     setFormError(null);
                   }}
-                  style={secondaryBtnStyle}
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   disabled={submitting}
-                  style={primaryBtnStyle}
                 >
                   {submitting ? 'Creating Customer...' : 'Create Customer'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -775,39 +778,6 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 600,
   color: '#94a3b8',
   marginBottom: 4,
-};
-
-const primaryBtnStyle: React.CSSProperties = {
-  background: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const editBtnStyle: React.CSSProperties = {
-  background: '#0284c7',
-  color: '#ffffff',
-  border: 'none',
-  padding: '6px 12px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 const missingTinBadgeStyle: React.CSSProperties = {

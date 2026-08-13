@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import {
   formatCurrency,
   formatDate,
@@ -77,28 +78,6 @@ const labelStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
-const buttonPrimary: React.CSSProperties = {
-  background: '#3b82f6',
-  color: '#fff',
-  border: 'none',
-  borderRadius: 6,
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const buttonSecondary: React.CSSProperties = {
-  background: '#1e293b',
-  border: '1px solid #475569',
-  borderRadius: 6,
-  color: '#cbd5e1',
-  padding: '8px 16px',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
 export default function TaxRegisterPage() {
   const [preset, setPreset] = useState<PeriodPreset>('THIS_MONTH');
   const [dateFrom, setDateFrom] = useState('');
@@ -167,12 +146,12 @@ export default function TaxRegisterPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={handleExportCsv} disabled={!report || report.items.length === 0} style={buttonSecondary}>
+          <Button variant="success" onClick={handleExportCsv} disabled={!report || report.items.length === 0}>
             Export CSV
-          </button>
-          <button onClick={handleExportXlsx} disabled={!report || report.items.length === 0} style={buttonPrimary}>
+          </Button>
+          <Button variant="success" onClick={handleExportXlsx} disabled={!report || report.items.length === 0}>
             Export Excel
-          </button>
+          </Button>
         </div>
       </div>
 

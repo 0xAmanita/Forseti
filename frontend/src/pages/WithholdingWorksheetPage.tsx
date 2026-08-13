@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useRBAC } from '../hooks/useRBAC';
 import { formatCurrency, formatDate } from '../utils/reportExport';
 import type {
@@ -35,16 +36,6 @@ const labelStyle: CSSProperties = {
   color: '#94a3b8',
   marginBottom: 4,
   fontWeight: 500,
-};
-
-const buttonPrimary: CSSProperties = {
-  background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6,
-  padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-};
-
-const buttonSecondary: CSSProperties = {
-  background: '#1e293b', border: '1px solid #475569', borderRadius: 6,
-  color: '#cbd5e1', padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
 };
 
 const thStyle: CSSProperties = {
@@ -338,19 +329,19 @@ export default function WithholdingWorksheetPage() {
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {canPrepareReturns && (
-            <button
+            <Button
+              variant="primary"
               type="button"
               onClick={() => handleGenerate(false)}
               disabled={busy}
-              style={busy ? { ...buttonPrimary, opacity: 0.6, cursor: 'not-allowed' } : buttonPrimary}
             >
               {generating ? 'Generating...' : 'Generate Worksheet'}
-            </button>
+            </Button>
           )}
           {canReadReturns && (
-            <button type="button" onClick={handleView} disabled={busy} style={buttonSecondary}>
+            <Button variant="secondary" type="button" onClick={handleView} disabled={busy}>
               View Existing
-            </button>
+            </Button>
           )}
           {!canPrepareReturns && !canReadReturns && (
             <span style={{ fontSize: 12, color: '#94a3b8' }}>
@@ -366,14 +357,15 @@ export default function WithholdingWorksheetPage() {
         {showRegenerate && (
           <div style={{ background: '#78350f', color: '#fcd34d', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginTop: 16 }}>
             <div style={{ marginBottom: 8 }}>A worksheet already exists for this period. Regenerating creates a new revision and supersedes the current one.</div>
-            <button
+            <Button
+              variant="danger"
+              size="sm"
               type="button"
               onClick={() => handleGenerate(true)}
               disabled={busy}
-              style={{ background: '#d97706', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}
             >
               Replace Existing &amp; Regenerate
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -450,9 +442,9 @@ export default function WithholdingWorksheetPage() {
                 ATC Schedule {w.formType === '0619E' ? '(Schedule 1 — Monthly)' : '(Schedule 1 — Quarterly)'}
               </h2>
               {w.atcGroups.length > 0 && (
-                <button type="button" onClick={exportAtcSchedule} style={buttonSecondary}>
+                <Button variant="success" onClick={exportAtcSchedule}>
                   Export ATC CSV
-                </button>
+                </Button>
               )}
             </div>
             {w.atcGroups.length === 0 ? (
@@ -598,9 +590,9 @@ export default function WithholdingWorksheetPage() {
                 Source Transactions ({w.transactions ? w.transactions.length : w.sourceTransactionCount})
               </h2>
               {w.transactions && w.transactions.length > 0 && (
-                <button type="button" onClick={exportTransactions} style={buttonSecondary}>
+                <Button variant="success" onClick={exportTransactions}>
                   Export Transactions CSV
-                </button>
+                </Button>
               )}
             </div>
             {!w.transactions || w.transactions.length === 0 ? (

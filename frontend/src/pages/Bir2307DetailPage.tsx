@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import type { Bir2307Cert } from './Bir2307CertificatesPage';
 
 export default function Bir2307DetailPage() {
@@ -87,12 +88,9 @@ export default function Bir2307DetailPage() {
   if (error || !cert) {
     return (
       <div style={{ color: '#fff', padding: 24 }}>
-        <button
-          onClick={() => navigate('/withholding-tax/2307')}
-          style={{ background: '#334155', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer', marginBottom: 16 }}
-        >
+        <Button variant="secondary" onClick={() => navigate('/withholding-tax/2307')} style={{ marginBottom: 16 }}>
           Back to Certificates
-        </button>
+        </Button>
         <div style={{ background: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', padding: 16, borderRadius: 6 }}>
           {error || 'Certificate not found'}
         </div>
@@ -104,46 +102,18 @@ export default function Bir2307DetailPage() {
     <div style={{ color: '#f1f5f9' }}>
       {/* Action Bar */}
       <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <button
-          onClick={() => navigate('/withholding-tax/2307')}
-          style={{ background: '#334155', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}
-        >
+        <Button variant="secondary" onClick={() => navigate('/withholding-tax/2307')}>
           Back to Certificates
-        </button>
+        </Button>
 
         <div style={{ display: 'flex', gap: 12 }}>
-          <button
-            onClick={handleDownloadPdf}
-            disabled={downloading}
-            style={{
-              background: '#16a34a',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 6,
-              padding: '10px 20px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: downloading ? 'not-allowed' : 'pointer',
-            }}
-          >
+          <Button variant="success" onClick={handleDownloadPdf} disabled={downloading}>
             {downloading ? 'Downloading...' : 'Download'}
-          </button>
+          </Button>
 
-          <button
-            onClick={handlePrint}
-            style={{
-              background: '#2563eb',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 6,
-              padding: '10px 20px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
+          <Button variant="secondary" onClick={handlePrint}>
             Print View
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from './Button';
 import type {
   ApiResponse,
   CreateMemoInput,
@@ -474,12 +475,12 @@ export default function CreditDebitMemoModal({
           </div>
 
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={onClose} disabled={submitting} style={secondaryBtnStyle}>
+            <Button variant="secondary" type="button" onClick={onClose} disabled={submitting}>
               Cancel
-            </button>
-            <button type="submit" disabled={submitting} style={primaryBtnStyle}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={submitting}>
               {submitLabel}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -604,26 +605,4 @@ const contextLabelStyle: CSSProperties = {
 const contextValueStyle: CSSProperties = {
   fontSize: 12,
   color: '#e2e8f0',
-};
-
-const primaryBtnStyle: CSSProperties = {
-  background: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-};
-
-const secondaryBtnStyle: CSSProperties = {
-  background: '#334155',
-  color: '#f8fafc',
-  border: 'none',
-  padding: '8px 16px',
-  borderRadius: 6,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
 };

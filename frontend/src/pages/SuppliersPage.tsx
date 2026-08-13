@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { useAuth } from '../contexts/AuthHook';
 
 export interface SupplierItem {
@@ -241,24 +242,12 @@ export default function SuppliersPage() {
           </p>
         </div>
         {canEdit && (
-          <button
+          <Button
+            variant="primary"
             onClick={() => { setShowCreateModal(true); setFormError(null); }}
-            style={{
-              background: '#2563eb',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 6,
-              padding: '10px 18px',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
           >
             + Add Supplier
-          </button>
+          </Button>
         )}
       </div>
 
@@ -425,19 +414,21 @@ export default function SuppliersPage() {
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                      <button
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => setSelectedSupplier(s)}
-                        style={{ background: '#334155', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}
                       >
                         View
-                      </button>
+                      </Button>
                       {canEdit && (
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => startEdit(s)}
-                          style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}
                         >
                           Edit
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </td>
@@ -469,12 +460,12 @@ export default function SuppliersPage() {
               <div style={{ gridColumn: 'span 2' }}><strong style={{ color: '#94a3b8' }}>Registered Address:</strong> {selectedSupplier.address || 'N/A'}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => setSelectedSupplier(null)}
-                style={{ background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
               >
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -597,20 +588,20 @@ export default function SuppliersPage() {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                style={{ background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 type="submit"
                 disabled={submitting}
-                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
               >
                 {submitting ? 'Creating...' : 'Create Supplier'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -714,20 +705,20 @@ export default function SuppliersPage() {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 onClick={() => setEditingSupplier(null)}
-                style={{ background: '#475569', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 type="submit"
                 disabled={submitting}
-                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
               >
                 {submitting ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

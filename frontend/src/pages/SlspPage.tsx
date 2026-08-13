@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { api } from '../services/api';
+import Button from '../components/Button';
 import { formatCurrency, formatDate } from '../utils/reportExport';
 import {
   exportSlspSalesCsv,
@@ -231,12 +232,12 @@ export default function SlspPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" onClick={handleGenerate} disabled={loading} style={loading ? { ...buttonPrimary, opacity: 0.6, cursor: 'not-allowed' } : buttonPrimary}>
+          <Button variant="primary" type="button" onClick={handleGenerate} disabled={loading}>
             {generating ? 'Generating...' : 'Generate SLSP'}
-          </button>
-          <button type="button" onClick={handleView} disabled={loading} style={buttonSecondary}>
+          </Button>
+          <Button variant="secondary" type="button" onClick={handleView} disabled={loading}>
             View Existing
-          </button>
+          </Button>
         </div>
         {successNotice && (
           <div style={{ background: '#14532d', color: '#86efac', padding: '10px 16px', borderRadius: 6, fontSize: 13, marginTop: 16 }}>
@@ -307,22 +308,12 @@ export default function SlspPage() {
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => handleExport('csv')}
-                  disabled={exporting !== null || !hasSideRows}
-                  style={{ background: '#1e293b', border: '1px solid #22c55e', borderRadius: 6, color: '#4ade80', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: !hasSideRows || exporting ? 'not-allowed' : 'pointer', opacity: !hasSideRows || exporting ? 0.5 : 1 }}
-                >
+                <Button variant="success" onClick={() => handleExport('csv')} disabled={exporting !== null || !hasSideRows}>
                   {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExport('xlsx')}
-                  disabled={exporting !== null || !hasSideRows}
-                  style={{ background: '#1e293b', border: '1px solid #16a34a', borderRadius: 6, color: '#86efac', padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: !hasSideRows || exporting ? 'not-allowed' : 'pointer', opacity: !hasSideRows || exporting ? 0.5 : 1 }}
-                >
+                </Button>
+                <Button variant="success" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !hasSideRows}>
                   {exporting === 'xlsx' ? 'Exporting...' : 'Export Excel'}
-                </button>
+                </Button>
               </div>
             </div>
 
