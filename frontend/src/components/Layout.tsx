@@ -34,7 +34,7 @@ const getLinkStyle = ({ isActive }: { isActive: boolean }): CSSProperties => ({
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { canLockPeriods, canManageTaxRates, canManageUsers } = useRBAC();
+  const { canLockPeriods, canManageTaxRates, canManageUsers, canReadReturns } = useRBAC();
 
   const [collapsed, setCollapsed] = useState(false);
 
@@ -132,6 +132,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/withholding-tax/2307" style={getLinkStyle}>
                 BIR Form 2307
               </NavLink>
+              {canReadReturns && (
+                <NavLink to="/tax/withholding" style={getLinkStyle}>
+                  Withholding Worksheets
+                </NavLink>
+              )}
               <NavLink to="/tax/vat/2550q" style={getLinkStyle}>
                 BIR Form 2550Q
               </NavLink>
@@ -190,6 +195,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <main
         style={{
+          flex: '1 1 0%',
           marginLeft: sidebarWidth,
           padding: 24,
           minWidth: 0,

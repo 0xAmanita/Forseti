@@ -35,6 +35,10 @@ export function useRBAC() {
   const canCancelPurchaseInvoice = isAdmin || isAccountant;
   const canComputeEwt = isAdmin || isAccountant;
 
+  // Withholding tax worksheets & BIR returns (returns:prepare / returns:read)
+  const canPrepareReturns = isAdmin || isAccountant;
+  const canReadReturns = isAdmin || isAccountant || isReadOnly;
+
   // Master Data
   const canEditCustomers = isAdmin || isAccountant || isEncoder;
   const canEditSuppliers = isAdmin || isAccountant || isEncoder;
@@ -65,6 +69,8 @@ export function useRBAC() {
     canPostPurchaseInvoice,
     canCancelPurchaseInvoice,
     canComputeEwt,
+    canPrepareReturns,
+    canReadReturns,
     canEditCustomers,
     canEditSuppliers,
     canViewAuditLogs,

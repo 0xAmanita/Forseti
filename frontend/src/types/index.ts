@@ -336,6 +336,224 @@ export interface UnlockPeriodInput {
   reason: string;
 }
 
+// ---- Withholding Tax Worksheets (TX-03, BIR 0619-E / 1601-EQ) ----
+//
+// Mirrors backend/withholding-service/src/types exactly (wire shapes only;
+// PK/SK/GSI1PK/GSI1SK/entityType are stripped server-side).
+
+export type WithholdingFormType = '0619E' | '1601EQ';
+export type PeriodScope = 'MONTH' | 'QUARTER';
+export type WithholdingBasis = 'ACCRUAL';
+export type WorksheetStatus = 'GENERATED' | 'SUPERSEDED';
+export type DataStability = 'STABLE' | 'PROVISIONAL';
+
+export type WithholdingWarningCode =
+  | 'MISSING_ATC'
+  | 'MISSING_PAYEE_TIN'
+  | 'RATE_MISMATCH'
+  | 'ZERO_TAX_BASE'
+  | 'SUPPLIER_NOT_FOUND'
+  | 'ATC_RATE_NOT_CONFIGURED'
+  | 'NO_WITHHOLDING_TRANSACTIONS'
+  | 'MONTHLY_REMITTANCE_MISMATCH';
+
+export interface WithholdingWarning {
+  code: WithholdingWarningCode;
+  message: string;
+  purchaseInvoiceId?: string;
+  supplierInvoiceNumber?: string;
+  atcCode?: string;
+  details?: Record<string, unknown>;
+}
+
+export interface WithholdingTransaction {
+  purchaseInvoiceId: string;
+  supplierInvoiceNumber: string;
+  invoiceDate: string;
+  monthCode: string;
+  monthOfQuarter: 1 | 2 | 3;
+  supplierId: string;
+  payeeName: string;
+  payeeTin: string;
+  payeeAddress?: string;
+  atcCode: string;
+  atcSource: 'INVOICE_EWT' | 'INVOICE_OVERRIDE' | 'SUPPLIER_DEFAULT' | 'NONE';
+  natureOfIncomePayment: string;
+  taxBase: number;
+  taxRate: number;
+  taxWithheld: number;
+}
+
+export interface AtcGroup {
+  atcCode: string;
+  taxRate: number;
+  taxRatePercent: number;
+  natureOfIncomePayment: string;
+  taxBase: number;
+  taxWithheld: number;
+  transactionCount: number;
+  payeeCount: number;
+  monthlyTaxWithheld?: [number, number, number];
+  monthlyTaxBase?: [number, number, number];
+}
+
+export interface PayeeScheduleLine {
+  payeeTin: string;
+  payeeName: string;
+  supplierId: string;
+  atcCode: string;
+  taxRate: number;
+  natureOfIncomePayment: string;
+  taxBase: number;
+  taxWithheld: number;
+  transactionCount: number;
+}
+
+export interface MonthlyRemittanceLine {
+  monthCode: string;
+  monthOfQuarter: 1 | 2 | 3;
+  taxBase: number;
+  taxWithheld: number;
+  transactionCount: number;
+  form0619EWorksheetId?: string;
+  form0619ERemitted?: number;
+}
+
+export interface WithholdingAgent {
+  registeredName: string;
+  tin: string;
+  rdoCode: string;
+  registeredAddress: string;
+  zipCode?: string;
+  lineOfBusiness?: string;
+  taxType?: string;
+  categoryOfWithholdingAgent: 'PRIVATE';
+}
+
+export interface WorksheetSummary {
+  totalTaxBase: number;
+  totalTaxWithheld: number;
+  transactionCount: number;
+  payeeCount: number;
+  atcCount: number;
+  lessRemittedPreviousMonths?: number;
+  taxStillDue?: number;
+}
+
+export interface FormLine {
+  line: string;
+  label: string;
+  value: number | string;
+  computed: boolean;
+}
+
+export interface PeriodLockSnapshot {
+  period: string;
+  status: PeriodStatus;
+  lockedAt?: string;
+  lockedBy?: string;
+}
+
+export interface WithholdingWorksheet {
+  worksheetId: string;
+  formType: WithholdingFormType;
+  formName: string;
+  formRevision: string;
+  periodCode: string;
+  periodScope: PeriodScope;
+  periodStart: string;
+  periodEnd: string;
+  year: number;
+  quarter: number;
+  month?: number;
+  monthOfQuarter?: 1 | 2;
+  basis: WithholdingBasis;
+  status: WorksheetStatus;
+  revision: number;
+  withholdingAgent: WithholdingAgent;
+  summary: WorksheetSummary;
+  atcGroups: AtcGroup[];
+  payeeSchedule?: PayeeScheduleLine[];
+  monthlyBreakdown?: MonthlyRemittanceLine[];
+  formLines: FormLine[];
+  warnings: WithholdingWarning[];
+  sourceCriteria: {
+    entityType: 'PURCHASE_INVOICE';
+    status: 'POSTED';
+    dateField: 'invoiceDate';
+    dateFrom: string;
+    dateTo: string;
+    minTaxWithheld: number;
+  };
+  sourceTransactionIds: string[];
+  sourceTransactionCount: number;
+  sourcePeriodLocks: PeriodLockSnapshot[];
+  dataStability: DataStability;
+  truncated: boolean;
+  truncationReason?: string;
+  notes?: string;
+  generatedAt: string;
+  generatedBy: string;
+  generatedByEmail: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  transactions?: WithholdingTransaction[];
+}
+
+export interface WithholdingWorksheetSummaryView {
+  worksheetId: string;
+  formType: WithholdingFormType;
+  formName: string;
+  periodCode: string;
+  periodScope: PeriodScope;
+  periodStart: string;
+  periodEnd: string;
+  year: number;
+  quarter: number;
+  month?: number;
+  status: WorksheetStatus;
+  revision: number;
+  totalTaxBase: number;
+  totalTaxWithheld: number;
+  transactionCount: number;
+  atcCount: number;
+  dataStability: DataStability;
+  warningCount: number;
+  generatedAt: string;
+  generatedBy: string;
+}
+
+export interface ListWorksheetsResult {
+  worksheets: WithholdingWorksheetSummaryView[];
+  range: { from: string; to: string };
+  count: number;
+}
+
+export interface GetWorksheetResult {
+  worksheet: WithholdingWorksheet;
+  related?: { monthlyRemittances: WithholdingWorksheetSummaryView[] };
+}
+
+// Request/query DTOs for the withholding endpoints.
+export interface GenerateWithholdingWorksheetInput {
+  period: string;
+  formType?: WithholdingFormType;
+  basis?: WithholdingBasis;
+  regenerate?: boolean;
+  includeTransactions?: boolean;
+  notes?: string;
+}
+
+export interface ListWithholdingWorksheetsQuery {
+  year?: number;
+  formType?: WithholdingFormType;
+  from?: string;
+  to?: string;
+  status?: WorksheetStatus;
+  limit?: number;
+}
+
 // Consolidated Tax Register Types (RP-04)
 export type TaxType = 'OUTPUT_VAT' | 'INPUT_VAT' | 'EWT';
 
