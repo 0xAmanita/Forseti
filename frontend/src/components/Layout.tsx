@@ -14,7 +14,7 @@ const getLinkClass = ({ isActive, collapsed }: { isActive: boolean; collapsed: b
     collapsed ? 'justify-center py-2.5 px-0' : 'justify-start px-3.5 py-2',
     'my-0.5 mx-2',
     isActive
-      ? 'font-semibold text-slate-50 bg-slate-950 [box-shadow:inset_3px_0_0_0_#38bdf8]'
+      ? 'font-semibold text-slate-50 bg-slate-950 [box-shadow:inset_3px_0_0_0_#35aeae]'
       : 'font-normal text-slate-400',
     isActive ? '' : 'hover:bg-[#263449] hover:text-slate-200',
   ].join(' ');

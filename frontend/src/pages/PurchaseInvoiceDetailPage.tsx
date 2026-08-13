@@ -69,7 +69,7 @@ const vatTypeLabels: Record<VatType, string> = {
 };
 
 const vatTypeBadgeColors: Record<VatType, string> = {
-  VATABLE: '#3b82f6',
+  VATABLE: '#35aeae',
   ZERO_RATED: '#16a34a',
   EXEMPT: '#8b5cf6',
 };

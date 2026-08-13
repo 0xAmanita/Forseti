@@ -233,7 +233,7 @@ export default function DashboardPage() {
               label="Total Gross Sales"
               value={data.totalSales}
               subtitle="All finalized sales invoices"
-              color="#38bdf8"
+              color="#63d0d0"
               onClick={() => navigate('/reports/sales')}
             />
             <KpiCard
@@ -261,7 +261,7 @@ export default function DashboardPage() {
               label="Accounts Receivable (AR)"
               value={data.accountsReceivableBalance}
               subtitle="Total unpaid customer balance"
-              color="#0ea5e9"
+              color="#63d0d0"
               onClick={() => navigate('/reports/ar-aging')}
             />
             <KpiCard
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                 BIR Form 2550Q / VAT Preview Summary
               </h2>
               <div className="grid grid-cols-3 gap-3 mb-4">
-                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#38bdf8" />
+                <TaxSummaryBox label="Taxable Sales (12%)" value={data.taxBreakdown.taxableSales} color="#63d0d0" />
                 <TaxSummaryBox label="Zero-Rated Sales" value={data.taxBreakdown.zeroRatedSales} color="#94a3b8" />
                 <TaxSummaryBox label="VAT Exempt Sales" value={data.taxBreakdown.vatExemptSales} color="#64748b" />
               </div>
@@ -376,7 +376,7 @@ function KpiCard({ label, value, subtitle, color, highlight, onClick }: { label:
       onClick={onClick}
       className={[
         'rounded-[10px] p-5',
-        highlight ? 'bg-[#0c2433] border border-sky-500' : 'bg-slate-900 border border-slate-700',
+        highlight ? 'bg-[#043f3d] border border-sky-500' : 'bg-slate-900 border border-slate-700',
         onClick ? 'cursor-pointer' : 'cursor-default',
       ].join(' ')}
     >

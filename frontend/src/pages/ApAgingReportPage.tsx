@@ -165,11 +165,11 @@ export default function ApAgingReportPage() {
               </div>
             </div>
 
-            <div className="rounded-[10px] border border-[#1d4ed8] bg-slate-900 p-4">
+            <div className="rounded-[10px] border border-[#35aeae] bg-slate-900 p-4">
               <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 1 - 30 Days Past Due
               </div>
-              <div className="text-lg font-bold text-[#93c5fd]">
+              <div className="text-lg font-bold text-[#9aeaea]">
                 {formatCurrency(totals.totalDays1To30)}
               </div>
             </div>
@@ -246,7 +246,7 @@ export default function ApAgingReportPage() {
                       <td className={`${tdStyle} text-right ${sup.current > 0 ? 'text-[#6ee7b7]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.current)}
                       </td>
-                      <td className={`${tdStyle} text-right ${sup.days1To30 > 0 ? 'text-[#93c5fd]' : 'text-slate-500'}`}>
+                      <td className={`${tdStyle} text-right ${sup.days1To30 > 0 ? 'text-[#9aeaea]' : 'text-slate-500'}`}>
                         {formatCurrency(sup.days1To30)}
                       </td>
                       <td className={`${tdStyle} text-right ${sup.days31To60 > 0 ? 'text-[#fde047]' : 'text-slate-500'}`}>

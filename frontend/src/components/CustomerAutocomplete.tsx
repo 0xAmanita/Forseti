@@ -168,4 +168,4 @@ const noResultsStyle = 'p-3 text-slate-400 text-[13px] text-center';
 
 const missingTinBadgeStyle = 'bg-[#78350f] text-[#fde047] border border-amber-600 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-[0.04em]';
 
-const tinBadgeStyle = 'bg-slate-950 text-sky-400 border border-[#0284c7] px-1.5 py-0.5 rounded text-[10px] font-semibold';
+const tinBadgeStyle = 'bg-slate-950 text-sky-400 border border-[#35aeae] px-1.5 py-0.5 rounded text-[10px] font-semibold';

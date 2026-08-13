@@ -40,7 +40,7 @@ function SummaryCard({ stat }: { stat: SummaryStat }) {
   return (
     <div
       className={`rounded-[10px] px-[18px] py-4 ${
-        stat.highlight ? 'border border-sky-500 bg-[#0c2433]' : 'border border-slate-700 bg-slate-900'
+        stat.highlight ? 'border border-sky-500 bg-[#043f3d]' : 'border border-slate-700 bg-slate-900'
       }`}
     >
       <div className="mb-2 text-[11px] uppercase tracking-[0.5px] text-slate-400">

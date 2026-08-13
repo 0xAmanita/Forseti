@@ -65,7 +65,7 @@ function formLabel(formType: WithholdingFormType): string {
 function SummaryCard({ label, value, sub, highlight }: { label: string; value: string; sub?: string; highlight?: boolean }) {
   return (
     <div
-      className={`rounded-[10px] py-4 px-[18px] ${highlight ? 'bg-[#0c2433] border border-sky-500' : 'bg-slate-900 border border-slate-700'}`}
+      className={`rounded-[10px] py-4 px-[18px] ${highlight ? 'bg-[#043f3d] border border-sky-500' : 'bg-slate-900 border border-slate-700'}`}
     >
       <div className="text-[11px] text-slate-400 uppercase tracking-[0.5px] mb-2">
         {label}

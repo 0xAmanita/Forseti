@@ -124,7 +124,7 @@ export default function FileDropzone(props: FileDropzoneProps) {
         onDrop={handleDrop}
         className={[
           'rounded-[10px] px-5 py-6 text-center transition-colors duration-150',
-          dragOver ? 'bg-[#1e3a5f] border-2 border-dashed border-sky-400' : 'bg-slate-950 border-2 border-dashed border-slate-700',
+          dragOver ? 'bg-[#0a5c59] border-2 border-dashed border-sky-400' : 'bg-slate-950 border-2 border-dashed border-slate-700',
           disabled ? 'cursor-not-allowed' : 'cursor-pointer',
         ].join(' ')}
       >

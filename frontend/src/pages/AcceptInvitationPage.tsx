@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthHook';
 import { api } from '../services/api';
 import Button from '../components/Button';
 import TOTPQRCode from '../components/TOTPQRCode';
+import PasswordInput from '../components/PasswordInput';
 
 type Step = 'invite' | 'mfa_setup' | 'mfa_verify';
 
@@ -101,10 +102,10 @@ export default function AcceptInvitationPage() {
           <form onSubmit={handleAccept}>
             <input type="email" placeholder="Email" value={email} required
               onChange={e => setEmail(e.target.value)} className={inputStyle} />
-            <input type="password" placeholder="New password" value={newPassword} required
-              onChange={e => setNewPassword(e.target.value)} className={inputStyle} />
-            <input type="password" placeholder="Confirm password" value={confirmPassword} required
-              onChange={e => setConfirmPassword(e.target.value)} className={inputStyle} />
+            <PasswordInput placeholder="New password" value={newPassword} required
+              onChange={setNewPassword} autoComplete="new-password" />
+            <PasswordInput placeholder="Confirm password" value={confirmPassword} required
+              onChange={setConfirmPassword} autoComplete="new-password" />
             <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
               {loading ? 'Activating...' : 'Activate Account'}
             </Button>

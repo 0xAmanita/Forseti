@@ -233,7 +233,7 @@ export default function Vat2550QPage() {
             </div>
             <div className="rounded-md border border-slate-700 bg-slate-900 p-4">
               <div className="text-xs font-semibold uppercase text-slate-400">Claimable Input VAT</div>
-              <div className="mt-1 text-2xl font-bold text-[#60a5fa]">
+              <div className="mt-1 text-2xl font-bold text-[#63d0d0]">
                 ₱{formatCurrency(worksheet.purchaseSummary.claimableInputVat)}
               </div>
             </div>
@@ -301,7 +301,7 @@ export default function Vat2550QPage() {
                   </tr>
                   <tr className="border-b border-slate-700">
                     <td className="py-2 text-slate-400">Claimable Input VAT</td>
-                    <td className="py-2 text-right font-semibold text-[#60a5fa]">₱{formatCurrency(worksheet.purchaseSummary.claimableInputVat)}</td>
+                    <td className="py-2 text-right font-semibold text-[#63d0d0]">₱{formatCurrency(worksheet.purchaseSummary.claimableInputVat)}</td>
                   </tr>
                   <tr className="border-b border-slate-700">
                     <td className="py-2 text-slate-400">Non-Claimable Input VAT</td>

@@ -15,7 +15,7 @@ function todayInManila(): string {
 
 const BUCKET_COLORS: Record<ArAgingBucketKey, { bg: string; color: string; border: string }> = {
   current: { bg: '#064e3b', color: '#6ee7b7', border: '#047857' },
-  days1To30: { bg: '#1e3a8a', color: '#93c5fd', border: '#1d4ed8' },
+  days1To30: { bg: '#004b49', color: '#9aeaea', border: '#35aeae' },
   days31To60: { bg: '#713f12', color: '#fde047', border: '#a16207' },
   days61To90: { bg: '#7c2d12', color: '#fdba74', border: '#c2410c' },
   over90: { bg: '#451a1a', color: '#fca5a5', border: '#dc2626' },
@@ -124,7 +124,7 @@ export default function ArAgingReportPage() {
         <>
           {/* Top KPI Cards Grid */}
           <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-            <div className="rounded-[10px] border border-sky-500 bg-[#0c2433] p-4">
+            <div className="rounded-[10px] border border-sky-500 bg-[#043f3d] p-4">
               <div className="mb-1 text-[11px] uppercase tracking-[0.5px] text-slate-400">
                 Total AR Balance
               </div>

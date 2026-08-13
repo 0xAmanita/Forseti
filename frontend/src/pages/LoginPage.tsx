@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthHook';
 import Button from '../components/Button';
 import TOTPQRCode from '../components/TOTPQRCode';
+import PasswordInput from '../components/PasswordInput';
 
 type Step = 'login' | 'new_password' | 'mfa_setup' | 'mfa_verify';
 
@@ -134,11 +135,8 @@ export default function LoginPage() {
               onChange={e => setEmail(e.target.value)}
               className={inputStyle}
             />
-            <input
-              type="password" placeholder="Password" value={password} required
-              onChange={e => setPassword(e.target.value)}
-              className={inputStyle}
-            />
+            <PasswordInput placeholder="Password" value={password} required
+              onChange={setPassword} autoComplete="current-password" />
             <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
               {loading ? 'Signing in...' : 'Sign In'}
             </Button>
@@ -147,16 +145,10 @@ export default function LoginPage() {
 
         {step === 'new_password' && (
           <form onSubmit={handleNewPassword}>
-            <input
-              type="password" placeholder="New password" value={newPassword} required
-              onChange={e => setNewPassword(e.target.value)}
-              className={inputStyle}
-            />
-            <input
-              type="password" placeholder="Confirm password" value={confirmPassword} required
-              onChange={e => setConfirmPassword(e.target.value)}
-              className={inputStyle}
-            />
+            <PasswordInput placeholder="New password" value={newPassword} required
+              onChange={setNewPassword} autoComplete="new-password" />
+            <PasswordInput placeholder="Confirm password" value={confirmPassword} required
+              onChange={setConfirmPassword} autoComplete="new-password" />
             <Button variant="primary" type="submit" disabled={loading} className="w-full mt-1">
               {loading ? 'Setting password...' : 'Set Password'}
             </Button>

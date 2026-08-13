@@ -54,7 +54,7 @@ function SummaryCard({ label, value, highlight }: { label: string; value: number
   return (
     <div
       className={`rounded-[10px] px-[18px] py-4 ${
-        highlight ? 'border border-sky-500 bg-[#0c2433]' : 'border border-slate-700 bg-slate-900'
+        highlight ? 'border border-sky-500 bg-[#043f3d]' : 'border border-slate-700 bg-slate-900'
       }`}
     >
       <div className="mb-2 text-[11px] uppercase tracking-[0.5px] text-slate-400">

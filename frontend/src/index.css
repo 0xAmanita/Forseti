@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+/*
+ * Brand accent palette (teal / aqua).
+ * These are used for ACCENTS ONLY. The app's base surfaces and neutral text
+ * remain slate (same as the original design), so the background stays
+ * unchanged. This defines the multi-tone teal/aqua accent scale.
+ */
+@theme {
+  /* Named brand tokens */
+  --color-deep-teal: #004b49;
+  --color-dark-teal: #006d6b;
+  --color-teal: #35aeae;
+  --color-muted-teal: #4aaeae;
+  --color-aqua: #63d0d0;
+  --color-bright-aqua: #82e5e3;
+  --color-light-aqua: #9aeaea;
+  --color-dark-text: #003b3b;
+
+  /* Accent scale (links, invoice numbers, highlights, focus rings).
+     Replaces Tailwind's default blue-cyan sky/blue with teal/aqua so the
+     small interactive/informational details use the brand accent while the
+     slate backgrounds stay untouched. */
+  --color-sky-50: #eafbfb;
+  --color-sky-100: #d8f6f5;
+  --color-sky-200: #bcf0ee;
+  --color-sky-300: #9aeaea;
+  --color-sky-400: #9aeaea;
+  --color-sky-500: #63d0d0;
+  --color-sky-600: #4aaeae;
+  --color-sky-700: #3a9e9c;
+  --color-sky-800: #2e8b89;
+  --color-sky-900: #1b6b69;
+  --color-sky-950: #12504e;
+
+  --color-blue-300: #63d0d0;
+  --color-blue-400: #4aaeae;
+  --color-blue-500: #35aeae;
+  --color-blue-600: #2b9c9c;
+  --color-blue-700: #24807e;
+  --color-blue-800: #1a6d6b;
+  --color-blue-900: #0b5e5b;
+  --color-blue-950: #064543;
+}
+
 @layer base {
   body {
     background-color: #0f172a;
@@ -8,4 +51,23 @@
   }
   button:hover { opacity: 0.9; }
   button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+  /* Make native date/time picker indicators visible on dark inputs.
+     color-scheme: dark renders the calendar icon in a light color; do NOT
+     combine it with an invert() filter (that would flip it back to dark). */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
+    color-scheme: dark;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="week"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+  }
 }
