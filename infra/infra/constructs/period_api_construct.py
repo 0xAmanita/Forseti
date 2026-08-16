@@ -49,11 +49,10 @@ class PeriodApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Period Lambda (HonoJS)
-        period_lambda_log_group = logs.LogGroup(
+        period_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "PeriodLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-period-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-period-service",
         )
         self.period_lambda = _lambda.Function(
             self,

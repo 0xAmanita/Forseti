@@ -47,11 +47,10 @@ class AuthApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Auth Lambda (HonoJS)
-        auth_lambda_log_group = logs.LogGroup(
+        auth_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "AuthLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-auth-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-auth-service",
         )
         self.auth_lambda = _lambda.Function(
             self,
@@ -77,11 +76,10 @@ class AuthApiConstruct(Construct):
         )
 
         # Audit Lambda (HonoJS)
-        audit_lambda_log_group = logs.LogGroup(
+        audit_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "AuditLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-audit-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-audit-service",
         )
         self.audit_lambda = _lambda.Function(
             self,

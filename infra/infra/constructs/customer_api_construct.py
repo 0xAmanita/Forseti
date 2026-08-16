@@ -52,11 +52,10 @@ class CustomerApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Customer Lambda (HonoJS)
-        customer_lambda_log_group = logs.LogGroup(
+        customer_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "CustomerLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-customer-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-customer-service",
         )
         self.customer_lambda = _lambda.Function(
             self,

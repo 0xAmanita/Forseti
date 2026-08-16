@@ -48,11 +48,10 @@ class AttachmentApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Attachment Lambda (HonoJS)
-        attachment_lambda_log_group = logs.LogGroup(
+        attachment_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "AttachmentLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-attachment-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-attachment-service",
         )
         self.attachment_lambda = _lambda.Function(
             self,

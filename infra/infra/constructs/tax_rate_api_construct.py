@@ -50,11 +50,10 @@ class TaxRateApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Tax Rate Lambda (HonoJS)
-        tax_rate_lambda_log_group = logs.LogGroup(
+        tax_rate_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "TaxRateLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-tax-rate-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-tax-rate-service",
         )
         self.tax_rate_lambda = _lambda.Function(
             self,

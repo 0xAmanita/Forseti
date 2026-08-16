@@ -47,11 +47,10 @@ class InvoiceSeriesApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Lambda Function (HonoJS)
-        invoice_series_lambda_log_group = logs.LogGroup(
+        invoice_series_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "InvoiceSeriesLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-invoice-series-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-invoice-series-service",
         )
         self.invoice_series_lambda = _lambda.Function(
             self,

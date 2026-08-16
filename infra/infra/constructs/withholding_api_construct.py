@@ -67,11 +67,10 @@ class WithholdingApiConstruct(Construct):
         # Gateway 504 before the Lambda times out - the extra Lambda
         # headroom exists so the write completes and the next call finds a
         # persisted worksheet rather than a half-done one.
-        withholding_lambda_log_group = logs.LogGroup(
+        withholding_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "WithholdingLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-withholding-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-withholding-service",
         )
         self.withholding_lambda = _lambda.Function(
             self,

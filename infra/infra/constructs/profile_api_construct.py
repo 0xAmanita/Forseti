@@ -43,11 +43,10 @@ class ProfileApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Profile Lambda (HonoJS)
-        profile_lambda_log_group = logs.LogGroup(
+        profile_lambda_log_group = logs.LogGroup.from_log_group_name(
             self,
             "ProfileLambdaLogGroup",
-            log_group_name="/aws/lambda/ph-tax-profile-service",
-            retention=logs.RetentionDays.ONE_MONTH,
+            "/aws/lambda/ph-tax-profile-service",
         )
         self.profile_lambda = _lambda.Function(
             self,
