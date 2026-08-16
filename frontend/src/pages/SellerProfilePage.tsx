@@ -152,6 +152,29 @@ export default function SellerProfilePage() {
       errors.lineOfBusiness = 'Line of Business is required.';
     }
 
+    if (form.email.trim()) {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(form.email.trim())) {
+        errors.email = 'Invalid email address format (e.g. finance@company.com).';
+      }
+    }
+
+    if (form.contactNumber.trim()) {
+      const raw = form.contactNumber.trim();
+      const digitsOnly = raw.replace(/[^0-9]/g, '');
+      let localDigits = digitsOnly;
+      if (digitsOnly.startsWith('63') && digitsOnly.length >= 11) {
+        localDigits = '0' + digitsOnly.slice(2);
+      }
+      const isMobile = /^09\d{9}$/.test(localDigits);
+      const isLandline = /^0\d{9}$/.test(localDigits);
+
+      if (!isMobile && !isLandline) {
+        errors.contactNumber =
+          'Must be a valid Philippine mobile (e.g. 09171234567, +639171234567) or landline (e.g. (02) 8123-4567, (032) 123-4567).';
+      }
+    }
+
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
