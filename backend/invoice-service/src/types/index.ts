@@ -241,6 +241,8 @@ export interface CompanyProfileForPdf {
   taxType: "VAT" | "Non-VAT"
   zipCode?: string
   taxpayerClassification?: string
+  email?: string
+  contactNumber?: string
   version: number
 }
 

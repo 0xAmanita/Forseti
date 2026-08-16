@@ -13,6 +13,8 @@ export interface SellerProfile {
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
+  email?: string;
+  contactNumber?: string;
   version: number;
   createdAt: string;
   updatedAt?: string;
@@ -29,6 +31,8 @@ interface ProfileFormState {
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
+  email: string;
+  contactNumber: string;
 }
 
 interface FieldErrors {
@@ -40,6 +44,8 @@ interface FieldErrors {
   lineOfBusiness?: string;
   taxType?: string;
   taxpayerClassification?: string;
+  email?: string;
+  contactNumber?: string;
 }
 
 const STORAGE_KEY = 'sellerProfileId';
@@ -53,6 +59,8 @@ const initialFormState: ProfileFormState = {
   lineOfBusiness: '',
   taxType: 'VAT',
   taxpayerClassification: 'Small',
+  email: '',
+  contactNumber: '',
 };
 
 export default function SellerProfilePage() {
@@ -91,6 +99,8 @@ export default function SellerProfilePage() {
           lineOfBusiness: p.lineOfBusiness,
           taxType: p.taxType,
           taxpayerClassification: p.taxpayerClassification,
+          email: p.email || '',
+          contactNumber: p.contactNumber || '',
         });
       } else if (res.code === 'NOT_FOUND') {
         localStorage.removeItem(STORAGE_KEY);
@@ -166,6 +176,8 @@ export default function SellerProfilePage() {
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
+        email: form.email.trim() || undefined,
+        contactNumber: form.contactNumber.trim() || undefined,
       };
 
       const res = await api.createProfile(payload);
@@ -214,6 +226,8 @@ export default function SellerProfilePage() {
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
+        email: form.email.trim() || undefined,
+        contactNumber: form.contactNumber.trim() || undefined,
       };
 
       const res = await api.updateProfile(profile.profileId, payload, profile.version);
@@ -381,6 +395,32 @@ export default function SellerProfilePage() {
             />
             {fieldErrors.lineOfBusiness && <span className={errorTextStyle}>{fieldErrors.lineOfBusiness}</span>}
           </div>
+
+          {/* Email Address */}
+          <div>
+            <label className={labelStyle}>Email Address</label>
+            <input
+              type="email"
+              placeholder="e.g. finance@company.com"
+              value={form.email}
+              onChange={(e) => handleFieldChange('email', e.target.value)}
+              className={fieldErrors.email ? inputErrorStyle : inputStyle}
+            />
+            {fieldErrors.email && <span className={errorTextStyle}>{fieldErrors.email}</span>}
+          </div>
+
+          {/* Contact Number */}
+          <div>
+            <label className={labelStyle}>Contact Number</label>
+            <input
+              type="text"
+              placeholder="e.g. (02) 8123-4567 / 09171234567"
+              value={form.contactNumber}
+              onChange={(e) => handleFieldChange('contactNumber', e.target.value)}
+              className={fieldErrors.contactNumber ? inputErrorStyle : inputStyle}
+            />
+            {fieldErrors.contactNumber && <span className={errorTextStyle}>{fieldErrors.contactNumber}</span>}
+          </div>
         </div>
 
         {/* Registered Address */}
@@ -446,6 +486,8 @@ export default function SellerProfilePage() {
                     lineOfBusiness: profile.lineOfBusiness,
                     taxType: profile.taxType,
                     taxpayerClassification: profile.taxpayerClassification,
+                    email: profile.email || '',
+                    contactNumber: profile.contactNumber || '',
                   });
                 }
               }}
@@ -583,6 +625,8 @@ export default function SellerProfilePage() {
             <DetailItem label="RDO Code" value={profile.rdoCode} />
             <DetailItem label="Tax Type" value={profile.taxType} />
             <DetailItem label="Taxpayer Classification" value={profile.taxpayerClassification} />
+            {profile.email && <DetailItem label="Email Address" value={profile.email} />}
+            {profile.contactNumber && <DetailItem label="Contact Number" value={profile.contactNumber} />}
             <DetailItem label="Registered Address" value={profile.registeredAddress} fullWidth />
             {profile.zipCode && <DetailItem label="ZIP Code" value={profile.zipCode} />}
             <DetailItem label="Profile ID" value={profile.profileId} code />

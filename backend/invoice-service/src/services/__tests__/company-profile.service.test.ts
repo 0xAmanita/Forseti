@@ -67,6 +67,9 @@ describe("CompanyProfileService", () => {
             registeredAddress: "123 Rizal St, Makati City",
             lineOfBusiness: "Retail",
             taxType: "VAT",
+            taxpayerClassification: "Small",
+            email: "finance@acme.ph",
+            contactNumber: "09171234567",
             version: 3,
           },
         ],
@@ -81,6 +84,10 @@ describe("CompanyProfileService", () => {
         registeredAddress: "123 Rizal St, Makati City",
         lineOfBusiness: "Retail",
         taxType: "VAT",
+        zipCode: undefined,
+        taxpayerClassification: "Small",
+        email: "finance@acme.ph",
+        contactNumber: "09171234567",
         version: 3,
       })
     })

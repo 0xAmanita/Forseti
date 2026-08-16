@@ -43,6 +43,8 @@ function toProfile(item: ProfileItem): Profile {
     lineOfBusiness: item.lineOfBusiness,
     taxType: item.taxType,
     taxpayerClassification: item.taxpayerClassification,
+    email: item.email,
+    contactNumber: item.contactNumber,
     version: item.version,
     createdBy: item.createdBy,
     createdAt: item.createdAt,
@@ -71,6 +73,8 @@ export class ProfileService {
       lineOfBusiness: data.lineOfBusiness,
       taxType: data.taxType,
       taxpayerClassification: data.taxpayerClassification,
+      email: data.email,
+      contactNumber: data.contactNumber,
       version: 1,
       createdBy: currentUser.userId,
       createdAt: now,
@@ -156,6 +160,8 @@ export class ProfileService {
       "lineOfBusiness",
       "taxType",
       "taxpayerClassification",
+      "email",
+      "contactNumber",
     ]
 
     for (const field of fields) {

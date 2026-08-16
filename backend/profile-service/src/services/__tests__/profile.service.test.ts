@@ -122,6 +122,8 @@ const validProfile = {
   lineOfBusiness: "Retail",
   taxType: "VAT" as const,
   taxpayerClassification: "Medium" as const,
+  email: "finance@acmecorp.ph",
+  contactNumber: "09171234567",
 }
 
 describe("ProfileService", () => {
@@ -140,6 +142,8 @@ describe("ProfileService", () => {
     expect(profile.rdoCode).toBe("042")
     expect(profile.taxType).toBe("VAT")
     expect(profile.taxpayerClassification).toBe("Medium")
+    expect(profile.email).toBe("finance@acmecorp.ph")
+    expect(profile.contactNumber).toBe("09171234567")
     expect(profile.createdBy).toBe("user-1")
     expect(profile.createdAt).toBeDefined()
   })
@@ -151,6 +155,8 @@ describe("ProfileService", () => {
     expect(fetched).not.toBeNull()
     expect(fetched?.profileId).toBe(created.profileId)
     expect(fetched?.registeredName).toBe("Acme Corp")
+    expect(fetched?.email).toBe("finance@acmecorp.ph")
+    expect(fetched?.contactNumber).toBe("09171234567")
   })
 
   it("returns null when profile is not found", async () => {
@@ -163,7 +169,11 @@ describe("ProfileService", () => {
 
     const updated = await ProfileService.update(
       created.profileId,
-      { registeredName: "Acme Corp Updated" },
+      {
+        registeredName: "Acme Corp Updated",
+        email: "billing@acmecorp.ph",
+        contactNumber: "0281234567",
+      },
       created.version,
       testUser
     )
