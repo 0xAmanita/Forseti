@@ -95,10 +95,18 @@ describe("assertValidEmail", () => {
   })
 
   it("rejects malformed email addresses", () => {
-    expect(() => assertValidEmail("plainaddress")).toThrow("Invalid email address format")
-    expect(() => assertValidEmail("@missingusername.com")).toThrow("Invalid email address format")
-    expect(() => assertValidEmail("user@domain")).toThrow("Invalid email address format")
-    expect(() => assertValidEmail("user@domain.c")).toThrow("Invalid email address format")
+    expect(() => assertValidEmail("plainaddress")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("@missingusername.com")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("user@domain")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("user@domain.c")).toThrow(
+      "Invalid email address format"
+    )
   })
 })
 
@@ -126,9 +134,17 @@ describe("assertValidContactNumber", () => {
   })
 
   it("rejects invalid contact numbers", () => {
-    expect(() => assertValidContactNumber("12345")).toThrow("Invalid contact number")
-    expect(() => assertValidContactNumber("08171234567")).toThrow("Invalid contact number")
-    expect(() => assertValidContactNumber("091712345")).toThrow("Invalid contact number")
-    expect(() => assertValidContactNumber("abcdefghijk")).toThrow("Invalid contact number")
+    expect(() => assertValidContactNumber("12345")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("08171234567")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("091712345")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("abcdefghijk")).toThrow(
+      "Invalid contact number"
+    )
   })
 })
