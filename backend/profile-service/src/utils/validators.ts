@@ -75,6 +75,50 @@ export function assertValidRdoCode(code: string): void {
   }
 }
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+
+export function assertValidEmail(email?: string): void {
+  if (!email || email.trim() === "") return
+  const clean = email.trim()
+  if (!EMAIL_REGEX.test(clean)) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Invalid email address format (e.g. finance@company.com)",
+      { field: "email", value: email }
+    )
+  }
+}
+
+/**
+ * Validates Philippine Mobile and Telephone / Landline numbers:
+ * - Mobile: 09XXXXXXXXX (11 digits) or +639XXXXXXXXX / 639XXXXXXXXX
+ * - Landline (Metro Manila): (02) 8XXX-XXXX / 028XXXXXXX (10 digits starting with 02) or +6328XXXXXXX
+ * - Landline (Provincial): (0XX) XXX-XXXX / 0XXXXXXXXX (10 digits starting with 03-08) or +63XXXXXXXXX
+ */
+export function assertValidContactNumber(contact?: string): void {
+  if (!contact || contact.trim() === "") return
+  const raw = contact.trim()
+  const digitsOnly = raw.replace(/[^0-9]/g, "")
+
+  let localDigits = digitsOnly
+  if (digitsOnly.startsWith("63") && digitsOnly.length >= 11) {
+    localDigits = "0" + digitsOnly.slice(2)
+  }
+
+  const isMobile = /^09\d{9}$/.test(localDigits)
+  const isLandline = /^0\d{9}$/.test(localDigits)
+
+  if (!isMobile && !isLandline) {
+    throw new AppError(
+      400,
+      ErrorCode.INVALID_INPUT,
+      "Invalid contact number. Must be a valid Philippine mobile number (e.g. 09171234567, +639171234567) or landline (e.g. (02) 8123-4567, 0281234567, (032) 123-4567)",
+      { field: "contactNumber", value: contact }
+    )
+  }
+}
+
 export function getCurrentTimestamp(): string {
   return new Date().toISOString()
 }

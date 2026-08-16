@@ -13,6 +13,8 @@ export interface SellerProfile {
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
+  email?: string;
+  contactNumber?: string;
   version: number;
   createdAt: string;
   updatedAt?: string;
@@ -29,6 +31,8 @@ interface ProfileFormState {
   lineOfBusiness: string;
   taxType: 'VAT' | 'Non-VAT';
   taxpayerClassification: 'Micro' | 'Small' | 'Medium' | 'Large';
+  email: string;
+  contactNumber: string;
 }
 
 interface FieldErrors {
@@ -40,6 +44,8 @@ interface FieldErrors {
   lineOfBusiness?: string;
   taxType?: string;
   taxpayerClassification?: string;
+  email?: string;
+  contactNumber?: string;
 }
 
 const STORAGE_KEY = 'sellerProfileId';
@@ -53,6 +59,8 @@ const initialFormState: ProfileFormState = {
   lineOfBusiness: '',
   taxType: 'VAT',
   taxpayerClassification: 'Small',
+  email: '',
+  contactNumber: '',
 };
 
 export default function SellerProfilePage() {
@@ -91,6 +99,8 @@ export default function SellerProfilePage() {
           lineOfBusiness: p.lineOfBusiness,
           taxType: p.taxType,
           taxpayerClassification: p.taxpayerClassification,
+          email: p.email || '',
+          contactNumber: p.contactNumber || '',
         });
       } else if (res.code === 'NOT_FOUND') {
         localStorage.removeItem(STORAGE_KEY);
@@ -142,6 +152,29 @@ export default function SellerProfilePage() {
       errors.lineOfBusiness = 'Line of Business is required.';
     }
 
+    if (form.email.trim()) {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(form.email.trim())) {
+        errors.email = 'Invalid email address format (e.g. finance@company.com).';
+      }
+    }
+
+    if (form.contactNumber.trim()) {
+      const raw = form.contactNumber.trim();
+      const digitsOnly = raw.replace(/[^0-9]/g, '');
+      let localDigits = digitsOnly;
+      if (digitsOnly.startsWith('63') && digitsOnly.length >= 11) {
+        localDigits = '0' + digitsOnly.slice(2);
+      }
+      const isMobile = /^09\d{9}$/.test(localDigits);
+      const isLandline = /^0\d{9}$/.test(localDigits);
+
+      if (!isMobile && !isLandline) {
+        errors.contactNumber =
+          'Must be a valid Philippine mobile (e.g. 09171234567, +639171234567) or landline (e.g. (02) 8123-4567, (032) 123-4567).';
+      }
+    }
+
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -166,6 +199,8 @@ export default function SellerProfilePage() {
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
+        email: form.email.trim() || undefined,
+        contactNumber: form.contactNumber.trim() || undefined,
       };
 
       const res = await api.createProfile(payload);
@@ -214,6 +249,8 @@ export default function SellerProfilePage() {
         lineOfBusiness: form.lineOfBusiness.trim(),
         taxType: form.taxType,
         taxpayerClassification: form.taxpayerClassification,
+        email: form.email.trim() || undefined,
+        contactNumber: form.contactNumber.trim() || undefined,
       };
 
       const res = await api.updateProfile(profile.profileId, payload, profile.version);
@@ -381,6 +418,32 @@ export default function SellerProfilePage() {
             />
             {fieldErrors.lineOfBusiness && <span className={errorTextStyle}>{fieldErrors.lineOfBusiness}</span>}
           </div>
+
+          {/* Email Address */}
+          <div>
+            <label className={labelStyle}>Email Address</label>
+            <input
+              type="email"
+              placeholder="e.g. finance@company.com"
+              value={form.email}
+              onChange={(e) => handleFieldChange('email', e.target.value)}
+              className={fieldErrors.email ? inputErrorStyle : inputStyle}
+            />
+            {fieldErrors.email && <span className={errorTextStyle}>{fieldErrors.email}</span>}
+          </div>
+
+          {/* Contact Number */}
+          <div>
+            <label className={labelStyle}>Contact Number</label>
+            <input
+              type="text"
+              placeholder="e.g. (02) 8123-4567 / 09171234567"
+              value={form.contactNumber}
+              onChange={(e) => handleFieldChange('contactNumber', e.target.value)}
+              className={fieldErrors.contactNumber ? inputErrorStyle : inputStyle}
+            />
+            {fieldErrors.contactNumber && <span className={errorTextStyle}>{fieldErrors.contactNumber}</span>}
+          </div>
         </div>
 
         {/* Registered Address */}
@@ -446,6 +509,8 @@ export default function SellerProfilePage() {
                     lineOfBusiness: profile.lineOfBusiness,
                     taxType: profile.taxType,
                     taxpayerClassification: profile.taxpayerClassification,
+                    email: profile.email || '',
+                    contactNumber: profile.contactNumber || '',
                   });
                 }
               }}
@@ -583,8 +648,10 @@ export default function SellerProfilePage() {
             <DetailItem label="RDO Code" value={profile.rdoCode} />
             <DetailItem label="Tax Type" value={profile.taxType} />
             <DetailItem label="Taxpayer Classification" value={profile.taxpayerClassification} />
+            <DetailItem label="Email Address" value={profile.email} />
+            <DetailItem label="Contact Number" value={profile.contactNumber} />
             <DetailItem label="Registered Address" value={profile.registeredAddress} fullWidth />
-            {profile.zipCode && <DetailItem label="ZIP Code" value={profile.zipCode} />}
+            <DetailItem label="ZIP Code" value={profile.zipCode} />
             <DetailItem label="Profile ID" value={profile.profileId} code />
             <DetailItem label="Created At" value={new Date(profile.createdAt).toLocaleString()} />
             {profile.updatedAt && (
@@ -606,7 +673,7 @@ function DetailItem({
   fullWidth,
 }: {
   label: string;
-  value: string;
+  value?: string;
   highlight?: boolean;
   code?: boolean;
   fullWidth?: boolean;
@@ -617,9 +684,9 @@ function DetailItem({
         {label}
       </div>
       <div
-        className={`text-sm break-words ${highlight ? 'text-blue-400 font-bold' : 'text-slate-200 font-medium'} ${code ? 'font-mono' : ''}`}
+        className={`text-sm break-words ${highlight ? 'text-blue-400 font-bold' : value ? 'text-slate-200 font-medium' : 'text-slate-500 italic'} ${code ? 'font-mono' : ''}`}
       >
-        {value}
+        {value || 'Not specified'}
       </div>
     </div>
   );

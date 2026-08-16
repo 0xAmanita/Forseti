@@ -4,6 +4,8 @@ import {
   assertValidRdoCode,
   assertValidTaxType,
   assertValidClassification,
+  assertValidEmail,
+  assertValidContactNumber,
 } from "../validators"
 
 describe("assertValidTIN", () => {
@@ -76,5 +78,73 @@ describe("assertValidClassification", () => {
 
   it("rejects invalid classification", () => {
     expect(() => assertValidClassification("Giant")).toThrow()
+  })
+})
+
+describe("assertValidEmail", () => {
+  it("accepts undefined or empty email", () => {
+    expect(() => assertValidEmail(undefined)).not.toThrow()
+    expect(() => assertValidEmail("")).not.toThrow()
+    expect(() => assertValidEmail("   ")).not.toThrow()
+  })
+
+  it("accepts valid email addresses", () => {
+    expect(() => assertValidEmail("finance@company.com")).not.toThrow()
+    expect(() => assertValidEmail("tax.compliance@acme.ph")).not.toThrow()
+    expect(() => assertValidEmail("admin+bir@corp.org.ph")).not.toThrow()
+  })
+
+  it("rejects malformed email addresses", () => {
+    expect(() => assertValidEmail("plainaddress")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("@missingusername.com")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("user@domain")).toThrow(
+      "Invalid email address format"
+    )
+    expect(() => assertValidEmail("user@domain.c")).toThrow(
+      "Invalid email address format"
+    )
+  })
+})
+
+describe("assertValidContactNumber", () => {
+  it("accepts undefined or empty contact number", () => {
+    expect(() => assertValidContactNumber(undefined)).not.toThrow()
+    expect(() => assertValidContactNumber("")).not.toThrow()
+    expect(() => assertValidContactNumber("   ")).not.toThrow()
+  })
+
+  it("accepts valid Philippine mobile numbers", () => {
+    expect(() => assertValidContactNumber("09171234567")).not.toThrow()
+    expect(() => assertValidContactNumber("0918-123-4567")).not.toThrow()
+    expect(() => assertValidContactNumber("+639171234567")).not.toThrow()
+    expect(() => assertValidContactNumber("+63 917 123 4567")).not.toThrow()
+  })
+
+  it("accepts valid Philippine landlines", () => {
+    expect(() => assertValidContactNumber("(02) 8123-4567")).not.toThrow()
+    expect(() => assertValidContactNumber("02-8123-4567")).not.toThrow()
+    expect(() => assertValidContactNumber("0281234567")).not.toThrow()
+    expect(() => assertValidContactNumber("+63281234567")).not.toThrow()
+    expect(() => assertValidContactNumber("(032) 123-4567")).not.toThrow()
+    expect(() => assertValidContactNumber("082-123-4567")).not.toThrow()
+  })
+
+  it("rejects invalid contact numbers", () => {
+    expect(() => assertValidContactNumber("12345")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("08171234567")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("091712345")).toThrow(
+      "Invalid contact number"
+    )
+    expect(() => assertValidContactNumber("abcdefghijk")).toThrow(
+      "Invalid contact number"
+    )
   })
 })

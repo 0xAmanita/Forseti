@@ -16,6 +16,8 @@ export interface Profile {
   lineOfBusiness: string
   taxType: TaxType
   taxpayerClassification: TaxpayerClassification
+  email?: string
+  contactNumber?: string
   version: number
   createdBy: string
   createdAt: string
@@ -38,6 +40,8 @@ export interface CreateProfileRequest {
   lineOfBusiness: string
   taxType: TaxType
   taxpayerClassification: TaxpayerClassification
+  email?: string
+  contactNumber?: string
 }
 
 export interface UpdateProfileRequest {
@@ -48,6 +52,8 @@ export interface UpdateProfileRequest {
   lineOfBusiness?: string
   taxType?: TaxType
   taxpayerClassification?: TaxpayerClassification
+  email?: string
+  contactNumber?: string
 }
 
 export interface JWTPayload {

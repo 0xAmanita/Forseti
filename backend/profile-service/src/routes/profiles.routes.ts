@@ -9,6 +9,8 @@ import {
   assertValidRdoCode,
   assertValidTaxType,
   assertValidClassification,
+  assertValidEmail,
+  assertValidContactNumber,
 } from "../utils/validators"
 import {
   AppError,
@@ -48,6 +50,8 @@ profiles.post("/", requireAuth, async (c) => {
     assertValidRdoCode(body.rdoCode)
     assertValidTaxType(body.taxType)
     assertValidClassification(body.taxpayerClassification)
+    assertValidEmail(body.email)
+    assertValidContactNumber(body.contactNumber)
 
     const currentUser = c.get("user") as ContextUser
 
@@ -209,6 +213,12 @@ profiles.patch("/:profileId", requireAuth, async (c) => {
     }
     if (body.taxpayerClassification !== undefined) {
       assertValidClassification(body.taxpayerClassification)
+    }
+    if (body.email !== undefined) {
+      assertValidEmail(body.email)
+    }
+    if (body.contactNumber !== undefined) {
+      assertValidContactNumber(body.contactNumber)
     }
 
     const updated = await ProfileService.update(

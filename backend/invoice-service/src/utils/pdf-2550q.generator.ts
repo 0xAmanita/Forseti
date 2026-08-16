@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib"
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
 import fs from "fs"
 import path from "path"
 import { Vat2550QWorksheet, CompanyProfileForPdf } from "../types"
@@ -76,11 +76,9 @@ export class Vat2550QPdfGenerator {
 
     // Header & Year/Quarter Selection
     const yearStr = String(worksheet.year)
-    const qStr = String(worksheet.quarter)
     const periodFromDate = worksheet.periodFrom || `${worksheet.year}-01-01`
     const periodToDate = worksheet.periodTo || `${worksheet.year}-03-31`
     const monthEndStr = periodToDate.slice(5, 7) || "12"
-    const periodRange = `${periodFromDate.replace(/-/g, "")} to ${periodToDate.replace(/-/g, "")}`
 
     const cleanStr = (s: string) => s.toUpperCase().replace(/[,-\/]/g, "")
     const cleanAddr = (s: string) => s.toUpperCase().replace(/[,-\/]/g, " ")
@@ -91,16 +89,12 @@ export class Vat2550QPdfGenerator {
     const tinP1 = rawTinDigits.slice(0, 3) || ""
     const tinP2 = rawTinDigits.slice(3, 6) || ""
     const tinP3 = rawTinDigits.slice(6, 9) || ""
-    const tinBranch = rawTinDigits.slice(9, 14) || "00000"
 
     const rdoStr = cleanStr(profile?.rdoCode || "")
-    const lobStr = cleanStr(profile?.lineOfBusiness || "")
-    const nameStr = cleanStr(profile?.registeredName || profile?.name || "")
-    const addrStr = cleanAddr(
-      profile?.registeredAddress || profile?.address || ""
-    )
+    const nameStr = cleanStr(profile?.registeredName || "")
+    const addrStr = cleanAddr(profile?.registeredAddress || "")
     const zipStr = cleanStr(profile?.zipCode || "")
-    const contactStr = cleanStr(profile?.contactNumber || profile?.phone || "")
+    const contactStr = cleanStr(profile?.contactNumber || "")
     let emailStr = cleanStr(profile?.email || "")
     if (
       emailStr === "X" ||
@@ -140,13 +134,63 @@ export class Vat2550QPdfGenerator {
     )
     setField("10A ZIP Code", addrStr)
     setField("2", zipStr)
-    setField("11 Contact Number LandlineCellphone No", contactStr)
-    setField("12 Email Address", emailStr)
 
-    if (classification.includes("MICRO")) setField("Micro", "X")
-    else if (classification.includes("MEDIUM")) setField("Medium", "X")
-    else if (classification.includes("LARGE")) setField("Large", "X")
-    else if (classification.includes("SMALL")) setField("Small", "X")
+    // Line 11: Contact Number (placed in input box below label at y=718)
+    setField("Micro", contactStr)
+
+    // Line 12: Email Address (placed in input box below label at y=718)
+    setField("Small", emailStr)
+
+    // Line 13: Taxpayer Classification Checkboxes (placed in square boxes at y=702)
+    if (classification.includes("MICRO")) {
+      setField("3", "X")
+    } else if (classification.includes("MEDIUM")) {
+      setField("Medium", "X")
+    } else if (classification.includes("LARGE")) {
+      setField("Large", "X")
+    } else {
+      setField("4", "X")
+    }
+
+    // Line 14: Are you availing of tax relief? (Default to No)
+    setField("No 2", "X")
+
+    const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
+    const page2 = pdfDoc.getPages()[1]
+    const fontSize = 10.5
+
+    const drawDigitsInBox = (
+      fieldName: string,
+      text: string | undefined,
+      numSlots = 3
+    ) => {
+      const field = form.getTextField(fieldName)
+      if (!field) return
+      const rect = field.acroField.getWidgets()[0]?.getRectangle()
+      if (!rect) return
+      field.setText("") // Clear default AcroForm text
+
+      const cleanStr = String(text || "").trim()
+      if (!cleanStr) return
+
+      const padded = cleanStr.padStart(numSlots, " ")
+      const slotWidth = rect.width / numSlots
+
+      for (let i = 0; i < numSlots; i++) {
+        const char = padded[i]
+        if (char && char !== " ") {
+          const charWidth = font.widthOfTextAtSize(char, fontSize)
+          const slotCenter = rect.x + i * slotWidth + slotWidth / 2
+          page2.drawText(char, {
+            x: slotCenter - charWidth / 2,
+            y: rect.y + 2.8,
+            size: fontSize,
+            font: font,
+            color: rgb(0, 0, 0),
+          })
+        }
+      }
+    }
 
     const setAmountBoxes = (boxes: string[], num: number | undefined) => {
       if (boxes.length !== 5) return
@@ -169,11 +213,14 @@ export class Vat2550QPdfGenerator {
         groups[3] = "0"
       }
 
-      setField(boxes[0], groups[0]) // Billions
-      setField(boxes[1], groups[1]) // Millions
-      setField(boxes[2], groups[2]) // Thousands
-      setField(boxes[3], groups[3]) // Ones
-      setField(boxes[4], cents) // Cents
+      // 4 whole number boxes (3 visual character slots each)
+      drawDigitsInBox(boxes[0], groups[0], 3) // Billions
+      drawDigitsInBox(boxes[1], groups[1], 3) // Millions
+      drawDigitsInBox(boxes[2], groups[2], 3) // Thousands
+      drawDigitsInBox(boxes[3], groups[3], 3) // Ones
+
+      // 1 cents box (2 visual character slots)
+      drawDigitsInBox(boxes[4], cents, 2) // Cents (Tenths & Hundredths)
     }
 
     // Page 2 - Part IV Sales & Output VAT Breakdown
@@ -199,7 +246,7 @@ export class Vat2550QPdfGenerator {
       worksheet.salesSummary.vatExemptSales
     )
 
-    // Line 34 Total Sales
+    // Line 34 Total Sales & Output Tax Due
     setAmountBoxes(
       ["12", "18", "17", "16", "22"],
       worksheet.salesSummary.totalSales
@@ -231,7 +278,31 @@ export class Vat2550QPdfGenerator {
       worksheet.purchaseSummary.inputVat
     )
 
-    // Line 50 Total Current Purchases
+    // Line 45 Services Rendered by Non-Residents
+    setAmountBoxes(["83", "84", "85", "86", "87"], 0)
+    setAmountBoxes(["118", "119", "120", "121", "122"], 0)
+
+    // Line 46 Importations
+    setAmountBoxes(["88", "89", "90", "91", "92"], 0)
+    setAmountBoxes(["123", "124", "125", "126", "127"], 0)
+
+    // Line 47 Others
+    setAmountBoxes(["93", "94", "95", "96", "97"], 0)
+    setAmountBoxes(["128", "129", "130", "131", "132"], 0)
+
+    // Line 48 Domestic Purchases with No Input Tax
+    setAmountBoxes(
+      ["98", "99", "100", "101", "102"],
+      worksheet.purchaseSummary.zeroRatedPurchases
+    )
+
+    // Line 49 VAT-Exempt Importations
+    setAmountBoxes(
+      ["103", "104", "105", "106", "107"],
+      worksheet.purchaseSummary.vatExemptPurchases
+    )
+
+    // Line 50 Total Current Purchases/Input Tax
     setAmountBoxes(
       ["108", "109", "110", "111", "112"],
       worksheet.purchaseSummary.totalPurchases
