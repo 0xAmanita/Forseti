@@ -117,8 +117,8 @@ export default function AuditLogPage() {
       case 'PERIOD_UNLOCKED': return `${who} UNLOCKED accounting period${period ? ` ${period}` : ''}`;
       case 'TAX_RATE_CREATED': return `${who} created a tax rate${identityType ? ` (${identityType})` : ''}`;
       case 'TAX_RATE_UPDATED': return `${who} updated a tax rate${identityType ? ` (${identityType})` : ''}`;
-      case 'PROFILE_CREATED': return `${who} created a seller profile`;
-      case 'PROFILE_UPDATED': return `${who} updated a seller profile`;
+      case 'PROFILE_CREATED': return `${who} created a company profile`;
+      case 'PROFILE_UPDATED': return `${who} updated a company profile`;
       case 'CUSTOMER_CREATED': return `${who} created customer${toPart}`;
       case 'CUSTOMER_UPDATED': return `${who} updated customer${toPart}`;
       case 'INVOICE_SERIES_CREATED': return `${who} created an invoice series${identityType ? ` (${identityType})` : ''}`;
@@ -218,7 +218,7 @@ export default function AuditLogPage() {
               <option value="purchase-invoices">Purchase Invoices</option>
               <option value="periods">Accounting Periods</option>
               <option value="users">Users</option>
-              <option value="profiles">Seller Profiles</option>
+              <option value="profiles">Company Profiles</option>
               <option value="tax-rates">Tax Rates</option>
               <option value="invoice-series">Invoice Series</option>
             </select>
