@@ -76,11 +76,9 @@ export class Vat2550QPdfGenerator {
 
     // Header & Year/Quarter Selection
     const yearStr = String(worksheet.year)
-    const qStr = String(worksheet.quarter)
     const periodFromDate = worksheet.periodFrom || `${worksheet.year}-01-01`
     const periodToDate = worksheet.periodTo || `${worksheet.year}-03-31`
     const monthEndStr = periodToDate.slice(5, 7) || "12"
-    const periodRange = `${periodFromDate.replace(/-/g, "")} to ${periodToDate.replace(/-/g, "")}`
 
     const cleanStr = (s: string) => s.toUpperCase().replace(/[,-\/]/g, "")
     const cleanAddr = (s: string) => s.toUpperCase().replace(/[,-\/]/g, " ")
@@ -91,16 +89,12 @@ export class Vat2550QPdfGenerator {
     const tinP1 = rawTinDigits.slice(0, 3) || ""
     const tinP2 = rawTinDigits.slice(3, 6) || ""
     const tinP3 = rawTinDigits.slice(6, 9) || ""
-    const tinBranch = rawTinDigits.slice(9, 14) || "00000"
 
     const rdoStr = cleanStr(profile?.rdoCode || "")
-    const lobStr = cleanStr(profile?.lineOfBusiness || "")
-    const nameStr = cleanStr(profile?.registeredName || profile?.name || "")
-    const addrStr = cleanAddr(
-      profile?.registeredAddress || profile?.address || ""
-    )
+    const nameStr = cleanStr(profile?.registeredName || "")
+    const addrStr = cleanAddr(profile?.registeredAddress || "")
     const zipStr = cleanStr(profile?.zipCode || "")
-    const contactStr = cleanStr(profile?.contactNumber || profile?.phone || "")
+    const contactStr = cleanStr(profile?.contactNumber || "")
     let emailStr = cleanStr(profile?.email || "")
     if (
       emailStr === "X" ||
