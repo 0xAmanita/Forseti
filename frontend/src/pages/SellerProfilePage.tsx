@@ -269,7 +269,7 @@ export default function SellerProfilePage() {
         <p className="text-slate-400 text-[13px] m-0">
           {isEditMode
             ? 'Update official registered details. Note: TIN remains locked per BIR regulations.'
-            : 'Fill in your official BIR registration details to initialize your seller profile.'}
+            : 'Fill in your official BIR registration details to initialize your company profile.'}
         </p>
       </div>
 
@@ -546,7 +546,7 @@ export default function SellerProfilePage() {
               No Company Profile Setup
             </h3>
             <p className="text-slate-400 text-sm m-0">
-              The initial company profile has not been initialized. Only an <strong>Admin</strong> can setup the official BIR seller profile.
+              The initial company profile has not been initialized. Only an <strong>Admin</strong> can setup the official BIR company profile.
             </p>
           </div>
         )
