@@ -78,7 +78,7 @@ const { store, send, GetCommand, ScanCommand, PutCommand, QueryCommand } =
   })
 
 vi.mock("@aws-sdk/client-dynamodb", () => ({
-  DynamoDBClient: vi.fn().mockImplementation(() => ({})),
+  DynamoDBClient: vi.fn(),
 }))
 
 vi.mock("@aws-sdk/lib-dynamodb", () => ({

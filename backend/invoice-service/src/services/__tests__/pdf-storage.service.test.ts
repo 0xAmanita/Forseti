@@ -67,7 +67,9 @@ vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-s3")>()
   return {
     ...actual,
-    S3Client: vi.fn().mockImplementation(() => ({ send })),
+    S3Client: vi.fn().mockImplementation(function () {
+      return { send }
+    }),
     PutObjectCommand,
     HeadObjectCommand,
     GetObjectCommand,
