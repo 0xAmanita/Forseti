@@ -143,10 +143,21 @@ export class Vat2550QPdfGenerator {
     setField("11 Contact Number LandlineCellphone No", contactStr)
     setField("12 Email Address", emailStr)
 
-    if (classification.includes("MICRO")) setField("Micro", "X")
-    else if (classification.includes("MEDIUM")) setField("Medium", "X")
-    else if (classification.includes("LARGE")) setField("Large", "X")
-    else if (classification.includes("SMALL")) setField("Small", "X")
+    // Item 13: Taxpayer Classification
+    if (classification.includes("MICRO")) {
+      setField("3", "X")
+      setField("Micro", "X")
+    } else if (classification.includes("MEDIUM")) {
+      setField("Medium", "X")
+    } else if (classification.includes("LARGE")) {
+      setField("Large", "X")
+    } else {
+      setField("4", "X")
+      setField("Small", "X")
+    }
+
+    // Item 14: Are you availing of tax relief? (Default to No)
+    setField("No 2", "X")
 
     const setAmountBoxes = (boxes: string[], num: number | undefined) => {
       if (boxes.length !== 5) return
