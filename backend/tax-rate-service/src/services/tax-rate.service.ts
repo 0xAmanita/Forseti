@@ -120,13 +120,13 @@ export class TaxRateService {
    * Create a new rate version for a rateKey.
    *
    * - Rejects with 409 if [effectiveFrom, effectiveTo) overlaps any
-   *   existing version, with one exception: a new open-ended version that
-   *   starts after the currently-open version isn't an overlap, it's a
-   *   version rollover (see auto-close below).
+   *   existing version, with one exception: a new version (bounded or
+   *   open-ended) that starts after the currently-open version isn't an
+   *   overlap, it's a version rollover (see auto-close below).
    * - Auto-closes the currently-open version (sets its effectiveTo to the
-   *   new version's effectiveFrom) when the new version is itself
-   *   open-ended. The close + insert run in a single TransactWriteItems so
-   *   they can't race or partially apply.
+   *   new version's effectiveFrom) when the new version starts after it.
+   *   The close + insert run in a single TransactWriteItems so they can't
+   *   race or partially apply.
    */
   static async createRate(input: CreateTaxRateInput): Promise<TaxRate> {
     this.validateInput(input)
@@ -150,7 +150,6 @@ export class TaxRateService {
 
     const isAutoCloseTarget = (version: TaxRateItem): boolean =>
       version.effectiveTo === null &&
-      newItem.effectiveTo === null &&
       newItem.effectiveFrom > version.effectiveFrom
 
     for (const existing of existingVersions) {

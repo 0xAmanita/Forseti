@@ -442,25 +442,64 @@ describe("TaxRateService.createRate - auto-close", () => {
     })
   })
 
-  it("does NOT auto-close when the new version is bounded, even if it starts after the open version", async () => {
+  it("auto-closes the currently-open version via TransactWriteItems when the new version is bounded", async () => {
     mockSend.mockResolvedValueOnce({
       Items: [storedItem("VAT", "2024-01-01", null, 0.12)],
     })
+    mockSend.mockResolvedValueOnce({}) // TransactWriteCommand
 
-    // Bounded new version starting after the open one overlaps it
-    // ([2027-01-01, 2027-06-01) intersects [2024-01-01, infinity)), so this
-    // must be rejected rather than silently auto-closing the open version.
-    await expect(
-      TaxRateService.createRate({
-        rateKey: "VAT",
-        effectiveFrom: "2027-01-01",
-        effectiveTo: "2027-06-01",
-        rate: 0.15,
-        createdBy: "admin",
-      })
-    ).rejects.toMatchObject({ statusCode: 409, code: "CONFLICT" })
+    const result = await TaxRateService.createRate({
+      rateKey: "VAT",
+      effectiveFrom: "2027-01-01",
+      effectiveTo: "2027-06-01",
+      rate: 0.15,
+      createdBy: "admin",
+    })
 
-    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend).toHaveBeenCalledTimes(2)
+    const transactCall = mockSend.mock.calls[1][0]
+    expect(transactCall).toBeInstanceOf(TransactWriteCommand)
+
+    const items = transactCall.input.TransactItems
+    expect(items).toHaveLength(2)
+
+    expect(items[0].Update).toMatchObject({
+      TableName: "ph-tax-table",
+      Key: { PK: "TAXRATE#VAT", SK: "RATE#2024-01-01" },
+      UpdateExpression: "SET effectiveTo = :newEffectiveTo",
+      ConditionExpression: "effectiveTo = :expectedCurrentEffectiveTo",
+    })
+    expect(items[0].Update.ExpressionAttributeValues).toEqual({
+      ":newEffectiveTo": "2027-01-01",
+      ":expectedCurrentEffectiveTo": null,
+    })
+
+    expect(items[1].Put).toMatchObject({
+      TableName: "ph-tax-table",
+      ConditionExpression: "attribute_not_exists(PK)",
+    })
+    expect(items[1].Put.Item).toMatchObject({
+      PK: "TAXRATE#VAT",
+      SK: "RATE#2027-01-01",
+      rateKey: "VAT",
+      effectiveFrom: "2027-01-01",
+      effectiveTo: "2027-06-01",
+      rate: 0.15,
+    })
+
+    expect(result.rateKey).toBe("VAT")
+    expect(result.effectiveFrom).toBe("2027-01-01")
+    expect(result.effectiveTo).toBe("2027-06-01")
+  })
+
+  it("returns null when resolving a rate for a date after a bounded version's effectiveTo", async () => {
+    // When a bounded version expires, resolveRate returns null for dates on or after effectiveTo
+    mockSend.mockResolvedValueOnce({
+      Items: [storedItem("VAT", "2027-01-01", "2027-06-01", 0.15)],
+    })
+
+    const result = await TaxRateService.resolveRate("VAT", "2027-07-01")
+    expect(result).toBeNull()
   })
 })
 
@@ -469,7 +508,7 @@ describe("TaxRateService.createRate - overlap rejection", () => {
     mockSend.mockReset()
   })
 
-  it("rejects a bounded backfill that overlaps an open-ended version", async () => {
+  it("rejects a backdated bounded version that overlaps an open-ended version", async () => {
     mockSend.mockResolvedValueOnce({
       Items: [storedItem("VAT", "2024-01-01", null, 0.12)],
     })
@@ -477,8 +516,8 @@ describe("TaxRateService.createRate - overlap rejection", () => {
     await expect(
       TaxRateService.createRate({
         rateKey: "VAT",
-        effectiveFrom: "2025-06-01",
-        effectiveTo: "2026-06-01",
+        effectiveFrom: "2023-01-01",
+        effectiveTo: "2025-01-01",
         rate: 0.1,
         createdBy: "admin",
       })
