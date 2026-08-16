@@ -50,11 +50,17 @@ class TaxRateApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Tax Rate Lambda (HonoJS)
+        tax_rate_lambda_log_group = logs.LogGroup(
+            self,
+            "TaxRateLambdaLogGroup",
+            log_group_name="/aws/lambda/ph-tax-tax-rate-service",
+            retention=logs.RetentionDays.ONE_MONTH,
+        )
         self.tax_rate_lambda = _lambda.Function(
             self,
             "TaxRateLambda",
             function_name="ph-tax-tax-rate-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/tax-rate-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -68,7 +74,7 @@ class TaxRateApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=tax_rate_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

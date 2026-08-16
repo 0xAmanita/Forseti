@@ -47,11 +47,17 @@ class InvoiceSeriesApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Lambda Function (HonoJS)
+        invoice_series_lambda_log_group = logs.LogGroup(
+            self,
+            "InvoiceSeriesLambdaLogGroup",
+            log_group_name="/aws/lambda/ph-tax-invoice-series-service",
+            retention=logs.RetentionDays.ONE_MONTH,
+        )
         self.invoice_series_lambda = _lambda.Function(
             self,
             "InvoiceSeriesLambda",
             function_name="ph-tax-invoice-series-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/invoice-series-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -67,7 +73,7 @@ class InvoiceSeriesApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=invoice_series_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

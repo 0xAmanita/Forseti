@@ -47,11 +47,17 @@ class AuthApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Auth Lambda (HonoJS)
+        auth_lambda_log_group = logs.LogGroup(
+            self,
+            "AuthLambdaLogGroup",
+            log_group_name="/aws/lambda/ph-tax-auth-service",
+            retention=logs.RetentionDays.ONE_MONTH,
+        )
         self.auth_lambda = _lambda.Function(
             self,
             "AuthLambda",
             function_name="ph-tax-auth-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/auth-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -66,16 +72,22 @@ class AuthApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=auth_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,  # Enable X-Ray tracing
         )
 
         # Audit Lambda (HonoJS)
+        audit_lambda_log_group = logs.LogGroup(
+            self,
+            "AuditLambdaLogGroup",
+            log_group_name="/aws/lambda/ph-tax-audit-service",
+            retention=logs.RetentionDays.ONE_MONTH,
+        )
         self.audit_lambda = _lambda.Function(
             self,
             "AuditLambda",
             function_name="ph-tax-audit-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/audit-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -90,7 +102,7 @@ class AuthApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=audit_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 
