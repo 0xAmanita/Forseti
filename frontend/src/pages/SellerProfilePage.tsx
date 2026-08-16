@@ -625,10 +625,10 @@ export default function SellerProfilePage() {
             <DetailItem label="RDO Code" value={profile.rdoCode} />
             <DetailItem label="Tax Type" value={profile.taxType} />
             <DetailItem label="Taxpayer Classification" value={profile.taxpayerClassification} />
-            {profile.email && <DetailItem label="Email Address" value={profile.email} />}
-            {profile.contactNumber && <DetailItem label="Contact Number" value={profile.contactNumber} />}
+            <DetailItem label="Email Address" value={profile.email} />
+            <DetailItem label="Contact Number" value={profile.contactNumber} />
             <DetailItem label="Registered Address" value={profile.registeredAddress} fullWidth />
-            {profile.zipCode && <DetailItem label="ZIP Code" value={profile.zipCode} />}
+            <DetailItem label="ZIP Code" value={profile.zipCode} />
             <DetailItem label="Profile ID" value={profile.profileId} code />
             <DetailItem label="Created At" value={new Date(profile.createdAt).toLocaleString()} />
             {profile.updatedAt && (
@@ -650,7 +650,7 @@ function DetailItem({
   fullWidth,
 }: {
   label: string;
-  value: string;
+  value?: string;
   highlight?: boolean;
   code?: boolean;
   fullWidth?: boolean;
@@ -661,9 +661,9 @@ function DetailItem({
         {label}
       </div>
       <div
-        className={`text-sm break-words ${highlight ? 'text-blue-400 font-bold' : 'text-slate-200 font-medium'} ${code ? 'font-mono' : ''}`}
+        className={`text-sm break-words ${highlight ? 'text-blue-400 font-bold' : value ? 'text-slate-200 font-medium' : 'text-slate-500 italic'} ${code ? 'font-mono' : ''}`}
       >
-        {value}
+        {value || 'Not specified'}
       </div>
     </div>
   );
