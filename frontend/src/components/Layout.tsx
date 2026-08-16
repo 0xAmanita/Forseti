@@ -62,7 +62,7 @@ const navItems: NavItem[] = [
 
   { section: 'master', to: '/customers', label: 'Customers', icon: 'users' },
   { section: 'master', to: '/suppliers', label: 'Suppliers', icon: 'truck' },
-  { section: 'master', to: '/seller-profile', label: 'Seller Profile', icon: 'building' },
+  { section: 'master', to: '/seller-profile', label: 'Company Profile', icon: 'building' },
 
   { section: 'admin', to: '/users', label: 'Users', icon: 'user', adminOnly: true },
   { section: 'admin', to: '/audit-logs', label: 'Audit Logs', icon: 'shield', accountantOnly: true },
