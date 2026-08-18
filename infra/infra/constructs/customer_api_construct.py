@@ -52,11 +52,16 @@ class CustomerApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Customer Lambda (HonoJS)
+        customer_lambda_log_group = logs.LogGroup.from_log_group_name(
+            self,
+            "CustomerLambdaLogGroup",
+            "/aws/lambda/ph-tax-customer-service",
+        )
         self.customer_lambda = _lambda.Function(
             self,
             "CustomerLambda",
             function_name="ph-tax-customer-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/customer-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -70,7 +75,7 @@ class CustomerApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=customer_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

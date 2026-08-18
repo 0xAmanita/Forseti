@@ -48,10 +48,15 @@ class SupplierApiConstruct(Construct):
         # ---------------------------------------------------------------
         # Lambda Function: Supplier Microservice
         # ---------------------------------------------------------------
+        supplier_lambda_log_group = logs.LogGroup(
+            self,
+            "SupplierLambdaLogGroup",
+            retention=logs.RetentionDays.ONE_MONTH,
+        )
         self.supplier_lambda = _lambda.Function(
             self,
             "SupplierLambda",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             handler="index.handler",
             code=_lambda.Code.from_asset("../backend/supplier-service/dist"),
             memory_size=256,
@@ -64,7 +69,7 @@ class SupplierApiConstruct(Construct):
                 "REGION": stack.region,
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=supplier_lambda_log_group,
         )
 
         # IAM Grants: Read/Write data on AppTable (single-table ph-tax-table) and AuditLogTable

@@ -43,11 +43,16 @@ class ProfileApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Profile Lambda (HonoJS)
+        profile_lambda_log_group = logs.LogGroup.from_log_group_name(
+            self,
+            "ProfileLambdaLogGroup",
+            "/aws/lambda/ph-tax-profile-service",
+        )
         self.profile_lambda = _lambda.Function(
             self,
             "ProfileLambda",
             function_name="ph-tax-profile-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/profile-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -61,7 +66,7 @@ class ProfileApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=profile_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

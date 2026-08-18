@@ -48,11 +48,16 @@ class AttachmentApiConstruct(Construct):
         super().__init__(scope, construct_id, **kwargs)
 
         # Attachment Lambda (HonoJS)
+        attachment_lambda_log_group = logs.LogGroup.from_log_group_name(
+            self,
+            "AttachmentLambdaLogGroup",
+            "/aws/lambda/ph-tax-attachment-service",
+        )
         self.attachment_lambda = _lambda.Function(
             self,
             "AttachmentLambda",
             function_name="ph-tax-attachment-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/attachment-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(30),
@@ -68,7 +73,7 @@ class AttachmentApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=attachment_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

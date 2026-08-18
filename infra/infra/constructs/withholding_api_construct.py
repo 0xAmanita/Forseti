@@ -67,11 +67,16 @@ class WithholdingApiConstruct(Construct):
         # Gateway 504 before the Lambda times out - the extra Lambda
         # headroom exists so the write completes and the next call finds a
         # persisted worksheet rather than a half-done one.
+        withholding_lambda_log_group = logs.LogGroup.from_log_group_name(
+            self,
+            "WithholdingLambdaLogGroup",
+            "/aws/lambda/ph-tax-withholding-service",
+        )
         self.withholding_lambda = _lambda.Function(
             self,
             "WithholdingLambda",
             function_name="ph-tax-withholding-service",
-            runtime=_lambda.Runtime.NODEJS_20_X,
+            runtime=_lambda.Runtime.NODEJS_24_X,
             code=_lambda.Code.from_asset("../backend/withholding-service/dist"),
             handler="index.handler",
             timeout=Duration.seconds(60),  # NOT 30 - see rationale above
@@ -84,7 +89,7 @@ class WithholdingApiConstruct(Construct):
                 "TZ": "Asia/Manila",
                 "NODE_ENV": "production",
             },
-            log_retention=logs.RetentionDays.ONE_MONTH,
+            log_group=withholding_lambda_log_group,
             tracing=_lambda.Tracing.ACTIVE,
         )
 

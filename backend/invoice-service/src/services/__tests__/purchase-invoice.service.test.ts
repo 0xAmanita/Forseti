@@ -167,7 +167,7 @@ const {
 })
 
 vi.mock("@aws-sdk/client-dynamodb", () => ({
-  DynamoDBClient: vi.fn().mockImplementation(() => ({})),
+  DynamoDBClient: vi.fn(),
   ConditionalCheckFailedException: class ConditionalCheckFailedException extends Error {},
 }))
 

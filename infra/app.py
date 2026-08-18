@@ -9,6 +9,20 @@ from infra.withholding_api_stack import WithholdingApiStack
 
 app = cdk.App()
 
+# CloudFormationValidatePlugin flags Lambda's "TZ" environment variable as a
+# reserved key (rule E3663). TZ is deliberately set to Asia/Manila on every
+# service Lambda for BIR-compliant date/time handling; AWS::Lambda::Function
+# has no separate TimeZone property, and AWS's own docs list overriding TZ
+# via Environment.Variables as the supported way to control a Lambda's
+# runtime timezone, so the warning is a false positive for this app.
+cdk.Validations.of(app).acknowledge(
+    cdk.Acknowledgment(
+        id="CloudFormation-Validate::E3663",
+        reason="TZ=Asia/Manila is intentional for BIR tax period date handling; "
+        "Lambda has no dedicated TimeZone property, so this is the supported override.",
+    )
+)
+
 # Account/Region-dependent features (cross-stack references, context
 # lookups) require both stacks to share the same explicit environment - a
 # stack synthesized as environment-agnostic can't be referenced by another
@@ -35,7 +49,7 @@ period_api_stack = PeriodApiStack(
     app_table=main_stack.app_table,
     env=env,
 )
-period_api_stack.add_dependency(main_stack)
+period_api_stack.add_stack_dependency(main_stack)
 
 # Invoice API (PI-01/SI-01/SI-02/SI-04/SI-05/SI-06/SI-08/RP-*/WT-*/PI-05) - its
 # own stack; see invoice_api_stack.py for why it isn't folded into
@@ -52,7 +66,7 @@ invoice_api_stack = InvoiceApiStack(
     attachments_bucket=main_stack.attachments_bucket,
     env=env,
 )
-invoice_api_stack.add_dependency(main_stack)
+invoice_api_stack.add_stack_dependency(main_stack)
 
 # Withholding Tax Worksheets (TX-03) - its own stack; see
 # withholding_api_stack.py for why it isn't folded into PHTaxDevStack.
@@ -65,6 +79,6 @@ withholding_api_stack = WithholdingApiStack(
     app_table=main_stack.app_table,
     env=env,
 )
-withholding_api_stack.add_dependency(main_stack)
+withholding_api_stack.add_stack_dependency(main_stack)
 
 app.synth()

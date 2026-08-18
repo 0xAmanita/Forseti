@@ -27,7 +27,7 @@
     "@ph-tax/shared": "*",
     "aws-jwt-verify": "^4.0.1",
     "hono": "^4.5.11",
-    "uuid": "^10.0.0"
+    "uuid": "^14.0.1"
   },
   "devDependencies": {
     "@hono/node-server": "^1.13.1",
@@ -35,7 +35,7 @@
     "@types/node": "^20.14.15",
     "@types/uuid": "^10.0.0",
     "dotenv": "^16.4.5",
-    "esbuild": "^0.28.1",
+    "esbuild": "0.28.2",
     "tsx": "^4.19.1",
     "typescript": "^5.5.4",
     "vitest": "^4.1.10"
